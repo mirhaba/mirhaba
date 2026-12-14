@@ -50,7 +50,7 @@ select is((select price_eur from plans where id = 'yearly'), 57.50::numeric, 'ye
 select is(normalize_text('Qyshë'), 'qyshe', 'normalize: ë folds to e');
 select is(normalize_text('KAPI kapı'), 'kapi kapi', 'normalize: Turkish I and ı fold to i');
 select is(normalize_text('İstanbul  Çka'), 'istanbul cka', 'normalize: İ, Ç and spaces');
-select is((select text_normalized from variants where text = 'Çka duhet të bëj?'), 'cka duhet te bej?', 'variants.text_normalized is generated');
+select is((select text_normalized from variants where text = 'Çka duhet me bë?'), 'cka duhet me be?', 'variants.text_normalized is generated');
 
 select is((select ui_lang::text from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'sq', 'signup trigger creates profile with ui_lang from metadata');
 select is((select role::text from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'user', 'new profiles get role user');
