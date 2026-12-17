@@ -4,6 +4,7 @@ import { getQuickTalk } from "@/lib/content/queries";
 import { ActionForm, RowsEditor } from "../../../_ui/form";
 import { Card, Field, Grid, inputClass, PageHeader, textareaClass } from "../../../_ui/ui";
 import { deletePhrase, savePhrase } from "../../actions";
+import { AudioField } from "../../audio-field";
 
 export const metadata = { title: "Phrase" };
 // Private dashboard: pages read fresh data on every visit, so navigations may wait for it.
@@ -51,10 +52,14 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
               <Field label="Order" hint="Lower comes first">
                 <input name="sort_order" type="number" defaultValue={isNew ? category.phrases.length : index} className={inputClass} />
               </Field>
-              <Field label="Recorded audio (optional)" hint="Path in /public (e.g. /audio/g1.mp3) or an https:// link. Without it, the phone reads it aloud.">
-                <input name="audio" defaultValue={phrase?.audio} className={inputClass} />
-              </Field>
             </Grid>
+
+            <Field
+              label="Native speaker recording (optional)"
+              hint="Record a Prishtina speaker reading the Albanian text, or paste an https:// link. Played instead of the generated voice. Press Save after removing one."
+            >
+              <AudioField phraseId={isNew ? undefined : id} sq={phrase?.sq} initial={phrase?.audio} hasSlots={!!phrase?.slot?.length} />
+            </Field>
 
             <Field label="Fill-in options (optional)" hint='Put "{slot}" in both texts where the option goes, e.g. "Kat {slot}" / "Kati {slot}".'>
               <RowsEditor

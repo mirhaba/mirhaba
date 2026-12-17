@@ -82,7 +82,7 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
       throw new UserError('With fill-in options, both texts must contain "{slot}" where the option goes.');
     }
     const audio = str(form, "audio");
-    if (audio && !/^(\/|https:\/\/)/.test(audio)) throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
+    if (audio && !audioPathAllowed(audio)) throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
 
     check(
       await db.rpc("admin_save_phrase", {
@@ -152,4 +152,57 @@ export async function deleteReply(_: ActionResult, form: FormData): Promise<Acti
     refreshContent();
     return ok("Deleted");
   });
+}
+
+// ---------------------------------------------------------------- Recorded audio
+
+/** Public paths, https links, and the local Supabase (http) while developing. */
+function audioPathAllowed(audio: string) {
+  if (/^(\/|https:\/\/)/.test(audio)) return true;
+  return process.env.NODE_ENV !== "production" && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(audio);
+}
+
+const AUDIO_TYPES: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "aac",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+};
+// Under the 1 MB server action body limit. Ten seconds of speech is well under 200 KB.
+const MAX_AUDIO_BYTES = 900 * 1024;
+
+export type AudioUploadResult = { ok: boolean; message: string; url?: string };
+
+/**
+ * Saves a native-speaker recording of a phrase (Admin → phrase → Record): uploads it to the
+ * public "audio" bucket and sets it as the phrase's Albanian audio, which the app plays before
+ * the generated voice. Called from the recorder, not a form, so it returns the new URL too.
+ */
+export async function uploadPhraseAudio(form: FormData): Promise<AudioUploadResult> {
+  const id = str(form, "id");
+  const file = form.get("file");
+  let url = "";
+  const result = await adminAction({ action: "content.phrase.audio", target: slugs.phrase(id) }, async ({ db }) => {
+    if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new UserError("Unknown phrase.");
+    if (!(file instanceof File) || file.size === 0) throw new UserError("The recording is empty. Try again.");
+    if (file.size > MAX_AUDIO_BYTES) throw new UserError("The recording is too long. Keep it to a few seconds.");
+    const type = file.type.split(";")[0].trim().toLowerCase();
+    const ext = AUDIO_TYPES[type];
+    if (!ext) throw new UserError(`This browser recorded "${file.type || "unknown"}", which can't be saved. Try Chrome or Safari.`);
+
+    const expression = check(await db.from("expressions").select("id").eq("slug", slugs.phrase(id)).single());
+    // A new name each time, so phones never keep playing an old cached recording.
+    const path = `phrases/${id}-${Date.now()}.${ext}`;
+    const upload = await db.storage.from("audio").upload(path, file, { contentType: type, cacheControl: "31536000", upsert: false });
+    if (upload.error) throw new Error(`Upload failed: ${upload.error.message}`);
+    url = db.storage.from("audio").getPublicUrl(path).data.publicUrl;
+
+    check(await db.from("variants").update({ audio_path: url }).eq("expression_id", expression.id).eq("lang", "sq").select("id"));
+    refreshContent();
+    return ok("Recording saved");
+  });
+  return { ...(result ?? { ok: false, message: "Something went wrong." }), ...(result?.ok ? { url } : {}) };
 }

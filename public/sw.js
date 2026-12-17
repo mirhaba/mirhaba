@@ -7,9 +7,10 @@
  *   data stays on the device. Offline they get the offline page.
  * - /_next/static (hashed, immutable): cache first.
  * - Other same-origin GETs (icons, fonts, audio): stale-while-revalidate.
+ * - Generated Albanian audio (/audio/tts): the page asks for all of it once, so "Listen" works offline.
  * - /api and cross-origin requests are never cached.
  */
-const VERSION = "v7"; // v7: checkout pages are private too (v6: stop caching private pages)
+const VERSION = "v8"; // v8: offline Albanian audio (v7: checkout pages are private too)
 const PAGES = `mirhaba-pages-${VERSION}`;
 const ASSETS = `mirhaba-assets-${VERSION}`;
 // Pages with personal or session-dependent content: never cached.
@@ -46,6 +47,23 @@ self.addEventListener("message", (event) => {
     }
   });
   event.waitUntil(caches.open(ASSETS).then((cache) => Promise.all(urls.map((u) => cache.add(u).catch(() => {})))));
+});
+
+// The page asks for the generated audio once per visit; only files not cached yet are downloaded.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "CACHE_AUDIO") return;
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(ASSETS);
+      const index = await fetch("/audio/tts/index.json").then((r) => (r.ok ? r.json() : { keys: [] }));
+      await cache.put("/audio/tts/index.json", new Response(JSON.stringify(index), { headers: { "Content-Type": "application/json" } }));
+      for (const key of Array.isArray(index.keys) ? index.keys : []) {
+        if (!/^[0-9a-f]{16}$/.test(key)) continue;
+        const url = `/audio/tts/${key}.mp3`;
+        if (!(await cache.match(url))) await cache.add(url).catch(() => {});
+      }
+    })().catch(() => {}),
+  );
 });
 
 function timeout(ms) {

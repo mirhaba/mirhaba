@@ -15,7 +15,7 @@ import {
   type SpeechSpeed,
   type Theme,
 } from "@/lib/preferences";
-import { canSpeakAlbanian, speakAlbanian } from "@/components/quick-talk/speak";
+import { audioReady, canSpeakAlbanian, speakAlbanian } from "@/components/quick-talk/speak";
 import { Switch } from "@/components/ui/switch";
 import { Toast } from "@/components/toast";
 import { setLanguage } from "./actions";
@@ -29,6 +29,9 @@ const LANGUAGE_NAME: Record<Locale, string> = { tr: "Türkçe", sq: "Shqip" };
  * Personal preferences. Everything applies instantly and is saved on this device; the interface
  * language is also saved on the account (it decides the language of emails and sign-in links).
  */
+/** Played by "Test the voice"; scripts/generate-audio.ts generates the same sentence. */
+const VOICE_SAMPLE = "Mirëdita, qysh jeni?";
+
 export function PreferencesPanel({
   lang,
   t,
@@ -53,8 +56,9 @@ export function PreferencesPanel({
   const [voice, setVoice] = useState(true);
 
   useEffect(() => {
-    const check = () => setVoice(canSpeakAlbanian());
+    const check = () => setVoice(canSpeakAlbanian(VOICE_SAMPLE));
     const timer = setTimeout(check, 0);
+    void audioReady().then(check);
     if (typeof speechSynthesis !== "undefined") speechSynthesis.addEventListener?.("voiceschanged", check);
     return () => {
       clearTimeout(timer);
@@ -198,7 +202,7 @@ export function PreferencesPanel({
             </p>
             <button
               type="button"
-              onClick={() => speakAlbanian("Mirëdita, qysh jeni?")}
+              onClick={() => speakAlbanian(VOICE_SAMPLE)}
               className="pressable flex h-9 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[14px] font-semibold text-accent-text"
             >
               <Volume2 aria-hidden="true" className="h-4 w-4" />

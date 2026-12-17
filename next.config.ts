@@ -15,8 +15,9 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  // https: so the native-speaker audio links an admin may enter for Quick Talk phrases can play.
-  "media-src 'self' blob: https:",
+  // https: so the native-speaker audio links an admin may enter for Quick Talk phrases can play;
+  // the Supabase origin for recordings from the local (http) database while developing.
+  `media-src 'self' blob: https:${isDev && supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   `connect-src 'self' ${supabaseOrigin} ${posthog}${isDev ? " ws:" : ""}`,
   `frame-src ${turnstile}`,
   "worker-src 'self'",

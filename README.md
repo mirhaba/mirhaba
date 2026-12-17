@@ -225,6 +225,21 @@ Alerts to your phone: install the Sentry app and create an alert rule ("a new is
 Only `moderator` and `admin` roles can see or change them (RLS); each review is written to `audit_log`.
 Make someone a moderator in the SQL editor: `update profiles set role = 'moderator' where id = '<user id>';`
 
+## Albanian audio
+
+Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in this order:
+1. **A native-speaker recording**: Admin → Quick Talk → phrase → *Record* (microphone in the browser). Saved in the public
+   `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the phrase's Albanian `audio_path`.
+   Phrases with fill-in options can't be recorded (one recording can't say every option).
+2. **Generated audio** in `public/audio/tts/` (Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
+   so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
+3. The device's own Albanian voice, if it has one.
+
+Generate after adding or changing Albanian texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
+`-- --prune` deletes unused files). Needs `TTS_API_KEY` and `TTS_REGION` (an Azure *Speech* resource, free F0 tier), then
+commit `public/audio/tts`. To cover texts added in production, run it with the production Supabase URL and secret key.
+Azure has no Kosovan voice: the generated audio is standard Albanian, so record the phrases people hear most.
+
 ## Engagement (preferences sync, Turkish course, reminders, own phrases, invites)
 
 Database: `supabase/migrations/20261125120000_engagement.sql` (tests: `supabase/tests/database/engagement.test.sql`).

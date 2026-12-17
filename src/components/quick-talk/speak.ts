@@ -1,11 +1,42 @@
 "use client";
 
-// Plays a phrase. Recorded native audio wins; device text-to-speech is the fallback.
-// Most phones have no Albanian TTS voice, so callers must handle `false` (show the text instead).
+// Plays a phrase. Order: recorded native audio, then the generated file for that exact text
+// (public/audio/tts, made by `npm run audio:generate`), then the device's own Albanian voice.
+// Most phones have no Albanian voice, so callers must still handle `false` (show the text instead).
 
+import { audioFile, audioKey, TTS_INDEX } from "@/lib/audio-key";
 import { readPreferences, SPEECH_RATE } from "@/lib/preferences";
 
 let current: HTMLAudioElement | null = null;
+
+// Keys of the generated files, loaded once (the service worker keeps it for offline use).
+let generated: Set<string> | null = null;
+let loading: Promise<void> | null = null;
+
+/** Resolves once the list of generated audio is known (or failed to load). Re-check availability after it. */
+export function audioReady(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  loading ??= fetch(TTS_INDEX)
+    .then((r) => (r.ok ? r.json() : { keys: [] }))
+    .then((index: { keys?: string[] }) => {
+      generated = new Set(index.keys ?? []);
+    })
+    .catch(() => {
+      generated = new Set();
+      loading = null; // try again next time (e.g. offline before the first visit)
+    });
+  return loading;
+}
+
+// Start loading as soon as any screen that can play audio is opened.
+void audioReady();
+
+/** URL of the generated file for this text, if there is one. */
+function generatedSrc(text: string): string | undefined {
+  if (!generated) return undefined;
+  const key = audioKey(text);
+  return generated.has(key) ? audioFile(key) : undefined;
+}
 
 /** Voice speed chosen in Preferences (slow / normal / fast). */
 const rate = () => SPEECH_RATE[readPreferences().speechSpeed];
@@ -15,8 +46,9 @@ function albanianVoice(): SpeechSynthesisVoice | undefined {
   return speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("sq"));
 }
 
-export function canSpeakAlbanian(): boolean {
-  return !!albanianVoice();
+/** True when this text can be played: a generated file exists, or the device has an Albanian voice. */
+export function canSpeakAlbanian(text?: string): boolean {
+  return (text !== undefined && !!generatedSrc(text)) || !!albanianVoice();
 }
 
 export function canSpeakTurkish(): boolean {
@@ -45,9 +77,11 @@ export function speakTurkish(text: string) {
 /** Returns false when nothing can be played on this device. */
 export function speakAlbanian(text: string, audioSrc?: string, onEnd?: () => void): boolean {
   stopSpeaking();
+  void audioReady();
 
-  if (audioSrc) {
-    const audio = new Audio(audioSrc);
+  const src = audioSrc || generatedSrc(text);
+  if (src) {
+    const audio = new Audio(src);
     audio.playbackRate = Math.max(0.75, Math.min(1.15, rate() / 0.9));
     current = audio;
     audio.onended = () => onEnd?.();

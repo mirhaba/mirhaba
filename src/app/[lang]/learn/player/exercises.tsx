@@ -7,25 +7,26 @@ import type { Item } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
 import { EXTRA_LETTERS, type Course } from "@/lib/learn/course";
-import { canSpeakAlbanian, canSpeakTurkish, speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
+import { audioReady, canSpeakAlbanian, canSpeakTurkish, speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
 
 type T = Messages["learn"]["player"];
 
 /** The language the learner speaks, for `lang` attributes. */
 export const nativeOf = (course: Course): Course => (course === "sq" ? "tr" : "sq");
 
-/** Play button, shown only when the device has a voice for the language being learned. */
+/** Play button, shown only when this text can be played (generated audio, or a device voice). */
 function Listen({ text, label, course }: { text: string; label: string; course: Course }) {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    const check = () => setAvailable(course === "sq" ? canSpeakAlbanian() : canSpeakTurkish());
+    const check = () => setAvailable(course === "sq" ? canSpeakAlbanian(text) : canSpeakTurkish());
     const timer = setTimeout(check, 0);
+    if (course === "sq") void audioReady().then(check);
     window.speechSynthesis?.addEventListener?.("voiceschanged", check);
     return () => {
       clearTimeout(timer);
       window.speechSynthesis?.removeEventListener?.("voiceschanged", check);
     };
-  }, [course]);
+  }, [course, text]);
   if (!available) return null;
   return (
     <button

@@ -7,7 +7,7 @@ import type { Messages } from "@/i18n/dictionaries";
 import { fillSlot, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
-import { canSpeakAlbanian, speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
+import { audioReady, canSpeakAlbanian, speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
 import { ShowFullScreen } from "./show-fullscreen";
 
 type T = Messages["quickTalk"];
@@ -43,6 +43,9 @@ export function PhraseSheet({
   const option = phrase.slot?.[slotIndex];
   const sq = fillSlot(phrase.sq, option?.sq);
   const tr = fillSlot(phrase.tr, option?.tr);
+  // A recording is of the whole phrase, so with fill-in options it would say the wrong option:
+  // those always use the generated audio for the filled-in text.
+  const recorded = phrase.slot?.length ? undefined : phrase.audio;
   const replyButtons = (phrase.replies ?? []).map((id) => replies[id]).filter(Boolean);
 
   const play = () => {
@@ -51,7 +54,7 @@ export function PhraseSheet({
       setSpeaking(false);
       return;
     }
-    const ok = speakAlbanian(sq, phrase.audio, () => setSpeaking(false));
+    const ok = speakAlbanian(sq, recorded, () => setSpeaking(false));
     setSpeaking(ok);
     setHasVoice(ok);
   };
@@ -59,16 +62,17 @@ export function PhraseSheet({
   useEffect(() => {
     dialogRef.current?.showModal();
     // Voices load asynchronously on some browsers.
-    const check = () => setHasVoice(!!phrase.audio || canSpeakAlbanian());
+    const check = () => setHasVoice(!!recorded || canSpeakAlbanian(sq));
     const synth = typeof speechSynthesis === "undefined" ? null : speechSynthesis;
     const timer = setTimeout(check, 0);
+    void audioReady().then(check);
     synth?.addEventListener?.("voiceschanged", check);
     return () => {
       clearTimeout(timer);
       stopSpeaking();
       synth?.removeEventListener?.("voiceschanged", check);
     };
-  }, [phrase.audio]);
+  }, [recorded, sq]);
 
   return (
     <dialog
