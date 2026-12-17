@@ -15,7 +15,11 @@ type Overview = Record<
 
 export default async function AdminHome() {
   await requireAdmin();
-  const { data, error } = await createAdminClient().rpc("admin_overview");
+  const admin = createAdminClient();
+  const [{ data, error }, { count: waitlist }] = await Promise.all([
+    admin.rpc("admin_overview"),
+    admin.from("premium_waitlist").select("*", { count: "exact", head: true }),
+  ]);
   const o = (data ?? {}) as Partial<Overview>;
   const cap = Number(serverEnv("AI_DAILY_SPEND_CAP_EUR") ?? 5) || 5;
 
@@ -24,6 +28,7 @@ export default async function AdminHome() {
     { label: "Premium now", value: String(o.premium ?? 0), href: "/admin/users?filter=premium" },
     { label: "Translations today", value: String(o.translations_today ?? 0), hint: "Kosovo time" },
     { label: "AI spend today", value: `€${Number(o.ai_spend_today_eur ?? 0).toFixed(3)}`, hint: `Cap €${cap} per day (UTC)` },
+    { label: "Premium waitlist", value: String(waitlist ?? 0), hint: "Waiting for Premium to launch", href: "/admin/waitlist" },
     { label: "Reports waiting", value: String(o.pending_reports ?? 0), href: "/admin/reports" },
     { label: "Fixed translations", value: String(o.fixed_translations ?? 0), href: "/admin/translations" },
     { label: "Quick Talk phrases", value: String(o.phrases ?? 0), href: "/admin/quick-talk" },

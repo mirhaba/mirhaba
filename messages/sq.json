@@ -560,7 +560,21 @@
       "tooMany": "Shumë tentativa. Prit disa minuta dhe provo përsëri.",
       "failed": "Faqja e pagesës nuk u hap. Provo përsëri."
     },
-    "paymentNoteLive": "Pagesa bëhet në faqen e sigurt të pagesave të Raiffeisen Bank (RaiAccept); të dhënat e kartelës nuk vijnë kurrë te ne. Pa rinovim automatik: kur mbaron periudha, Premium përfundon vetë."
+    "paymentNoteLive": "Pagesa bëhet në faqen e sigurt të pagesave të Raiffeisen Bank (RaiAccept); të dhënat e kartelës nuk vijnë kurrë te ne. Pa rinovim automatik: kur mbaron periudha, Premium përfundon vetë.",
+    "waitlist": {
+      "button": "Më njofto kur të dalë",
+      "label": "Adresa jote e email-it",
+      "placeholder": "shembull@gmail.com",
+      "submit": "Më njofto",
+      "sending": "Po ruhet…",
+      "done": "Në rregull! Kur të dalë Premium, ta çojmë një email.",
+      "note": "Këtë adresë e përdorim vetëm për me të njoftu një herë kur të dalë Premium. Nëse don me u fshi, shkruaj te hello@mirhaba.app.",
+      "errors": {
+        "invalid": "Shkruaj një adresë email-i të vlefshme.",
+        "tooMany": "Shumë tentime. Prit pak minuta e provo prapë.",
+        "failed": "Nuk u ruajt. Provo prapë."
+      }
+    }
   },
   "faq": {
     "title": "Pyetje të shpeshta",

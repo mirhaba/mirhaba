@@ -46,6 +46,8 @@ export const RULES = {
   referralUser: { limit: 10, window: "10 m" },
   // Payments: starting checkouts, checking a payment's status, RaiAccept notifications per payment.
   checkoutUser: { limit: 10, window: "10 m" },
+  // "Tell me when Premium launches" (pricing page).
+  waitlistIp: { limit: 5, window: "10 m" },
   paymentCheckUser: { limit: 30, window: "1 m" },
   paymentWebhook: { limit: 30, window: "1 m" },
 } satisfies Record<string, Rule>;

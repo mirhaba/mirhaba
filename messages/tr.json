@@ -560,7 +560,21 @@
       "tooMany": "Çok fazla deneme. Birkaç dakika bekleyip tekrar dene.",
       "failed": "Ödeme sayfası açılamadı. Tekrar dene."
     },
-    "paymentNoteLive": "Ödeme, Raiffeisen Bank'ın güvenli ödeme sayfasında (RaiAccept) yapılır; kart bilgilerin bize hiç ulaşmaz. Otomatik yenileme yok: süre bitince Premium kendiliğinden biter."
+    "paymentNoteLive": "Ödeme, Raiffeisen Bank'ın güvenli ödeme sayfasında (RaiAccept) yapılır; kart bilgilerin bize hiç ulaşmaz. Otomatik yenileme yok: süre bitince Premium kendiliğinden biter.",
+    "waitlist": {
+      "button": "Çıkınca bana haber ver",
+      "label": "E-posta adresin",
+      "placeholder": "ornek@gmail.com",
+      "submit": "Haber ver",
+      "sending": "Kaydediliyor…",
+      "done": "Tamam! Premium çıkınca sana bir e-posta göndereceğiz.",
+      "note": "Bu adresi yalnızca Premium çıktığında sana bir kez haber vermek için kullanırız. Silinmesini istersen hello@mirhaba.app'e yaz.",
+      "errors": {
+        "invalid": "Geçerli bir e-posta adresi yaz.",
+        "tooMany": "Çok fazla deneme. Birkaç dakika bekleyip tekrar dene.",
+        "failed": "Kaydedilemedi. Tekrar dene."
+      }
+    }
   },
   "faq": {
     "title": "Sık sorulan sorular",

@@ -8,6 +8,7 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { usePremium } from "@/lib/billing/use-premium";
 import { beginCheckout, type CheckoutResult } from "./checkout-action";
+import { WaitlistForm } from "./waitlist-form";
 
 type T = Messages["pricing"];
 type Availability = "live" | "test" | "off";
@@ -138,14 +139,10 @@ export function PremiumCard({
           </Link>
         </div>
       ) : checkout === "off" ? (
-        <button
-          type="button"
-          disabled
-          aria-describedby="payment-note"
-          className="mt-3 inline-flex h-12 cursor-not-allowed items-center justify-center rounded-full bg-accent/50 px-5 text-[17px] font-semibold text-on-accent"
-        >
-          {t.premiumSoon}
-        </button>
+        <>
+          <p className="mt-3 text-center text-[15px] font-semibold text-accent-text">{t.premiumSoon}</p>
+          <WaitlistForm t={t.waitlist} lang={lang} />
+        </>
       ) : (
         payButton(t.pay, "primary")
       )}

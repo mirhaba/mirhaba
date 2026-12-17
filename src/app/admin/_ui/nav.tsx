@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Bell,
   BookOpen,
   CreditCard,
   Download,
@@ -28,6 +29,7 @@ const items: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin/reports", label: "Reports", Icon: Flag },
   { href: "/admin/users", label: "Users & Premium", Icon: Users },
   { href: "/admin/payments", label: "Payments", Icon: CreditCard },
+  { href: "/admin/waitlist", label: "Premium waitlist", Icon: Bell },
   { href: "/admin/activity", label: "Activity log", Icon: Activity },
   { href: "/admin/import", label: "Import starter content", Icon: Download },
   { href: "/admin/system", label: "System check", Icon: Gauge },
