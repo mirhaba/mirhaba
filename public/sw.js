@@ -7,7 +7,7 @@
  *   data stays on the device. Offline they get the offline page.
  * - /_next/static (hashed, immutable): cache first.
  * - Other same-origin GETs (icons, fonts, audio): stale-while-revalidate.
- * - Generated Albanian audio (/audio/tts): the page asks for all of it once, so "Listen" works offline.
+ * - Generated Albanian and Turkish audio (/audio/tts): the page asks for all of it once, so "Listen" works offline.
  * - /api and cross-origin requests are never cached.
  */
 const VERSION = "v8"; // v8: offline Albanian audio (v7: checkout pages are private too)

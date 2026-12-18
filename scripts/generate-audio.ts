@@ -1,20 +1,24 @@
-// Generates the Albanian audio the app plays when a phrase has no recorded native audio:
-// every Quick Talk phrase (each fill-in option too) and every lesson word, with Azure Speech.
+// Generates the audio the app plays when there is no recorded native audio, with Azure Speech:
+//  - Albanian: every Quick Talk phrase (each fill-in option too) and every lesson word.
+//  - Turkish: Quick Talk reply buttons (read to the Turkish user), phrases (dashboard card)
+//    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
+//    and some Androids have none until it is downloaded.
 //
 //   npm run audio:generate              (reads .env.local; only new texts)
 //   npm run audio:generate -- --prune   (also deletes files no text uses any more)
 //   npm run audio:generate -- --dry     (lists what it would generate, calls nothing)
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (the texts) and TTS_API_KEY + TTS_REGION
-// (an Azure "Speech" resource; the free F0 tier is plenty). TTS_VOICE picks the voice
-// (default sq-AL-AnilaNeural; the other Albanian one is sq-AL-IlirNeural).
+// (an Azure "Speech" resource; the free F0 tier is plenty). Voices: TTS_VOICE (Albanian, default
+// sq-AL-AnilaNeural; the other is sq-AL-IlirNeural) and TTS_VOICE_TR (default tr-TR-EmelNeural;
+// the other is tr-TR-AhmetNeural).
 // Writes public/audio/tts/<key>.mp3 and public/audio/tts/index.json; commit both.
 // Point it at the production database to cover texts added there in the admin dashboard.
 
 import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { audioKey, normalizeForAudio } from "../src/lib/audio-key.ts";
+import { audioKey, normalizeForAudio, type AudioLang } from "../src/lib/audio-key.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
@@ -25,7 +29,11 @@ const url = env("NEXT_PUBLIC_SUPABASE_URL");
 const secret = env("SUPABASE_SECRET_KEY");
 const ttsKey = env("TTS_API_KEY");
 const region = env("TTS_REGION").toLowerCase().replace(/\s+/g, "");
-const voice = env("TTS_VOICE") || "sq-AL-AnilaNeural";
+const voices: Record<AudioLang, string> = {
+  sq: env("TTS_VOICE") || "sq-AL-AnilaNeural",
+  tr: env("TTS_VOICE_TR") || "tr-TR-EmelNeural",
+};
+const xmlLang: Record<AudioLang, string> = { sq: "sq-AL", tr: "tr-TR" };
 
 if (!url || !secret) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
 if (!dry && (!ttsKey || !region)) fail("Missing TTS_API_KEY or TTS_REGION (e.g. francecentral).");
@@ -43,32 +51,44 @@ function fail(message: string): never {
 
 const db = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 
-type PhraseRow = { slots: { sq: string }[] | null; expressions: { variants: { lang: string; text: string }[] } | null };
+type Variant = { lang: string; text: string };
+type PhraseRow = {
+  slots: { sq: string; tr: string }[] | null;
+  expressions: { variants: Variant[] } | null;
+  reply_buttons: { expressions: { variants: Variant[] } | null }[] | null;
+};
 
-async function albanianTexts(): Promise<string[]> {
-  const texts = new Set<string>();
-  const add = (t: string) => {
-    const n = normalizeForAudio(t);
-    if (n) texts.add(n);
+async function wantedTexts(): Promise<Map<string, { text: string; lang: AudioLang }>> {
+  const wanted = new Map<string, { text: string; lang: AudioLang }>();
+  const add = (t: string, lang: AudioLang) => {
+    const text = normalizeForAudio(t);
+    if (text) wanted.set(audioKey(text, lang), { text, lang });
+  };
+  const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
+    if (v.lang !== "sq" && v.lang !== "tr") return;
+    const lang = v.lang;
+    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", s[lang]), lang);
+    else add(v.text, lang);
   };
 
-  const phrases = await db.from("phrases").select("slots, expressions(variants(lang, text))");
+  const phrases = await db.from("phrases").select("slots, expressions(variants(lang, text)), reply_buttons(expressions(variants(lang, text)))");
   if (phrases.error) fail(`Reading phrases failed: ${phrases.error.message}`);
   for (const p of phrases.data as unknown as PhraseRow[]) {
-    for (const v of p.expressions?.variants ?? []) {
-      if (v.lang !== "sq") continue;
-      if (v.text.includes("{slot}")) for (const s of p.slots ?? []) add(v.text.replace("{slot}", s.sq));
-      else add(v.text);
-    }
+    for (const v of p.expressions?.variants ?? []) addVariant(v, p.slots);
+    // Reply buttons: the Kosovan taps one, the Turkish user hears it in Turkish.
+    for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) if (v.lang === "tr") add(v.text, "tr");
   }
 
-  const items = await db.from("lesson_items").select("sq");
+  const items = await db.from("lesson_items").select("sq, tr");
   if (items.error) fail(`Reading lesson words failed: ${items.error.message}`);
-  for (const i of items.data) add(i.sq);
+  for (const i of items.data) {
+    add(i.sq, "sq");
+    add(i.tr, "tr");
+  }
 
   // The "test the voice" button in Preferences.
-  add("Mirëdita, qysh jeni?");
-  return [...texts];
+  add("Mirëdita, qysh jeni?", "sq");
+  return wanted;
 }
 
 // ---------------------------------------------------------------- Azure
@@ -76,8 +96,18 @@ async function albanianTexts(): Promise<string[]> {
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function synthesize(text: string): Promise<Buffer> {
-  const ssml = `<speak version="1.0" xml:lang="sq-AL"><voice name="${voice}">${xml(text)}</voice></speak>`;
+/** What the voice says: notes in brackets are for reading, not for hearing ("bir (1)" → "bir"); "A / B" → "A, B". */
+function spokenText(text: string): string {
+  return (
+    text
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/([?!.])?\s+\/\s+/g, (_, end: string | undefined) => (end ? `${end} ` : ", "))
+      .trim() || text
+  );
+}
+
+async function synthesize(text: string, lang: AudioLang): Promise<Buffer> {
+  const ssml = `<speak version="1.0" xml:lang="${xmlLang[lang]}"><voice name="${voices[lang]}">${xml(spokenText(text))}</voice></speak>`;
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: "POST",
@@ -103,23 +133,27 @@ async function synthesize(text: string): Promise<Buffer> {
 
 // ---------------------------------------------------------------- Run
 
-const texts = await albanianTexts();
+const wanted = await wantedTexts();
 mkdirSync(OUT, { recursive: true });
-const wanted = new Map(texts.map((t) => [audioKey(t), t]));
 const missing = [...wanted].filter(([key]) => !existsSync(join(OUT, `${key}.mp3`)));
 
-console.log(`${wanted.size} Albanian texts, ${wanted.size - missing.length} already have audio, ${missing.length} to generate (voice ${voice}).`);
+const count = (lang: AudioLang, list: Iterable<[string, { lang: AudioLang }]>) => [...list].filter(([, v]) => v.lang === lang).length;
+for (const lang of ["sq", "tr"] as const) {
+  const total = count(lang, wanted);
+  const todo = count(lang, missing);
+  console.log(`${lang}: ${total} texts, ${total - todo} already have audio, ${todo} to generate (voice ${voices[lang]}).`);
+}
 if (dry) {
-  for (const [, text] of missing) console.log(`  ${text}`);
+  for (const [, { text, lang }] of missing) console.log(`  [${lang}] ${text}`);
   process.exit(0);
 }
 
 let done = 0;
-for (const [key, text] of missing) {
+for (const [key, { text, lang }] of missing) {
   if (done > 0) await sleep(PAUSE_MS);
-  writeFileSync(join(OUT, `${key}.mp3`), await synthesize(text));
+  writeFileSync(join(OUT, `${key}.mp3`), await synthesize(text, lang));
   done++;
-  console.log(`  ${done}/${missing.length}  ${text}`);
+  console.log(`  ${done}/${missing.length}  [${lang}] ${text}`);
 }
 
 if (prune) {
@@ -136,5 +170,5 @@ const keys = readdirSync(OUT)
   .filter((f) => f.endsWith(".mp3"))
   .map((f) => f.slice(0, -4))
   .sort();
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ voice, keys }) + "\n");
+writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys }) + "\n");
 console.log(`Done: ${done} new, ${keys.length} in public/audio/tts/index.json.`);

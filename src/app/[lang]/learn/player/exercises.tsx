@@ -18,9 +18,9 @@ export const nativeOf = (course: Course): Course => (course === "sq" ? "tr" : "s
 function Listen({ text, label, course }: { text: string; label: string; course: Course }) {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    const check = () => setAvailable(course === "sq" ? canSpeakAlbanian(text) : canSpeakTurkish());
+    const check = () => setAvailable(course === "sq" ? canSpeakAlbanian(text) : canSpeakTurkish(text));
     const timer = setTimeout(check, 0);
-    if (course === "sq") void audioReady().then(check);
+    void audioReady().then(check);
     window.speechSynthesis?.addEventListener?.("voiceschanged", check);
     return () => {
       clearTimeout(timer);

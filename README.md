@@ -235,7 +235,12 @@ Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in
    so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
 3. The device's own Albanian voice, if it has one.
 
-Generate after adding or changing Albanian texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
+**Turkish** works the same way without step 1: generated audio (voice `tr-TR-EmelNeural`, `TTS_VOICE_TR` to change it) for
+Quick Talk reply buttons, phrases and every lesson word (the "Learn Turkish" course), then the device's Turkish voice.
+Turkish keys are prefixed in `audioKey(text, "tr")`, so the same text in both languages gets two files.
+Notes in brackets aren't spoken ("bir (1)" says "bir"), and "A / B" is read as two phrases.
+
+Generate after adding or changing Albanian or Turkish texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
 `-- --prune` deletes unused files). Needs `TTS_API_KEY` and `TTS_REGION` (an Azure *Speech* resource, free F0 tier), then
 commit `public/audio/tts`. To cover texts added in production, run it with the production Supabase URL and secret key.
 Azure has no Kosovan voice: the generated audio is standard Albanian, so record the phrases people hear most.

@@ -1,10 +1,11 @@
 "use client";
 
 // Plays a phrase. Order: recorded native audio, then the generated file for that exact text
-// (public/audio/tts, made by `npm run audio:generate`), then the device's own Albanian voice.
+// (public/audio/tts, made by `npm run audio:generate`), then the device's own voice.
 // Most phones have no Albanian voice, so callers must still handle `false` (show the text instead).
+// Turkish works the same way, minus recorded audio: generated file first, then the device voice.
 
-import { audioFile, audioKey, TTS_INDEX } from "@/lib/audio-key";
+import { audioFile, audioKey, TTS_INDEX, type AudioLang } from "@/lib/audio-key";
 import { readPreferences, SPEECH_RATE } from "@/lib/preferences";
 
 let current: HTMLAudioElement | null = null;
@@ -32,9 +33,9 @@ export function audioReady(): Promise<void> {
 void audioReady();
 
 /** URL of the generated file for this text, if there is one. */
-function generatedSrc(text: string): string | undefined {
+function generatedSrc(text: string, lang: AudioLang = "sq"): string | undefined {
   if (!generated) return undefined;
-  const key = audioKey(text);
+  const key = audioKey(text, lang);
   return generated.has(key) ? audioFile(key) : undefined;
 }
 
@@ -51,9 +52,23 @@ export function canSpeakAlbanian(text?: string): boolean {
   return (text !== undefined && !!generatedSrc(text)) || !!albanianVoice();
 }
 
-export function canSpeakTurkish(): boolean {
-  if (typeof speechSynthesis === "undefined") return false;
-  return speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith("tr"));
+function turkishVoice(): SpeechSynthesisVoice | undefined {
+  if (typeof speechSynthesis === "undefined") return undefined;
+  return speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("tr"));
+}
+
+/** True when this text can be played: a generated file exists, or the device has a Turkish voice. */
+export function canSpeakTurkish(text?: string): boolean {
+  return (text !== undefined && !!generatedSrc(text, "tr")) || !!turkishVoice();
+}
+
+/** Plays a generated or recorded file at the chosen speed. */
+function playFile(src: string, onEnd?: () => void) {
+  const audio = new Audio(src);
+  audio.playbackRate = Math.max(0.75, Math.min(1.15, rate() / 0.9));
+  current = audio;
+  audio.onended = () => onEnd?.();
+  audio.play().catch(() => onEnd?.());
 }
 
 export function stopSpeaking() {
@@ -62,16 +77,26 @@ export function stopSpeaking() {
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
 }
 
-/** Reads a reply aloud in Turkish so the user hears the answer. Silent if no Turkish voice. */
-export function speakTurkish(text: string) {
-  if (typeof speechSynthesis === "undefined") return;
+/** Reads Turkish aloud (reply buttons, the Turkish course). Returns false when nothing can be played. */
+export function speakTurkish(text: string, onEnd?: () => void): boolean {
   stopSpeaking();
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("tr"));
+  void audioReady();
+
+  const src = generatedSrc(text, "tr");
+  if (src) {
+    playFile(src, onEnd);
+    return true;
+  }
+
+  if (typeof speechSynthesis === "undefined") return false;
+  const voice = turkishVoice();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = voice?.lang ?? "tr-TR";
   if (voice) utterance.voice = voice;
   utterance.rate = rate() + 0.1;
+  utterance.onend = () => onEnd?.();
   speechSynthesis.speak(utterance);
+  return true;
 }
 
 /** Returns false when nothing can be played on this device. */
@@ -81,11 +106,7 @@ export function speakAlbanian(text: string, audioSrc?: string, onEnd?: () => voi
 
   const src = audioSrc || generatedSrc(text);
   if (src) {
-    const audio = new Audio(src);
-    audio.playbackRate = Math.max(0.75, Math.min(1.15, rate() / 0.9));
-    current = audio;
-    audio.onended = () => onEnd?.();
-    audio.play().catch(() => onEnd?.());
+    playFile(src, onEnd);
     return true;
   }
 

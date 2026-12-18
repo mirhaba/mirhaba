@@ -17,6 +17,13 @@ test("different wording or punctuation gets its own file", () => {
   assert.notEqual(audioKey("Po"), audioKey("Po?"));
 });
 
+test("Turkish gets its own key, Albanian keys don't change", () => {
+  assert.notEqual(audioKey("Taksi", "tr"), audioKey("Taksi", "sq"));
+  assert.equal(audioKey("Taksi"), audioKey("Taksi", "sq"));
+  assert.equal(audioKey(" Evet ", "tr"), audioKey("Evet", "tr"));
+  assert.match(audioKey("Evet", "tr"), /^[0-9a-f]{16}$/);
+});
+
 test("keys are 16 hex characters and stable across releases", () => {
   assert.match(audioKey("anything"), /^[0-9a-f]{16}$/);
   // Changing the hash would orphan every committed file: update scripts and regenerate if this fails.

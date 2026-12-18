@@ -1,5 +1,5 @@
-// Generated Albanian audio is stored by text, not by database row: one file serves Quick Talk
-// (every fill-in option too) and the lessons, and survives an admin re-saving a phrase.
+// Generated audio (Albanian and Turkish) is stored by text, not by database row: one file serves
+// Quick Talk (every fill-in option too) and the lessons, and survives an admin re-saving a phrase.
 // Shared by the browser (src/components/quick-talk/speak.ts) and scripts/generate-audio.ts,
 // so it must stay synchronous and free of imports.
 
@@ -7,14 +7,20 @@
 export const TTS_DIR = "/audio/tts";
 export const TTS_INDEX = `${TTS_DIR}/index.json`;
 
+export type AudioLang = "sq" | "tr";
+
 /** Same text, same key: Unicode-normalised, trimmed, inner spaces collapsed. Case and punctuation count (they change the voice). */
 export function normalizeForAudio(text: string): string {
   return text.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 
-/** Two 32-bit FNV-1a hashes with different seeds: 16 hex characters, safe for file names. */
-export function audioKey(text: string): string {
-  const s = normalizeForAudio(text);
+/**
+ * Two 32-bit FNV-1a hashes with different seeds: 16 hex characters, safe for file names.
+ * Albanian hashes the bare text (the first files were made that way, keep their names);
+ * Turkish adds a prefix, so a text that is the same in both languages gets two files.
+ */
+export function audioKey(text: string, lang: AudioLang = "sq"): string {
+  const s = (lang === "tr" ? "tr\u0000" : "") + normalizeForAudio(text);
   let a = 0x811c9dc5;
   let b = 0x01000193 ^ 0x5bd1e995;
   for (let i = 0; i < s.length; i++) {
