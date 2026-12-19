@@ -231,6 +231,8 @@ Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in
 1. **A native-speaker recording**: Admin → Quick Talk → phrase → *Record* (microphone in the browser). Saved in the public
    `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the phrase's Albanian `audio_path`.
    Phrases with fill-in options can't be recorded (one recording can't say every option).
+   Quick Talk hands the recordings' URLs to the service worker, which keeps them for offline use; if a recording
+   still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.
 2. **Generated audio** in `public/audio/tts/` (Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
    so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
 3. The device's own Albanian voice, if it has one.

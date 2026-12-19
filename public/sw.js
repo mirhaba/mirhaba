@@ -8,9 +8,11 @@
  * - /_next/static (hashed, immutable): cache first.
  * - Other same-origin GETs (icons, fonts, audio): stale-while-revalidate.
  * - Generated Albanian and Turkish audio (/audio/tts): the page asks for all of it once, so "Listen" works offline.
- * - /api and cross-origin requests are never cached.
+ * - Native-speaker recordings (Supabase Storage, public "audio" bucket): Quick Talk sends their URLs once;
+ *   cache first (a recording's URL never changes, a new take gets a new one).
+ * - /api and other cross-origin requests are never cached.
  */
-const VERSION = "v8"; // v8: offline Albanian audio (v7: checkout pages are private too)
+const VERSION = "v9"; // v9: offline recordings (v8: offline Albanian audio; v7: checkout pages are private too)
 const PAGES = `mirhaba-pages-${VERSION}`;
 const ASSETS = `mirhaba-assets-${VERSION}`;
 // Pages with personal or session-dependent content: never cached.
@@ -65,6 +67,51 @@ self.addEventListener("message", (event) => {
     })().catch(() => {}),
   );
 });
+
+// ---------- Native-speaker recordings (cross-origin, Supabase Storage) ----------
+const RECORDINGS = `mirhaba-recordings-${VERSION}`;
+const RECORDING_PATH = "/storage/v1/object/public/audio/";
+
+function isRecording(u) {
+  try {
+    const url = new URL(u);
+    return (url.protocol === "https:" || url.hostname === "127.0.0.1" || url.hostname === "localhost") && url.pathname.startsWith(RECORDING_PATH);
+  } catch {
+    return false;
+  }
+}
+
+/** Downloads a recording with CORS (the bucket is public) so the stored copy is a normal, playable response. */
+async function fetchRecording(cache, url) {
+  const response = await fetch(url, { mode: "cors", credentials: "omit" });
+  if (response.ok) await cache.put(url, response.clone());
+  return response;
+}
+
+// Quick Talk sends the recordings it shows; only ones not cached yet are downloaded.
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "CACHE_RECORDINGS" || !Array.isArray(event.data.urls)) return;
+  const urls = event.data.urls.filter(isRecording).slice(0, 500);
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(RECORDINGS);
+      for (const url of urls) {
+        if (!(await cache.match(url, { ignoreVary: true }))) await fetchRecording(cache, url).catch(() => {});
+      }
+    })().catch(() => {}),
+  );
+});
+
+async function recording(request) {
+  const cache = await caches.open(RECORDINGS);
+  const cached = await cache.match(request.url, { ignoreVary: true });
+  if (cached) return cached;
+  try {
+    return await fetchRecording(cache, request.url);
+  } catch {
+    return Response.error(); // offline and never cached: the app falls back to the generated voice
+  }
+}
 
 function timeout(ms) {
   return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
@@ -125,6 +172,10 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (url.origin !== self.location.origin && isRecording(request.url)) {
+    event.respondWith(recording(request));
+    return;
+  }
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api")) return;
   // Next.js RSC payloads (client-side navigation/prefetch) go straight to the network.
   // Offline, the router then falls back to a full navigation, which the cache serves.

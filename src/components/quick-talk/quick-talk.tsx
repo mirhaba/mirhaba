@@ -60,6 +60,14 @@ export function QuickTalk({
       ),
     [categories],
   );
+  // Native-speaker recordings live in Supabase Storage (another origin): hand their URLs to the
+  // service worker so "Listen" plays them offline too. Phrases with fill-in options never use theirs.
+  useEffect(() => {
+    const urls = categories.flatMap((c) => c.phrases.filter((p) => p.audio && !p.slot?.length).map((p) => p.audio as string));
+    if (!urls.length || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: "CACHE_RECORDINGS", urls })).catch(() => {});
+  }, [categories]);
+
   const [categorySlug, setCategorySlug] = useState(categories[0]?.slug ?? "");
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState<string[] | null>(null); // null = still loading
