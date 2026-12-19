@@ -55,7 +55,7 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
           <p className="mt-1 text-[15px] text-muted">{t.freeTagline}</p>
           <p className="mt-4 text-[34px] leading-none font-bold tabular-nums">0 €</p>
           <ul className="mt-4 flex-1 space-y-2">
-            {/* What the free plan includes today: Quick Talk, dictionary, translation, offline basics. */}
+            {/* What the free plan includes today: Quick Talk, dictionary, translation, offline Quick Talk. */}
             {AVAILABLE_NOW.map((i) => t.rows[i])
               .filter(Boolean)
               .map((r) => (

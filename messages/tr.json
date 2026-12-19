@@ -535,9 +535,9 @@
         "premium": "Tüm parkurlar (yakında)"
       },
       {
-        "label": "İnternetsiz paketler",
-        "free": "Günlük temel",
-        "premium": "Tüm kategoriler"
+        "label": "İnternetsiz Hızlı Konuş",
+        "free": "Tüm kategoriler, sesli",
+        "premium": "Tüm kategoriler, sesli"
       }
     ],
     "startFree": "Ücretsiz başla",

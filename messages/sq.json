@@ -535,9 +535,9 @@
         "premium": "Të gjitha kurset (së shpejti)"
       },
       {
-        "label": "Paketat pa internet",
-        "free": "Bazat e përditshme",
-        "premium": "Të gjitha kategoritë"
+        "label": "Biseda e shpejtë pa internet",
+        "free": "Të gjitha kategoritë, me zë",
+        "premium": "Të gjitha kategoritë, me zë"
       }
     ],
     "startFree": "Fillo falas",
