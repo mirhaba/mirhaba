@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { CheckCircle2, CircleAlert, Loader2, Mic, Play, Square, Trash2, Upload } from "lucide-react";
 import { inputClass } from "../_ui/ui";
 import { uploadPhraseAudio } from "./actions";
@@ -28,14 +28,24 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
   const [seconds, setSeconds] = useState(0);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
+  /** One microphone stream reused for every take: stopping it and asking again after the first
+   *  take gave Safari (and Chrome after playback) a silent mic, so retakes came out 0 seconds. */
+  const mic = useRef<MediaStream | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const starting = useRef(false);
 
   const canRecord = !!phraseId && !hasSlots;
+
+  function releaseMic() {
+    mic.current?.getTracks().forEach((t) => t.stop());
+    mic.current = null;
+  }
 
   useEffect(
     () => () => {
       if (timer.current) clearInterval(timer.current);
-      recorder.current?.stream.getTracks().forEach((t) => t.stop());
+      if (recorder.current?.state === "recording") recorder.current.stop();
+      releaseMic();
     },
     [],
   );
@@ -46,43 +56,77 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
     [take],
   );
 
+  /** The open mic if it still hears, else a fresh one. */
+  async function getMic(): Promise<MediaStream> {
+    const track = mic.current?.getAudioTracks()[0];
+    if (track && track.readyState === "live" && track.enabled && !track.muted) return mic.current!;
+    releaseMic();
+    mic.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    return mic.current;
+  }
+
   async function start() {
+    if (starting.current || recorder.current?.state === "recording") return;
     setMessage(null);
     const type = recordingType();
     if (!type || !navigator.mediaDevices?.getUserMedia) {
       setMessage({ ok: false, text: "This browser can't record. Use Chrome or Safari." });
       return;
     }
+    starting.current = true;
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      stream = await getMic();
     } catch {
       setMessage({ ok: false, text: "No microphone access. Allow the microphone for this site and try again." });
       return;
+    } finally {
+      starting.current = false;
     }
     const chunks: Blob[] = [];
     const rec = new MediaRecorder(stream, { mimeType: type });
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const startedAt = Date.now();
+    rec.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
     rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
       if (timer.current) clearInterval(timer.current);
+      timer.current = null;
       const blob = new Blob(chunks, { type: rec.mimeType || type });
+      if (!blob.size) {
+        // Nothing came through: drop this mic so the next take asks for a fresh one.
+        releaseMic();
+        setMessage({ ok: false, text: "Nothing was recorded. Press Record and try again." });
+        setState(take ? "recorded" : "idle");
+        return;
+      }
       setTake({ blob, url: URL.createObjectURL(blob) });
       setState("recorded");
     };
     recorder.current = rec;
-    rec.start();
+    // Small slices: some browsers hand back an empty final chunk when asked for it all at once.
+    rec.start(250);
     setSeconds(0);
     setState("recording");
+    if (timer.current) clearInterval(timer.current);
     timer.current = setInterval(() => {
-      setSeconds((s) => {
-        if (s + 1 >= MAX_SECONDS && rec.state === "recording") rec.stop();
-        return s + 1;
-      });
-    }, 1000);
+      const s = Math.floor((Date.now() - startedAt) / 1000);
+      setSeconds(s);
+      if (s >= MAX_SECONDS && rec.state === "recording") rec.stop();
+    }, 250);
   }
 
-  const stop = () => recorder.current?.state === "recording" && recorder.current.stop();
+  const stop = () => {
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  };
+
+  /** Chrome's recordings carry no length, so the player shows 0:00 until it is found by seeking to the end. */
+  function fixDuration(e: SyntheticEvent<HTMLAudioElement>) {
+    const audio = e.currentTarget;
+    if (audio.duration !== Infinity) return;
+    audio.addEventListener("timeupdate", () => (audio.currentTime = 0), { once: true });
+    audio.currentTime = 1e6;
+  }
 
   async function save() {
     if (!take || !phraseId) return;
@@ -96,6 +140,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
     if (result.ok && result.url) {
       setValue(result.url);
       setTake(null);
+      releaseMic();
       setState("idle");
     } else {
       setState("recorded");
@@ -127,7 +172,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
             )}
             {take && state !== "recording" && (
               <>
-                <audio src={take.url} controls className="h-10" />
+                <audio key={take.url} src={take.url} controls onLoadedMetadata={fixDuration} className="h-10" />
                 <button
                   type="button"
                   onClick={save}
