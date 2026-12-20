@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   Bell,
+  BarChart3,
   BookOpen,
   CreditCard,
   Download,
@@ -21,6 +22,7 @@ import {
 
 const items: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin", label: "Overview", Icon: LayoutDashboard },
+  { href: "/admin/analytics", label: "Analytics", Icon: BarChart3 },
   { href: "/admin/quick-talk", label: "Quick Talk", Icon: MessageCircle },
   { href: "/admin/dictionary", label: "Dictionary", Icon: BookOpen },
   { href: "/admin/lessons", label: "Lessons", Icon: GraduationCap },

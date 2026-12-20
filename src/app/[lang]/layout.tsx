@@ -12,6 +12,7 @@ import { ServiceWorker } from "@/components/service-worker";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CookieConsent } from "@/components/cookie-consent";
 import { Analytics } from "@/components/analytics";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import { siteUrl } from "@/lib/site";
 import { AuthLinkHandler } from "@/components/auth-link-handler";
 import { FirstRunGuide } from "@/components/first-run-guide";
@@ -98,6 +99,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <SignupWelcome lang={lang} t={t.welcome} prefs={{ goalNames: t.prefs.goalNames, lessonsN: t.prefs.lessonsN }} />
         <PreferencesSync />
         <Analytics />
+        <Suspense>
+          <PageViewTracker />
+        </Suspense>
         <ServiceWorker />
       </body>
     </html>

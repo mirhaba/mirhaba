@@ -48,6 +48,8 @@ export const RULES = {
   checkoutUser: { limit: 10, window: "10 m" },
   // "Tell me when Premium launches" (pricing page).
   waitlistIp: { limit: 5, window: "10 m" },
+  // First-party page-view counting (Admin → Analytics). Generous: one per page navigation.
+  analyticsIp: { limit: 120, window: "1 m" },
   paymentCheckUser: { limit: 30, window: "1 m" },
   paymentWebhook: { limit: 30, window: "1 m" },
 } satisfies Record<string, Rule>;
