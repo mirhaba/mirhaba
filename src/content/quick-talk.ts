@@ -87,11 +87,11 @@ export const categories: Category[] = [
     basic: true,
     phrases: [
       { id: "d1", tr: "Merhaba, siparişiniz geldi.", sq: "Mirëdita, ju ka ardhë porosia.", replies: ["comingDown", "comeUp", "wait", "leaveAtDoor"] },
-      { id: "d2", tr: "Kapıdayım.", sq: "Jam te dera.", replies: ["comingDown", "comeUp", "wait"] },
+      { id: "d2", tr: "Kapıdayım.", sq: "Jom te dera.", replies: ["comingDown", "comeUp", "wait"] },
       {
         id: "d3",
         tr: "{slot} girişindeyim.",
-        sq: "Jam te hyrja {slot}.",
+        sq: "Jom te hyrja {slot}.",
         slot: [
           { tr: "A", sq: "A" },
           { tr: "B", sq: "B" },
@@ -102,7 +102,7 @@ export const categories: Category[] = [
       {
         id: "d4",
         tr: "{slot} dakika içinde oradayım.",
-        sq: "Për {slot} minuta jam aty.",
+        sq: "Për {slot} minuta jom aty.",
         slot: [
           { tr: "5", sq: "5" },
           { tr: "10", sq: "10" },
@@ -124,10 +124,10 @@ export const categories: Category[] = [
     basic: true,
     phrases: [
       { id: "h1", tr: "Evi görebilir miyim?", sq: "A mundem me e pa banesën?", replies: ["yes", "tomorrow", "no"] },
-      { id: "h2", tr: "Kira ne kadar?", sq: "Sa është qiraja?" },
-      { id: "h3", tr: "Depozito ne kadar?", sq: "Sa është depozita?" },
+      { id: "h2", tr: "Kira ne kadar?", sq: "Sa osht' qiraja?" },
+      { id: "h3", tr: "Depozito ne kadar?", sq: "Sa osht' depozita?" },
       { id: "h4", tr: "Kirayı ne zaman ödeyeyim?", sq: "Kur duhet me e pagu qiranë?", replies: ["today", "tomorrow"] },
-      { id: "h5", tr: "Sözleşme yapabilir miyiz?", sq: "A e bëjmë me kontratë?", replies: ["yes", "no"] },
+      { id: "h5", tr: "Sözleşme yapabilir miyiz?", sq: "A e bojmë me kontratë?", replies: ["yes", "no"] },
       {
         id: "h6",
         tr: "Sorun var: {slot}.",
@@ -176,8 +176,8 @@ export const categories: Category[] = [
           { tr: "Boğazım", sq: "fyti" },
         ],
       },
-      { id: "m4", tr: "Ateşim var.", sq: "Kam temperaturë." },
-      { id: "m5", tr: "İlaç alerjim var.", sq: "Kam alergji ndaj barnave." },
+      { id: "m4", tr: "Ateşim var.", sq: "Kom temperaturë." },
+      { id: "m5", tr: "İlaç alerjim var.", sq: "Kom alergji ndaj barnave." },
       { id: "m6", tr: "Bu ilacı nasıl kullanmalıyım?", sq: "Qysh përdoret ky bar?" },
       { id: "m7", tr: "Reçetesiz alabilir miyim?", sq: "A bon me e marrë pa recetë?", replies: yesNo },
       { id: "m8", tr: "Ne kadar ödemem gerekiyor?", sq: "Sa duhet me pagu?" },
@@ -202,7 +202,7 @@ export const categories: Category[] = [
     icon: "landmark",
     basic: false,
     phrases: [
-      { id: "r1", tr: "Oturma izni için geldim.", sq: "Kam ardhë për lejen e qëndrimit." },
+      { id: "r1", tr: "Oturma izni için geldim.", sq: "Kom ardhë për lejen e qëndrimit." },
       { id: "r2", tr: "Hangi belgeler gerekli?", sq: "Cilat dokumente më duhen?" },
       { id: "r3", tr: "Sıra numarasını nereden alıyorum?", sq: "Ku e marr numrin e radhës?" },
       { id: "r4", tr: "Başvurum ne zaman hazır olur?", sq: "Kur bëhet gati aplikimi im?" },
@@ -269,8 +269,8 @@ export const categories: Category[] = [
       { id: "e2", tr: "Ambulans çağırın!", sq: "Thirrni ambulancën!" },
       { id: "e3", tr: "Polis çağırın!", sq: "Thirrni policinë!" },
       { id: "e4", tr: "Bir kaza oldu.", sq: "Ka ndodhë një aksident." },
-      { id: "e5", tr: "Kayboldum.", sq: "Kam humbë rrugën." },
-      { id: "e6", tr: "Türk vatandaşıyım, lütfen büyükelçiliği arayın.", sq: "Jam shtetas i Turqisë. Ju lutem, thirrni ambasadën turke." },
+      { id: "e5", tr: "Kayboldum.", sq: "Kom humbë rrugën." },
+      { id: "e6", tr: "Türk vatandaşıyım, lütfen büyükelçiliği arayın.", sq: "Jom shtetas i Turqisë. Ju lutem, thirrni ambasadën turke." },
     ],
   },
 ];

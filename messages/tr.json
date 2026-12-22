@@ -1060,7 +1060,7 @@
           "Telefonu karşındakine uzat: alttaki cevap düğmelerine (Evet, Hayır, Biraz bekle, 2. kat…) o dokunur, sen cevabın Türkçesini görürsün.",
           "Cümlenin yıldızına dokun: en üstteki “Sık kullandıklarım” listesine eklenir (en fazla 6)."
         ],
-        "tip": "Arnavutçanın altındaki gri satır okunuşudur, Türk harfleriyle: “Jam te dera” → “yam te dera”. Tercihler'den kapatabilirsin.",
+        "tip": "Arnavutçanın altındaki gri satır okunuşudur, Türk harfleriyle: “Jom te dera” → “yom te dera”. Tercihler'den kapatabilirsin.",
         "cta": "Hızlı Konuş'u aç"
       },
       "myPhrases": {
