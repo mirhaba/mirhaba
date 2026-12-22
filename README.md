@@ -269,11 +269,11 @@ Hosting is Vercel. (Turnstile, the bot check, is a Cloudflare widget, not Cloudf
    - `GROQ_API_KEY` (translation) and `AI_DAILY_SPEND_CAP_EUR`
    - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (rate limits) and `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`)
    - Optional now: `NEXT_PUBLIC_POSTHOG_KEY`, Turnstile keys, `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`
-   - `NEXT_PUBLIC_SITE_URL` only once you have your own domain (otherwise Vercel's URL is used).
+   - `NEXT_PUBLIC_SITE_URL=https://mirhaba.app`, **Production only** (previews then use their own Vercel URL).
    - `NEXT_PUBLIC_*` values are baked in at build time (also into the CSP), so redeploy after changing them.
 3. Supabase → Authentication → URL Configuration:
-   - Site URL: your production URL.
-   - Redirect URLs: `https://<prod-domain>/api/auth/callback` and, for previews, `https://*-<your-team>.vercel.app/**`.
+   - Site URL: `https://mirhaba.app`
+   - Redirect URLs: `https://mirhaba.app/**` (Google login returns to `/api/auth/callback`, email links to `/<lang>/login`) and, for previews, `https://*-<your-team>.vercel.app/**`.
 4. Push migrations and seed to the hosted DB (see Database), and paste the email template (see Login).
 5. Preview deployments are automatically `noindex` (robots.txt disallows everything outside production).
 

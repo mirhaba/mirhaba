@@ -19,7 +19,7 @@ export class RaiAcceptError extends Error {
 
 const TIMEOUT_MS = 15_000;
 // The Auth Service rejects requests without a real User-Agent (docs → Troubleshooting).
-const USER_AGENT = "Mirhaba/1.0 (+https://mirhaba.vercel.app)";
+const USER_AGENT = "Mirhaba/1.0 (+https://mirhaba.app)";
 const INTEGRATION = { type: "CODE", data: { name: "Mirhaba", version: "1.0.0", vendor: "Mirhaba" } } as const;
 
 // ---------- Auth: short-lived access token, cached per server instance ----------
