@@ -83,10 +83,13 @@ Pushing to the hosted project (when you're ready): `supabase link --project-ref 
 - Session cookies are forced httpOnly + SameSite=Lax (+ Secure in production) in `src/lib/supabase/cookies.ts`.
 - First sign-in shows a one-time consent (16+, terms, privacy; marketing optional), stored in `consents`.
 - Account: language (saved to profile), marketing opt-in, export my data (`/api/account/export`), sign out / sign out everywhere, delete account.
-- Locally, emails go to Mailpit: http://127.0.0.1:54424. The email template is `supabase/templates/login-code.html`.
+- Locally, emails go to Mailpit: http://127.0.0.1:54424. The emails are `supabase/templates/confirm-signup.html` (new account) and
+  `magic-link.html` (sign-in link), in the account's language (`ui_lang` in user metadata; Turkish if missing). Their header image is
+  `public/brand/email-header.png` (`npm run icons`), loaded from the Site URL, so deploy it before using the templates.
 
 Hosted setup when you go live (Supabase dashboard):
-1. Authentication → Email Templates: paste `login-code.html` into **Magic Link** and **Confirm signup**.
+1. Authentication → Email Templates: paste `confirm-signup.html` into **Confirm signup** and `magic-link.html` into **Magic Link**
+   (subjects: `supabase/config.toml`). Changing the files doesn't change the hosted emails: paste them again.
 2. Authentication → SMTP: use Resend so codes come from your domain.
 3. Authentication → Attack Protection: enable Turnstile with `TURNSTILE_SECRET_KEY`.
 4. Authentication → Providers → Google: add the client id/secret, then set `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.

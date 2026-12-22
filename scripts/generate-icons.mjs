@@ -20,6 +20,7 @@ const INK = "#1E1A22";
 const RED = "#C1272D";
 const PAPER = "#FBF9F8";
 const BODY = "#4A4550";
+const GOLD = "#E3B23C";
 
 const BUBBLE =
   "M12 2 H28 A10 10 0 0 1 38 12 V16 A10 10 0 0 1 28 26 H20 L9 34 L11 26 A10 10 0 0 1 2 16 V12 A10 10 0 0 1 12 2 Z";
@@ -142,6 +143,70 @@ await write("public/icons/icon-maskable-512.png", await png(maskable, 512));
   );
   // Lives next to the [lang] layout: that layout sets openGraph metadata, which would hide an app-root image.
   await write("src/app/[lang]/opengraph-image.png", await png(svg, width, height));
+}
+
+// ---------- 5. Email header (1120×600, shown at 560 px = 2× density): the logo, enlarged and talking ----------
+{
+  const width = 1120;
+  const height = 600;
+  const scale = 9.6;
+  const top = 252; // top of the bubbles
+  const left = 86; // outer margin of each bubble
+  const y = top - 2 * scale;
+  // Period = arc length / 16, so the dots are symmetrical and the last one lands on the end.
+  const at = (t) => [259 * (1 - t) ** 2 + 1120 * t * (1 - t) + 861 * t ** 2, 222 * ((1 - t) ** 2 + t ** 2) + 8 * t * (1 - t)];
+  let length = 0;
+  for (let i = 0; i < 1000; i++) length += Math.hypot(at((i + 1) / 1000)[0] - at(i / 1000)[0], at((i + 1) / 1000)[1] - at(i / 1000)[1]);
+  const art = {
+    type: "svg",
+    props: {
+      width,
+      height,
+      viewBox: `0 0 ${width} ${height}`,
+      style: { position: "absolute", top: 0, left: 0 },
+      children: [
+        {
+          type: "path",
+          props: { d: "M259 222 Q560 4 861 222", fill: "none", stroke: GOLD, strokeWidth: 15, strokeLinecap: "round", strokeDasharray: `0.1 ${(length - 0.2) / 16 - 0.1}` },
+        },
+        { type: "path", props: { d: BUBBLE, fill: RED, transform: `translate(${left - 2 * scale} ${y}) scale(${scale})` } },
+        { type: "path", props: { d: BUBBLE, fill: PAPER, transform: `translate(${width - left + 2 * scale} ${y}) scale(${-scale} ${scale})` } },
+      ],
+    },
+  };
+  const word = (children, color, x) => ({
+    type: "div",
+    props: {
+      style: {
+        position: "absolute", top, left: x, width: 36 * scale, height: 24 * scale, display: "flex", alignItems: "center", justifyContent: "center",
+        fontFamily: "DM Sans", fontWeight: 700, fontSize: 64, letterSpacing: "-0.03em", color,
+      },
+      children,
+    },
+  });
+  const svg = await satori(
+    {
+      type: "div",
+      props: {
+        style: { width, height, display: "flex", position: "relative", background: INK },
+        children: [
+          art,
+          word("Merhaba", PAPER, left),
+          word("Mirëdita", INK, width - left - 36 * scale),
+          {
+            type: "div",
+            props: {
+              style: { position: "absolute", top: 160, left: 0, width, display: "flex", justifyContent: "center", fontFamily: "DM Sans", fontWeight: 700, fontSize: 50, letterSpacing: "-0.03em", lineHeight: 1, color: PAPER },
+              children: "mirhaba",
+            },
+          },
+        ],
+      },
+    },
+    { width, height, fonts: fontData },
+  );
+  const image = await sharp(Buffer.from(svg), { density: 144 }).resize(width, height).png({ compressionLevel: 9, palette: true, quality: 95 }).toBuffer();
+  await write("public/brand/email-header.png", image);
 }
 
 console.log("done");

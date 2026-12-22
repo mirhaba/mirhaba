@@ -251,12 +251,12 @@ otp_expiry = 3600
 # Login code emails (TR + SQ). Code only, no magic link. Hosted: paste the same HTML in
 # Dashboard → Authentication → Email Templates (Magic Link and Confirm signup).
 [auth.email.template.magic_link]
-subject = "Mirhaba giriş kodun / Kodi yt i hyrjes"
-content_path = "./supabase/templates/login-code.html"
+subject = '{{ if eq .Data.ui_lang "sq" }}Lidhja jote e hyrjes në Mirhaba{{ else }}Mirhaba giriş bağlantın{{ end }}'
+content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.confirmation]
-subject = "Mirhaba giriş kodun / Kodi yt i hyrjes"
-content_path = "./supabase/templates/login-code.html"
+subject = '{{ if eq .Data.ui_lang "sq" }}Mirë se erdhe! Verifiko emailin{{ else }}Hoş geldin! E-postanı doğrula{{ end }}'
+content_path = "./supabase/templates/confirm-signup.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
