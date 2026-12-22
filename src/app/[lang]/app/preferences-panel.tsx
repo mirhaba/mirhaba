@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpenText, ChevronRight, CircleHelp, Compass, Monitor, Moon, RotateCcw, Sun, Volume2 } from "lucide-react";
+import { ArrowRight, BookOpenText, ChevronRight, CircleHelp, Compass, MessageSquareHeart, Monitor, Moon, RotateCcw, Sun, Volume2 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import {
@@ -314,6 +314,14 @@ export function PreferencesPanel({
           <span className="flex-1">
             <span className="block text-[17px]">{t.faq}</span>
             <span className="block text-[13px] text-muted">{t.faqHint}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted/60" />
+        </Link>
+        <Link href={`/${lang}/feedback`} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 active:bg-surface-2">
+          <MessageSquareHeart aria-hidden="true" className="h-5 w-5 shrink-0 text-accent-text" />
+          <span className="flex-1">
+            <span className="block text-[17px]">{t.feedback}</span>
+            <span className="block text-[13px] text-muted">{t.feedbackHint}</span>
           </span>
           <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted/60" />
         </Link>

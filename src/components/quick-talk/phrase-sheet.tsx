@@ -7,6 +7,7 @@ import type { Messages } from "@/i18n/dictionaries";
 import { fillSlot, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
+import { SuggestFix } from "@/components/feedback/suggest-fix";
 import { audioReady, canSpeakAlbanian, speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
 import { ShowFullScreen } from "./show-fullscreen";
 
@@ -21,6 +22,7 @@ export function PhraseSheet({
   replies,
   lang,
   t,
+  fixTexts,
   closeLabel,
   onClose,
 }: {
@@ -29,6 +31,8 @@ export function PhraseSheet({
   replies: QuickTalkContent["replies"];
   lang: Locale;
   t: T;
+  /** Shows "Would you say it differently?" at the end; missing for own phrases. */
+  fixTexts?: Messages["feedback"]["fix"];
   closeLabel: string;
   onClose: () => void;
 }) {
@@ -205,6 +209,8 @@ export function PhraseSheet({
             </div>
           </section>
         )}
+
+        {fixTexts && <SuggestFix lang={lang} t={fixTexts} topic="quickTalk" item={{ id: `phrase:${phrase.id}`, text: `${tr} → ${sq}` }} />}
       </div>
       {big && (
         // Turkish speakers show the Albanian; Albanian speakers show the Turkish.

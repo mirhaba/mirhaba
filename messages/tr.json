@@ -120,7 +120,8 @@
     "email": "E-posta",
     "phone": "Telefon",
     "companyPending": "Şirket bilgileri, Kosova'daki şirket kaydı tamamlanınca burada yayınlanacak.",
-    "help": "Kullanım kılavuzu"
+    "help": "Kullanım kılavuzu",
+    "feedback": "Geri bildirim"
   },
   "legal": {
     "draft": "Taslak: Bu metin avukat kontrolünden önce yayınlanmış bir taslaktır.",
@@ -137,7 +138,8 @@
         "Günlük hatırlatıcıyı açarsan, bildirim gönderebilmek için tarayıcının bildirim adresini, seçtiğin saati ve saat dilimini saklarız. Hatırlatıcıyı kapattığında bu kayıt silinir.",
         "Davet bağlantısıyla gelen hesaplar için kimin kimi davet ettiğini saklarız (Premium hediyesi için). Davet edenin e-postası davet edilene, davet edilenin e-postası davet edene gösterilmez.",
         "Hesap, ödeme ve analiz özellikleri eklendiğinde bu sayfa; toplanan verileri, amaçlarını, saklama sürelerini, üçüncü tarafları ve haklarını ayrıntılı olarak listeleyecek.",
-        "Gizlilik soruların için: privacy@mirhaba.app"
+        "Gizlilik soruların için: privacy@mirhaba.app",
+        "Geri bildirim: “Geri bildirim” sayfasından ya da bir cümlenin altından bize yazarsan mesajını, ne hakkında olduğunu, işaretlediysen konuştuğun dilleri ve yazdıysan e-posta adresini saklarız. Mesajla birlikte adını, hesabını ya da IP adresini kaydetmeyiz. Bunları yalnızca Mirhaba'yı geliştirmek ve istersen sana cevap vermek için kullanırız. Silinmesini istersen privacy@mirhaba.app adresine yaz."
       ]
     },
     "terms": {
@@ -406,7 +408,6 @@
     "noResultsTitle": "Kelime bulunamadı",
     "noResults": "Başka bir yazım dene ya da filtreyi kaldır.",
     "clearSearch": "Aramayı temizle",
-    "unverifiedBanner": "Sözlük yeni. Kelimeler anadili Priştine Arnavutçası olan kişilerce kontrol ediliyor; hata görürsen Çeviri ekranından bildir.",
     "register": {
       "neutral": "Nötr",
       "casual": "Samimi",
@@ -468,7 +469,7 @@
       },
       {
         "title": "Gizlilik",
-        "body": "Yazdıkların saklanmaz. Hızlı Konuş için hesap bile gerekmez."
+        "body": "Çevirdiğin metinler saklanmaz. Hızlı Konuş için hesap bile gerekmez."
       }
     ],
     "audienceTitle": "Kimler için?",
@@ -607,7 +608,7 @@
       },
       {
         "q": "Yazdıklarım saklanıyor mu?",
-        "a": "Hayır. Yazdığın metin saklanmaz; yalnızca anonim kullanım sayıları tutulur. Ayrıntılar gizlilik politikasında."
+        "a": "Hayır. Çeviri için yazdığın metin saklanmaz; yalnızca anonim kullanım sayıları tutulur. Bize gönderdiğin düzeltme ve geri bildirimleri ise okuyabilmek için saklarız. Ayrıntılar gizlilik politikasında."
       },
       {
         "q": "Telefonuma nasıl eklerim?",
@@ -620,6 +621,10 @@
       {
         "q": "Hesabımı ve verilerimi silebilir miyim?",
         "a": "Evet. Hesap sayfasından verilerini indirebilir ya da hesabını kalıcı olarak silebilirsin."
+      },
+      {
+        "q": "Beta ne demek?",
+        "a": "Mirhaba henüz test aşamasında demek: her şeyi kullanabilirsin ama bazı cümleler yanlış gelebilir, bazı şeyler de değişebilir. Gördüğün hatayı ya da fikrini sayfanın altındaki “Geri bildirim” bağlantısından bize yazabilirsin; hesap gerekmez. Hem Türkçe hem Arnavutça konuşuyorsan düzeltmelerin özellikle değerli."
       }
     ],
     "contactTitle": "Sorunun burada yok mu?",
@@ -644,7 +649,6 @@
     "locked": "Premium",
     "lessons": "{n} ders",
     "minutes": "~5 dk",
-    "unverified": "Dersler yeni; Arnavutça içerik anadili Priştine Arnavutçası olan kişilerce kontrol ediliyor.",
     "deviceNote": "İlerlemen bu cihazda saklanır ve internetsiz de çalışır.",
     "player": {
       "close": "Dersten çık",
@@ -814,7 +818,10 @@
     "start": "Hızlı Konuş'u aç",
     "signUp": "Ücretsiz hesap oluştur",
     "signUpHint": "Çeviri, senkronize ilerleme ve rozetler için.",
-    "howTo": "Nasıl kullanılır?"
+    "howTo": "Nasıl kullanılır?",
+    "betaLabel": "Beta sürümü",
+    "beta": "Mirhaba hâlâ beta aşamasında. Bir hata görürsen ya da bir fikrin varsa bize yaz.",
+    "betaCta": "Geri bildirim gönder"
   },
   "welcome": {
     "dialogLabel": "Hesabın hazır",
@@ -1001,7 +1008,9 @@
     "remindersNotConfigured": "Hatırlatıcılar henüz etkin değil.",
     "remindersError": "Kaydedilemedi. Tekrar dene.",
     "guideLink": "Kullanım kılavuzu",
-    "guideLinkHint": "Her özellik adım adım"
+    "guideLinkHint": "Her özellik adım adım",
+    "feedback": "Geri bildirim gönder",
+    "feedbackHint": "Mirhaba beta aşamasında, fikrin önemli"
   },
   "reminders": {
     "streakTitle": "🔥 {n} günlük serin bu gece bitiyor!",
@@ -1190,6 +1199,18 @@
         ],
         "tip": "Ana ekrana eklersen internetsiz açılış çok daha hızlı olur.",
         "cta": ""
+      },
+      "feedback": {
+        "title": "Beta ve geri bildirim",
+        "intro": "Mirhaba hâlâ test aşamasında. Yanlış gelen bir cümle, çalışmayan bir düğme ya da aklına gelen bir fikir: hepsini bize yazabilirsin.",
+        "steps": [
+          "Logonun altındaki “Beta” etiketine ya da sayfanın altındaki “Geri bildirim” bağlantısına dokun.",
+          "Konuştuğun dilleri işaretle ve ne hakkında yazdığını seç.",
+          "Mesajını yaz ve “Gönder”e dokun. Cevap istersen e-posta adresini de ekle.",
+          "Hızlı Konuş'ta ve sözlükte tek bir cümleyi ya da kelimeyi düzeltmek için altındaki “Başka türlü mü söylersin?” düğmesine dokun."
+        ],
+        "tip": "Hem Türkçe hem Arnavutça konuşuyorsan iki dili de işaretle: senin düzeltmelerin en değerlisi.",
+        "cta": "Bize yaz"
       }
     },
     "troubleTitle": "Sorun mu var?",
@@ -1230,5 +1251,80 @@
     "moreTitle": "Cevabını bulamadın mı?",
     "moreBody": "Sık sorulan sorulara bak ya da bize yaz.",
     "moreFaq": "Sık sorulan sorular"
+  },
+  "beta": {
+    "label": "Beta",
+    "badgeHint": "Beta sürümü: ne demek, nasıl yardım edebilirsin?",
+    "featuresNote": "Beta etiketli bölümleri hâlâ geliştiriyoruz. Şimdiden kullanabilirsin; aklına geleni de bize yazabilirsin.",
+    "cta": "Bize yaz",
+    "notes": {
+      "quickTalk": "Cümleler hâlâ kontrol ediliyor. Kulağına yanlış gelen var mı?",
+      "translate": "Çeviri hâlâ gelişiyor ve bazen yanılıyor. Hata mı gördün?",
+      "learn": "Dersler yeni ve hâlâ kontrol ediliyor. Neyi daha iyi yapabiliriz?",
+      "dictionary": "Sözlük yeni; kelimeler anadili Priştine Arnavutçası olan kişilerce kontrol ediliyor. Yanlış ya da eksik bir şey mi var?"
+    },
+    "sentence": [
+      "Bu cümlenin yarısı Türkçe,",
+      "gjysma tjetër është shqip.",
+      "İkisini de anladıysan,",
+      "na duhesh pikërisht ti."
+    ],
+    "inviteTitle": "Hem Türkçe hem Arnavutça mı konuşuyorsun?",
+    "inviteBody": "Hangi cümlenin doğal, hangisinin yapmacık olduğunu en iyi sen anlarsın. Tek bir düzeltmen bile Mirhaba'yı herkes için daha iyi yapar.",
+    "inviteCta": "Düzeltmelerini gönder"
+  },
+  "feedback": {
+    "metaTitle": "Beta ve geri bildirim",
+    "metaDescription": "Mirhaba beta aşamasında. Yanlış gelen bir cümleyi, bir hatayı ya da fikrini bize yaz; hem Türkçe hem Arnavutça konuşanların düzeltmeleri özellikle değerli. Hesap gerekmez.",
+    "title": "Mirhaba'yı birlikte geliştirelim",
+    "subtitle": "Mirhaba beta aşamasında: her şeyi kullanabilirsin ama henüz her şey kusursuz değil. Ne yanlış geliyor, ne eksik, ne daha iyi olabilir? Bize yaz, düzeltelim.",
+    "languagesLabel": "Hangi dilleri konuşuyorsun?",
+    "languagesHint": "İkisini de konuşuyorsan ikisine de dokun.",
+    "languagesBoth": "İkisi de mi? Bize tam da sen lazımsın!",
+    "topicLabel": "Ne hakkında yazıyorsun?",
+    "general": "Genel",
+    "messageLabel": "Neyi daha iyi yapabiliriz?",
+    "messageLanguages": "Türkçe, Arnavutça ya da ikisini karıştırarak yazabilirsin.",
+    "prompts": {
+      "general": "Bir hata, eksik bir şey ya da bir fikir: aklına ne gelirse.",
+      "quickTalk": "Cümleler Kosova'da gerçekten böyle mi söyleniyor? Değilse nasıl söylenir?",
+      "translate": "Hangi metni yanlış çevirdik? Doğrusu nasıl olmalı?",
+      "learn": "Dersler anlaşılıyor mu? Çok zor, çok kolay ya da yanlış bir yer var mı?",
+      "dictionary": "Hangi kelime eksik, hangisinin anlamı yanlış?"
+    },
+    "placeholder": "örn. Yazılar küçük kalıyor, biraz büyütebilir misiniz?",
+    "placeholderBoth": "örn. Burada “si je” değil, “qysh je” denir.",
+    "emailLabel": "E-posta adresin (isteğe bağlı)",
+    "emailHint": "Cevap istersen yaz. Yalnızca bu mesaj için kullanırız.",
+    "send": "Gönder",
+    "sending": "Gönderiliyor…",
+    "privacyNote": "Mesajınla birlikte adını, hesabını ya da IP adresini kaydetmeyiz.",
+    "errors": {
+      "empty": "Önce birkaç kelime yaz.",
+      "invalidEmail": "Geçerli bir e-posta adresi yaz ya da boş bırak.",
+      "tooMany": "Kısa sürede çok fazla mesaj geldi. Birkaç dakika bekleyip tekrar dene.",
+      "failed": "Gönderilemedi. Mesajın burada duruyor: tekrar dene ya da e-postayla gönder."
+    },
+    "sendByEmail": "E-postayla gönder",
+    "emailSubject": "Mirhaba geri bildirimi",
+    "thanks": [
+      "Teşekkürler!",
+      "Faleminderit!"
+    ],
+    "thanksBody": "Mesajın bize ulaştı.",
+    "thanksBoth": "İki dil arasındaki köprü sensin.",
+    "another": "Bir mesaj daha yaz",
+    "share": "İki dilli arkadaşına gönder",
+    "shareCopied": "Bağlantı kopyalandı",
+    "fix": {
+      "open": "Başka türlü mü söylersin?",
+      "label": "Sen nasıl söylerdin?",
+      "placeholder": "Daha doğru ya da daha doğal hâlini yaz",
+      "both": "Hem Türkçe hem Arnavutça konuşuyorum",
+      "send": "Gönder",
+      "thanks": "Teşekkürler! Önerin bize ulaştı.",
+      "failed": "Gönderilemedi. Tekrar dene.",
+      "tooMany": "Kısa sürede çok fazla öneri geldi. Birkaç dakika bekleyip tekrar dene."
+    }
   }
 }

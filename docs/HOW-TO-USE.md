@@ -24,6 +24,20 @@ mini demos. Anyone can reopen it from the footer ("Nasıl kullanılır?").
 Other Quick Talk features: **star** a phrase to pin it at the top (max 6), and **"Kendi cümlelerim"** (my phrases) lets
 people save up to 50 of their own phrases, with optional auto-translation.
 
+## Beta labels and feedback
+
+The site says openly that it's in beta: a small gold **BETA** label under the logo on every page, and a note at the top of each
+of the four sections saying what is still being checked there, with a "write to us" link.
+
+- **Feedback page** (`/tr/feedback`, `/sq/feedback`): anyone can write, in Turkish, Albanian or a mix, without an account. It first
+  asks which languages they speak. People who speak **both** are the ones you want most, so the page calls for them with a
+  sentence that is half Turkish and half Albanian: only they can read it to the end. After sending, they can pass the page on
+  to a bilingual friend. You can share the link yourself too (WhatsApp, Instagram).
+- **"Başka türlü mü söylersin?" / "Do ta thoshe ndryshe?"** (would you say it differently?) under every Quick Talk phrase and
+  dictionary word: a correction goes to you together with that exact phrase.
+
+You read all of it in **Admin → Feedback**.
+
 ## The account page (person icon, top right)
 
 Three tabs:
@@ -64,6 +78,7 @@ with that email, then go to `/admin` or Account → "Yönetim paneli". What you 
 | **Lessons** | Edit tracks, units (free or Premium), lessons and words. |
 | **UI text** | Change any text on the site in either language without code, **including the whole help page** (keys starting with `help.`). |
 | **Fixed translations** | Force your own translation for a specific sentence. |
+| **Feedback** | Read messages and phrase corrections from the beta labels. Filter to people who speak both languages, jump straight to the phrase or word to fix, mark as done or delete. |
 | **Reports** | Approve/reject "Wrong translation?" reports (approving can create a fixed translation). |
 | **Users & Premium** | Find a user by email, give or end Premium by hand. |
 | **Payments** | See payments, re-check a stuck one, refund. |

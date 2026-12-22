@@ -202,7 +202,7 @@ Hosted setup when you go live (Supabase dashboard):
 **Rate limits** (`src/lib/rate-limit.ts`, Upstash Redis, sliding window). All limits are in one `RULES` table:
 login code requests (5 per IP / 3 per email per 10 min), code checks (10 per IP / 6 per email per 10 min),
 translation bursts (12 per user / 30 per IP per minute), corrections (10 per user per hour),
-cookie choices (20 per IP per minute), data export (5 per user per hour), Learn and favourites sync (30 per user per minute each).
+beta feedback (20 per IP per 10 min), cookie choices (20 per IP per minute), data export (5 per user per hour), Learn and favourites sync (30 per user per minute each).
 Keys are hashed, so Redis never stores an IP, email or user id. Without Upstash env vars it uses an
 in-memory limiter in development and skips limits on Vercel (logged), so a missing variable never locks people out.
 Setup: create a Redis database at console.upstash.com (region: Frankfurt, eu-central-1), copy the REST URL + token.
@@ -261,6 +261,22 @@ Apply it **before** deploying this code: the Learn sync reads the new `user_prog
 - **Own Quick Talk phrases**: up to 50 per person, on the device (IndexedDB) and synced to `custom_phrases`. "Auto-translate" uses the normal translator (counts toward the daily quota).
 - **Invites**: `/r/<code>` stores the code in an httpOnly cookie; at the new account's first consent `claim_referral()` gives both people 7 days of Premium (new accounts only, once, at most 10 rewarded invites per person).
 - **Weekly summary, streak freeze, sharing**: the dashboard's week card reads the device history; Premium learners can miss one day a week without losing the streak; `/api/share?kind=streak|badge` draws the share picture (font in `assets/fonts`, DM Sans, SIL OFL).
+
+## Beta and feedback
+
+Database: `supabase/migrations/20261222120000_beta_feedback.sql` (tests: `supabase/tests/database/feedback.test.sql`).
+Apply it **before** deploying this code. Until then nothing breaks, but messages can't be saved: the form keeps the text and offers to send it by email.
+
+- **Beta labels**: under the logo on every page (`site-header.tsx`), a note under the title of each feature saying what is still being
+  worked on (`BetaNote`, texts in `beta.notes`), on the feature cards of `/about`, in the first-visit guide, the FAQ and the help page.
+- **Feedback page**: `/[lang]/feedback` (`?about=quickTalk|translate|learn|dictionary` opens it on one feature). No account needed.
+  It asks which languages the person speaks: Turkish + Albanian completes the logo's arc and is saved as `speaks = 'both'`.
+- **Corrections on the spot**: "Would you say it differently?" (`SuggestFix`) under every Quick Talk phrase and dictionary word,
+  saved together with that phrase or word.
+- **The call for bilinguals** (`BilingualInvite`): one sentence, half Turkish and half Albanian (`beta.sentence`, the same in both languages).
+- **Admin → Feedback**: new / done, filter "Speaks both languages", a link to edit the phrase or word a suggestion is about, delete.
+- **Privacy**: no name, account or IP address is stored with a message; the email is optional. Rows are written by the server only
+  (service role, rate limit `feedbackIp`).
 
 ## Deploy to Vercel
 

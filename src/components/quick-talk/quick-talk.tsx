@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Search, SearchX, Star, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
@@ -37,14 +37,20 @@ function syncWhenIdle(onChanged: () => void, delayMs = 0) {
 export function QuickTalk({
   lang,
   t,
+  fixTexts,
   closeLabel,
   content,
+  note,
 }: {
   lang: Locale;
   t: T;
+  /** "Would you say it differently?" under an open phrase. */
+  fixTexts: Messages["feedback"]["fix"];
   closeLabel: string;
   /** Categories, phrases and reply buttons from the database (cached; edited in the admin). */
   content: QuickTalkContent;
+  /** The Beta note, shown under the title. */
+  note: ReactNode;
 }) {
   const { categories, replies } = content;
   const phraseById = useMemo(() => indexPhrases(categories), [categories]);
@@ -158,7 +164,8 @@ export function QuickTalk({
     <div className="flex min-w-0 flex-col gap-6">
       <div>
         <h1 className="text-[34px] leading-tight font-bold">{t.title}</h1>
-        <p className="mt-1 text-[15px] text-muted">{t.subtitle}</p>
+        <p className="mt-1 mb-3 text-[15px] text-muted">{t.subtitle}</p>
+        {note}
       </div>
 
       <div>
@@ -279,7 +286,18 @@ export function QuickTalk({
 
       <Toast message={toast} onDone={() => setToast("")} />
 
-      {open && <PhraseSheet phrase={open} replies={replies} lang={lang} t={t} closeLabel={closeLabel} onClose={() => setOpen(null)} />}
+      {open && (
+        <PhraseSheet
+          phrase={open}
+          replies={replies}
+          lang={lang}
+          t={t}
+          // Own phrases are the person's own words: nothing for us to correct.
+          fixTexts={open.id.startsWith(OWN_PREFIX) ? undefined : fixTexts}
+          closeLabel={closeLabel}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </div>
   );
 }

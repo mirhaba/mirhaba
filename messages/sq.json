@@ -120,7 +120,8 @@
     "email": "Email",
     "phone": "Telefoni",
     "companyPending": "Të dhënat e kompanisë do të publikohen këtu pasi të përfundojë regjistrimi i biznesit në Kosovë.",
-    "help": "Udhëzuesi"
+    "help": "Udhëzuesi",
+    "feedback": "Na thuaj mendimin"
   },
   "legal": {
     "draft": "Draft: Ky tekst është draft i publikuar para kontrollit nga avokati.",
@@ -137,7 +138,8 @@
         "Nëse aktivizon kujtesën ditore, ruajmë adresën e njoftimeve të shfletuesit, orën e zgjedhur dhe zonën kohore që të mund të dërgojmë njoftimin. Kur e çaktivizon kujtesën, ky regjistrim fshihet.",
         "Për llogaritë që vijnë me lidhje ftese ruajmë kush e ftoi kë (për dhuratën Premium). Emaili i atij që fton nuk i shfaqet të ftuarit, as anasjelltas.",
         "Kur të shtohen llogaritë, pagesat dhe analitika, kjo faqe do të listojë në detaje të dhënat që mblidhen, qëllimin, kohëzgjatjen e ruajtjes, palët e treta dhe të drejtat e tua.",
-        "Për pyetje rreth privatësisë: privacy@mirhaba.app"
+        "Për pyetje rreth privatësisë: privacy@mirhaba.app",
+        "Mendimet e tua: nëse na shkruan nga faqja “Na thuaj mendimin” ose poshtë një fjalie, ruajmë mesazhin, temën, gjuhët që flet (nëse i ke shënuar) dhe adresën e emailit (nëse e ke shkruar). Bashkë me mesazhin nuk ruajmë emrin, llogarinë apo adresën tënde IP. Këto i përdorim vetëm për ta përmirësuar Mirhaba-n dhe, nëse dëshiron, për të të kthyer përgjigje. Nëse do që të fshihen, shkruaj në privacy@mirhaba.app."
       ]
     },
     "terms": {
@@ -406,7 +408,6 @@
     "noResultsTitle": "Nuk u gjet asnjë fjalë",
     "noResults": "Provo një shkrim tjetër ose hiq filtrin.",
     "clearSearch": "Pastro kërkimin",
-    "unverifiedBanner": "Fjalori është i ri. Fjalët po kontrollohen nga folës vendas të Prishtinës; nëse sheh gabim, njoftoje nga ekrani i Përkthimit.",
     "register": {
       "neutral": "Neutral",
       "casual": "Familjar",
@@ -468,7 +469,7 @@
       },
       {
         "title": "Privatësia",
-        "body": "Ajo që shkruan nuk ruhet. Për Bisedën e shpejtë nuk të duhet as llogari."
+        "body": "Tekstet që përkthen nuk ruhen. Për Bisedën e shpejtë nuk të duhet as llogari."
       }
     ],
     "audienceTitle": "Për kë është?",
@@ -607,7 +608,7 @@
       },
       {
         "q": "A ruhet ajo që shkruaj?",
-        "a": "Jo. Teksti që shkruan nuk ruhet; mbahen vetëm numra anonimë të përdorimit. Hollësitë janë te politika e privatësisë."
+        "a": "Jo. Teksti që shkruan për përkthim nuk ruhet; mbahen vetëm numra anonimë të përdorimit. Korrigjimet dhe mendimet që na i dërgon i ruajmë që t'i lexojmë. Hollësitë janë te politika e privatësisë."
       },
       {
         "q": "Si ta shtoj në telefon?",
@@ -620,6 +621,10 @@
       {
         "q": "A mund ta fshij llogarinë dhe të dhënat?",
         "a": "Po. Nga faqja e llogarisë mund t'i shkarkosh të dhënat ose ta fshish llogarinë përgjithmonë."
+      },
+      {
+        "q": "Çfarë do të thotë beta?",
+        "a": "Do të thotë që Mirhaba është ende në fazën e testimit: mund t'i përdorësh të gjitha, por ndonjë fjali mund të tingëllojë gabim dhe disa gjëra mund të ndryshojnë. Për gabimet dhe idetë na shkruaj nga lidhja “Na thuaj mendimin” në fund të faqes; nuk duhet llogari. Nëse flet edhe turqisht, edhe shqip, korrigjimet e tua janë veçanërisht të vlefshme."
       }
     ],
     "contactTitle": "Nuk e gjen pyetjen tënde?",
@@ -644,7 +649,6 @@
     "locked": "Premium",
     "lessons": "{n} mësime",
     "minutes": "~5 min",
-    "unverified": "Mësimet janë të reja; përmbajtja shqipe po kontrollohet nga folës vendas të Prishtinës.",
     "deviceNote": "Progresi ruhet në këtë pajisje dhe punon edhe pa internet.",
     "player": {
       "close": "Dil nga mësimi",
@@ -814,7 +818,10 @@
     "start": "Hap Bisedën e shpejtë",
     "signUp": "Krijo llogari falas",
     "signUpHint": "Për përkthim, progres të sinkronizuar dhe distinktivë.",
-    "howTo": "Si përdoret?"
+    "howTo": "Si përdoret?",
+    "betaLabel": "Versioni beta",
+    "beta": "Mirhaba është ende në fazën beta. Nëse sheh ndonjë gabim ose ke ndonjë ide, na shkruaj.",
+    "betaCta": "Na thuaj mendimin"
   },
   "welcome": {
     "dialogLabel": "Llogaria jote është gati",
@@ -1001,7 +1008,9 @@
     "remindersNotConfigured": "Kujtesat ende nuk janë aktive.",
     "remindersError": "Nuk u ruajt. Provo përsëri.",
     "guideLink": "Udhëzuesi i përdorimit",
-    "guideLinkHint": "Çdo veçori hap pas hapi"
+    "guideLinkHint": "Çdo veçori hap pas hapi",
+    "feedback": "Na thuaj mendimin",
+    "feedbackHint": "Mirhaba është në fazën beta, mendimi yt ka rëndësi"
   },
   "reminders": {
     "streakTitle": "🔥 Seria jote {n}-ditore mbaron sonte!",
@@ -1190,6 +1199,18 @@
         ],
         "tip": "Nëse e shton në ekranin kryesor, hapet shumë më shpejt pa internet.",
         "cta": ""
+      },
+      "feedback": {
+        "title": "Beta dhe mendimi yt",
+        "intro": "Mirhaba është ende në fazën e testimit. Një fjali që tingëllon gabim, një buton që nuk punon ose një ide: na shkruaj për çdo gjë.",
+        "steps": [
+          "Prek etiketën “Beta” poshtë logos ose lidhjen “Na thuaj mendimin” në fund të faqes.",
+          "Shëno gjuhët që flet dhe zgjidh për çfarë po shkruan.",
+          "Shkruaje mesazhin dhe prek “Dërgo”. Nëse do përgjigje, shto edhe adresën e emailit.",
+          "Te Biseda e shpejtë dhe te fjalori, për të korrigjuar një fjali ose një fjalë të vetme, prek “Do ta thoshe ndryshe?” poshtë saj."
+        ],
+        "tip": "Nëse flet edhe turqisht, edhe shqip, shëno të dyja gjuhët: korrigjimet e tua na vlejnë më së shumti.",
+        "cta": "Na shkruaj"
       }
     },
     "troubleTitle": "Ke ndonjë problem?",
@@ -1230,5 +1251,80 @@
     "moreTitle": "Nuk e gjete përgjigjen?",
     "moreBody": "Shiko pyetjet e shpeshta ose na shkruaj.",
     "moreFaq": "Pyetjet e shpeshta"
+  },
+  "beta": {
+    "label": "Beta",
+    "badgeHint": "Versioni beta: çfarë do të thotë dhe si mund të ndihmosh?",
+    "featuresNote": "Pjesët me etiketën Beta ende po i përmirësojmë. Mund t'i përdorësh që tani dhe të na shkruash çfarë mendon.",
+    "cta": "Na shkruaj",
+    "notes": {
+      "quickTalk": "Fjalitë ende po kontrollohen. A të tingëllon ndonjëra gabim?",
+      "translate": "Përkthimi ende po përmirësohet dhe ndonjëherë gabon. A pe ndonjë gabim?",
+      "learn": "Mësimet janë të reja dhe ende po kontrollohen. Çfarë mund të bëjmë më mirë?",
+      "dictionary": "Fjalori është i ri; fjalët po kontrollohen nga folës vendas të Prishtinës. A ka ndonjë gabim apo diçka që mungon?"
+    },
+    "sentence": [
+      "Bu cümlenin yarısı Türkçe,",
+      "gjysma tjetër është shqip.",
+      "İkisini de anladıysan,",
+      "na duhesh pikërisht ti."
+    ],
+    "inviteTitle": "Flet edhe turqisht, edhe shqip?",
+    "inviteBody": "Ti e dallon më së miri cila fjali tingëllon natyrshëm e cila jo. Edhe një korrigjim i vetëm e bën Mirhaba-n më të mirë për të gjithë.",
+    "inviteCta": "Dërgo korrigjimet e tua"
+  },
+  "feedback": {
+    "metaTitle": "Beta dhe mendimi yt",
+    "metaDescription": "Mirhaba është në fazën beta. Na shkruaj për një fjali që tingëllon gabim, një problem ose një ide; korrigjimet e atyre që flasin edhe turqisht, edhe shqip janë veçanërisht të vlefshme. Nuk duhet llogari.",
+    "title": "Ta bëjmë Mirhaba-n më të mirë bashkë",
+    "subtitle": "Mirhaba është në fazën beta: mund t'i përdorësh të gjitha, por jo gjithçka është e përsosur. Çfarë tingëllon gabim, çfarë mungon, çfarë mund të jetë më mirë? Na shkruaj dhe e rregullojmë.",
+    "languagesLabel": "Cilat gjuhë i flet?",
+    "languagesHint": "Nëse i flet të dyja, prek të dyja.",
+    "languagesBoth": "Të dyja? Na duhesh pikërisht ti!",
+    "topicLabel": "Për çfarë po shkruan?",
+    "general": "Të përgjithshme",
+    "messageLabel": "Çfarë mund të bëjmë më mirë?",
+    "messageLanguages": "Mund të shkruash shqip, turqisht ose duke i përzier të dyja.",
+    "prompts": {
+      "general": "Një gabim, diçka që mungon ose një ide: çfarëdo që të vjen ndër mend.",
+      "quickTalk": "A thuhen vërtet kështu këto fjali në Kosovë? Nëse jo, si thuhen?",
+      "translate": "Cilin tekst e përkthyem gabim? Si duhet të jetë?",
+      "learn": "A janë mësimet të qarta? A ka diçka shumë të vështirë, shumë të lehtë ose gabim?",
+      "dictionary": "Cila fjalë mungon, cila e ka kuptimin gabim?"
+    },
+    "placeholder": "p.sh. Shkronjat janë të vogla, a mund t'i zmadhoni pak?",
+    "placeholderBoth": "p.sh. Këtu nuk thuhet “si je”, por “qysh je”.",
+    "emailLabel": "Adresa jote e emailit (opsionale)",
+    "emailHint": "Shkruaje nëse do përgjigje. E përdorim vetëm për këtë mesazh.",
+    "send": "Dërgo",
+    "sending": "Duke dërguar…",
+    "privacyNote": "Bashkë me mesazhin nuk ruajmë emrin, llogarinë apo adresën tënde IP.",
+    "errors": {
+      "empty": "Shkruaj së pari disa fjalë.",
+      "invalidEmail": "Shkruaj një adresë emaili të vlefshme ose lëre bosh.",
+      "tooMany": "Shumë mesazhe për një kohë të shkurtër. Prit pak minuta dhe provo përsëri.",
+      "failed": "Nuk u dërgua. Mesazhi yt është ende këtu: provo përsëri ose dërgoje me email."
+    },
+    "sendByEmail": "Dërgoje me email",
+    "emailSubject": "Mendim për Mirhaba-n",
+    "thanks": [
+      "Teşekkürler!",
+      "Faleminderit!"
+    ],
+    "thanksBody": "Mesazhi yt na arriti.",
+    "thanksBoth": "Ti je ura mes dy gjuhëve.",
+    "another": "Shkruaj edhe një mesazh",
+    "share": "Dërgoja një shoku dygjuhësh",
+    "shareCopied": "Lidhja u kopjua",
+    "fix": {
+      "open": "Do ta thoshe ndryshe?",
+      "label": "Si do ta thoshe ti?",
+      "placeholder": "Shkruaj formën më të saktë ose më të natyrshme",
+      "both": "Flas edhe turqisht, edhe shqip",
+      "send": "Dërgo",
+      "thanks": "Faleminderit! Sugjerimi yt na arriti.",
+      "failed": "Nuk u dërgua. Provo përsëri.",
+      "tooMany": "Shumë sugjerime për një kohë të shkurtër. Prit pak minuta dhe provo përsëri."
+    }
   }
 }

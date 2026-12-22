@@ -262,6 +262,10 @@ html[data-motion="reduce"] ::backdrop {
   animation: none !important;
   transition: none !important;
 }
+/* Without its animation, confetti would sit frozen in a clump. */
+html[data-motion="reduce"] .confetti-piece {
+  display: none;
+}
 
 /* ---------- Guide, welcome and dashboard ---------- */
 

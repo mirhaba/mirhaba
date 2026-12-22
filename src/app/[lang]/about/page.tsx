@@ -5,12 +5,16 @@ import { BookOpen, Check, GraduationCap, Hourglass, Languages, MessageCircle, Sh
 import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { LogoMark } from "@/components/brand/Logo";
+import { BetaBadge } from "@/components/feedback/beta";
+import { BilingualInvite } from "@/components/feedback/bilingual-invite";
 import { business } from "@/lib/business";
 import { jsonLd } from "@/lib/format";
 import { PLANS } from "@/lib/plans";
 import { siteUrl } from "@/lib/site";
 
 const FEATURE_ICONS: LucideIcon[] = [MessageCircle, Languages, BookOpen, GraduationCap, ShieldCheck];
+/** Indexes into `about.features` that carry the Beta label: everything you use (the last card is about privacy). */
+const BETA_FEATURES = [0, 1, 2, 3];
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
   const { lang } = await params;
@@ -26,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/about">): 
 export default async function AboutPage({ params }: PageProps<"/[lang]/about">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = (await getDictionary(lang)).about;
+  const { about: t, beta } = await getDictionary(lang);
 
   return (
     <div className="flex flex-col gap-12 pb-4">
@@ -58,6 +62,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
         <h2 id="features" className="text-[24px] font-bold">
           {t.featuresTitle}
         </h2>
+        <p className="mt-1 text-[15px] text-muted">{beta.featuresNote}</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {t.features.map((f, i) => {
             const Icon = FEATURE_ICONS[i] ?? MessageCircle;
@@ -67,8 +72,11 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
                 style={{ "--i": i } as React.CSSProperties}
                 className="fade-in rounded-2xl bg-surface p-5 shadow-card ring-1 ring-hairline"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
-                  <Icon aria-hidden="true" className="h-5 w-5" />
+                <div className="flex items-start justify-between">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+                    <Icon aria-hidden="true" className="h-5 w-5" />
+                  </div>
+                  {BETA_FEATURES.includes(i) && <BetaBadge label={beta.label} />}
                 </div>
                 <h3 className="mt-3 text-[17px] font-semibold">{f.title}</h3>
                 <p className="mt-1 text-[15px] text-muted">{f.body}</p>
@@ -117,6 +125,8 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
         </h2>
         <p className="mt-1 text-[15px] leading-relaxed text-body">{t.honesty}</p>
       </section>
+
+      <BilingualInvite lang={lang} t={beta} />
 
       <section aria-labelledby="coming">
         <h2 id="coming" className="flex items-center gap-2 text-[20px] font-semibold">

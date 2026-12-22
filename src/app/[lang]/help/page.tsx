@@ -17,6 +17,7 @@ import {
   Lightbulb,
   Mail,
   MessageCircle,
+  MessageSquareHeart,
   PencilLine,
   ShieldCheck,
   SlidersHorizontal,
@@ -54,6 +55,7 @@ const SECTIONS: { key: SectionKey; icon: LucideIcon; account: boolean; href?: (l
   { key: "reminders", icon: Bell, account: true, href: (l) => `/${l}/app?tab=preferences` },
   { key: "account", icon: ShieldCheck, account: true, href: (l) => `/${l}/app?tab=account` },
   { key: "premium", icon: Gem, account: true, href: (l) => `/${l}/pricing` },
+  { key: "feedback", icon: MessageSquareHeart, account: false, href: (l) => `/${l}/feedback` },
 ];
 
 /** "What do you want to do?" shortcuts → the section that answers it. */

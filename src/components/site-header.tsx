@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { CircleUserRound } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
+import { feedbackPath } from "@/lib/feedback";
+import { BetaBadge } from "./feedback/beta";
 import { LanguageSwitcher } from "./language-switcher";
 import { Logo } from "./brand/Logo";
 import { MainNavLinks } from "./main-nav-links";
@@ -12,9 +14,19 @@ export function SiteHeader({ lang, t }: { lang: Locale; t: Messages }) {
   return (
     <header className="sticky top-0 z-30 border-b border-hairline bg-glass backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4 min-[360px]:gap-3">
-        <Link href={`/${lang}`} className="pressable flex items-center rounded-lg" aria-label="Mirhaba">
-          <Logo size="md" />
-        </Link>
+        {/* The Beta label sits under the end of the wordmark, so it takes no width: narrow phones have none to spare. */}
+        <div className="relative flex h-full items-center">
+          <Link href={`/${lang}`} className="pressable mb-2 flex items-center rounded-lg" aria-label="Mirhaba">
+            <Logo size="md" />
+          </Link>
+          <Link
+            href={feedbackPath(lang)}
+            aria-label={t.beta.badgeHint}
+            className="pressable absolute right-0 bottom-0 flex h-6 items-end rounded-full pb-[5px] pl-3"
+          >
+            <BetaBadge label={t.beta.label} />
+          </Link>
+        </div>
         <nav aria-label={t.nav.main} className="ml-2 hidden flex-1 sm:block">
           <Suspense>
             <MainNavLinks lang={lang} t={t.nav} variant="top" />

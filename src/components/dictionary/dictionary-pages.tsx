@@ -10,6 +10,8 @@ import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { getDictionaryEntries, getSources } from "@/lib/content/queries";
 import type { SlangEntry } from "@/lib/content/model";
 import { dictionaryPath, siteUrl } from "@/lib/site";
+import { BetaNote } from "@/components/feedback/beta";
+import { SuggestFix } from "@/components/feedback/suggest-fix";
 import { DictionaryList } from "./dictionary-list";
 
 type T = Messages["dictionary"];
@@ -51,14 +53,14 @@ export async function dictionaryIndexMetadata(lang: Locale): Promise<Metadata> {
 }
 
 export async function DictionaryIndexPage({ lang }: { lang: Locale }) {
-  const t = (await getDictionary(lang)).dictionary;
+  const { dictionary: t, beta } = await getDictionary(lang);
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-[34px] leading-tight font-bold">{t.title}</h1>
-        <p className="mt-1 text-[15px] text-muted">{t.subtitle}</p>
+        <p className="mt-1 mb-3 text-[15px] text-muted">{t.subtitle}</p>
+        <BetaNote lang={lang} t={beta} feature="dictionary" />
       </div>
-      <UnverifiedNote text={t.unverifiedBanner} />
       <DictionaryList lang={lang} t={t} entries={await getDictionaryEntries()} />
       <script
         type="application/ld+json"
@@ -171,6 +173,14 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
         ) : (
           <UnverifiedNote text={t.unverified} />
         )}
+        {/* key: a word's "thank you" must not carry over to the next word. */}
+        <SuggestFix
+          key={entry.slug}
+          lang={lang}
+          t={messages.feedback.fix}
+          topic="dictionary"
+          item={{ id: `word:${entry.slug}`, text: rows.map((row) => row.value).join(" / ") }}
+        />
         <h2 className="mt-2 text-[13px] font-medium text-muted">{t.sources}</h2>
         <ul className="space-y-1 text-[13px] text-muted">
           {entry.sources.map((id) => {

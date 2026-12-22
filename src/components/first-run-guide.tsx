@@ -24,19 +24,23 @@ import { localizedPath } from "@/lib/site";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
 import { saveLanguage } from "@/lib/language-action";
 import { GUIDE_SEEN_KEY, OPEN_GUIDE_EVENT, readPreferences, storageGet, storageSet, updatePreferences, type Direction } from "@/lib/preferences";
+import { feedbackPath } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/brand/Logo";
+import { BetaBadge } from "@/components/feedback/beta";
 import { Confetti } from "@/components/confetti";
 
 type T = Messages["guide"];
+/** Where to go when the guide closes; without one, stay on the page. */
+type Destination = "home" | "signup" | "feedback";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 const SLIDE_ICONS: LucideIcon[] = [MessageCircle, MessagesSquare, Languages, GraduationCap, BookOpen, Smartphone];
 /** Step 0 = "who are you", 1…6 = feature tour, 7 = done. */
 const LAST = SLIDE_ICONS.length + 1;
 
-/** Pages where the guide never pops up on its own (sign-in, account, payments). */
-const QUIET_PATHS = /^\/(tr|sq)\/(app|login|checkout|legal)(\/|$)/;
+/** Pages where the guide never pops up on its own (sign-in, account, payments, and feedback links sent to friends). */
+const QUIET_PATHS = /^\/(tr|sq)\/(app|login|checkout|legal|feedback)(\/|$)/;
 
 /**
  * First visit on a device: asks who is learning what (Turkish → Albanian or the other way round)
@@ -88,7 +92,7 @@ export function FirstRunGuide({ lang, texts }: { lang: Locale; texts: Record<Loc
 
   /** Close and remember. Switches the site to the language the card was read in. */
   const finish = useCallback(
-    (destination?: "home" | "signup") => {
+    (destination?: Destination) => {
       storageSet(GUIDE_SEEN_KEY, "1");
       if (direction) updatePreferences({ direction });
       setOpen(false);
@@ -100,6 +104,7 @@ export function FirstRunGuide({ lang, texts }: { lang: Locale; texts: Record<Loc
       }
       if (destination === "signup") router.push(`/${cardLang}/login?mode=signup`);
       else if (destination === "home") router.push(`/${cardLang}`);
+      else if (destination === "feedback") router.push(feedbackPath(cardLang));
       // Read the path only now (not with usePathname: this lives in the root layout, outside Suspense).
       else if (changeLang) router.push(localizedPath(window.location.pathname, cardLang));
     },
@@ -148,7 +153,7 @@ function GuideDialog({
   onToggleLang: () => void;
   onPick: (d: Direction) => void;
   go: (to: number) => void;
-  finish: (destination?: "home" | "signup") => void;
+  finish: (destination?: Destination) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const touchX = useRef<number | null>(null);
@@ -299,7 +304,10 @@ function AskStep({ t, direction, onPick }: { t: T; direction: Direction | null; 
           <LogoMark height={60} />
         </span>
       </div>
-      <p className="mt-4 text-center text-[15px] font-semibold text-accent-text">{t.hello}</p>
+      <p className="mt-4 flex items-center justify-center gap-2 text-[15px] font-semibold text-accent-text">
+        {t.hello}
+        <BetaBadge label={t.betaLabel} />
+      </p>
       <h2 className="mt-1 text-center text-[28px] leading-tight font-bold">{t.askTitle}</h2>
       <p className="mt-1 text-center text-[15px] text-muted">{t.askBody}</p>
 
@@ -568,7 +576,7 @@ function OfflineDemo() {
 
 // ------------------------------------------------------------------ done
 
-function DoneStep({ t, finish }: { t: T; finish: (destination?: "home" | "signup") => void }) {
+function DoneStep({ t, finish }: { t: T; finish: (destination?: Destination) => void }) {
   // Only rendered in the browser (the dialog opens after hydration), so reading the cookie here is safe.
   const [signedIn] = useState(() => document.cookie.split("; ").includes(`${SIGNED_IN_HINT}=1`));
   return (
@@ -579,6 +587,12 @@ function DoneStep({ t, finish }: { t: T; finish: (destination?: "home" | "signup
       </span>
       <h2 className="mt-5 text-[30px] font-bold">{t.doneTitle}</h2>
       <p className="mt-2 max-w-xs text-[15px] text-muted">{t.doneBody}</p>
+      <p className="mt-5 w-full rounded-2xl bg-brand-gold/20 px-4 py-3 text-[14px] leading-snug">
+        {t.beta}{" "}
+        <button type="button" onClick={() => finish("feedback")} className="font-semibold text-accent-text underline underline-offset-2">
+          {t.betaCta}
+        </button>
+      </p>
       <div className="mt-auto flex w-full flex-col gap-2 pt-8">
         <Button onClick={() => finish("home")} autoFocus>
           <MessageCircle aria-hidden="true" className="h-5 w-5" />

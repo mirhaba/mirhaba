@@ -28,6 +28,11 @@ export function SiteFooter({ lang, t }: { lang: Locale; t: Messages }) {
             </Link>
           </li>
           <li>
+            <Link href={`/${lang}/feedback`} className="inline-flex min-h-11 items-center px-2 font-medium text-foreground hover:text-accent-text">
+              {t.footer.feedback}
+            </Link>
+          </li>
+          <li>
             <OpenGuideButton
               label={t.guide.howTo}
               className="inline-flex min-h-11 items-center px-2 font-medium text-foreground hover:text-accent-text"

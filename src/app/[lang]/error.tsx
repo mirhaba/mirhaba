@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { unstable_isUnrecognizedActionError, useParams } from "next/navigation";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { StateView } from "@/components/state-view";
+import { feedbackPath } from "@/lib/feedback";
 import tr from "../../../messages/tr.json";
 import sq from "../../../messages/sq.json";
 
@@ -22,7 +24,8 @@ function mayReload(): boolean {
 
 export default function ErrorPage({ error, reset }: { error: unknown; reset: () => void }) {
   const params = useParams<{ lang?: string }>();
-  const t = params?.lang === "sq" ? sq : tr;
+  const lang = params?.lang === "sq" ? "sq" : "tr";
+  const t = lang === "sq" ? sq : tr;
 
   // A page left open since before the last deploy: its forms call server actions the new version
   // doesn't know. Only a real reload helps; rendering the same old page again fails the same way.
@@ -39,14 +42,19 @@ export default function ErrorPage({ error, reset }: { error: unknown; reset: () 
         title={t.error.title}
         body={t.error.body}
         action={
-          <button
-            type="button"
-            onClick={outdated ? () => window.location.reload() : reset}
-            className="pressable inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-pressed"
-          >
-            <RotateCw aria-hidden="true" className="h-4 w-4" />
-            {t.error.retry}
-          </button>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={outdated ? () => window.location.reload() : reset}
+              className="pressable inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-pressed"
+            >
+              <RotateCw aria-hidden="true" className="h-4 w-4" />
+              {t.error.retry}
+            </button>
+            <Link href={feedbackPath(lang)} className="inline-flex min-h-11 items-center px-3 font-semibold text-accent-text">
+              {t.beta.cta}
+            </Link>
+          </div>
         }
       />
     </div>
