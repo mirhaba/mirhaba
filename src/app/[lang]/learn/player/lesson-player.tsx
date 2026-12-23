@@ -8,7 +8,8 @@ import type { Messages } from "@/i18n/dictionaries";
 import type { Item } from "@/lib/content/model";
 import { buildLesson, buildReview, checkOrder, checkTyped, retryOf, seedFrom, type Exercise } from "@/lib/learn/engine";
 import { finishSession, recordAnswer, syncWithAccount, weakItemIds, type Streak } from "@/lib/learn/progress";
-import { courseOf, itemFor, progressSlug, type Course } from "@/lib/learn/course";
+import { courseOf, itemFor, progressSlug, TURKISH_PREFIX, type Course } from "@/lib/learn/course";
+import { premiumReviewItems } from "@/lib/learn/review-action";
 import { usePreferences } from "@/lib/preferences";
 import { usePremium } from "@/lib/billing/use-premium";
 import { fill } from "@/lib/format";
@@ -30,7 +31,8 @@ export function LessonPlayer({
   lessonSlug,
   items,
   allItems,
-  nextLessonSlug,
+  nextLesson,
+  albanianOnly = false,
 }: {
   lang: Locale;
   t: T;
@@ -39,12 +41,16 @@ export function LessonPlayer({
   items?: Item[];
   /** Items the learner may see: wrong answer options come from here, review looks words up here. */
   allItems: Item[];
-  nextLessonSlug?: string;
+  /** Slug of the following lesson in each course (the Turkish course leaves some tracks out). */
+  nextLesson?: Partial<Record<Course, string>>;
+  /** Kosovan speech: there is nothing to mirror into a Turkish lesson. */
+  albanianOnly?: boolean;
 }) {
   // The course (Albanian or Turkish) comes from the learner's preference, which only the browser
   // knows: show the skeleton until hydrated, so the other course never flashes.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const course = courseOf(usePreferences().direction);
+  const chosen = courseOf(usePreferences().direction);
+  const course = albanianOnly ? "sq" : chosen;
   return hydrated ? (
     <CoursePlayer
       key={course}
@@ -54,7 +60,7 @@ export function LessonPlayer({
       lessonSlug={lessonSlug}
       items={items}
       allItems={allItems}
-      nextLessonSlug={nextLessonSlug}
+      nextLessonSlug={nextLesson?.[course]}
       course={course}
     />
   ) : (
@@ -87,15 +93,28 @@ function CoursePlayer({
   const allItems = useMemo(() => rawAllItems.map((i) => itemFor(i, course)), [rawAllItems, course]);
   // Words and labels of the Turkish course ("Choose the Turkish", "Write in Turkish"…).
   const courseT = useMemo<T>(() => (course === "tr" ? { ...t, player: { ...t.player, ...t.turkishCourse.player } } : t), [t, course]);
-  const premium = usePremium() === true;
+  const premium = usePremium();
   const [attempt, setAttempt] = useState(0);
   const [reviewItems, setReviewItems] = useState<Item[] | null>(mode === "review" ? null : (items ?? []));
 
   useEffect(() => {
-    if (mode !== "review") return;
-    const byId = new Map(allItems.map((item) => [item.id, item]));
-    weakItemIds(8, course).then((ids) => setReviewItems(ids.map((id) => byId.get(id)).filter((item): item is Item => !!item)));
-  }, [mode, allItems, course]);
+    // Once: a review that has started must not change under the learner's hands.
+    if (mode !== "review" || premium === null || reviewItems) return;
+    let alive = true;
+    const load = async () => {
+      const byId = new Map(allItems.map((item) => [item.id, item]));
+      const ids = await weakItemIds(8, course, premium ? undefined : new Set(byId.keys()));
+      const missing = ids.filter((id) => !byId.has(id)).map((id) => (course === "tr" ? id.slice(TURKISH_PREFIX.length) : id));
+      if (missing.length) {
+        for (const item of await premiumReviewItems(missing).catch(() => [])) byId.set(itemFor(item, course).id, itemFor(item, course));
+      }
+      if (alive) setReviewItems(ids.map((id) => byId.get(id)).filter((item): item is Item => !!item));
+    };
+    void load();
+    return () => {
+      alive = false;
+    };
+  }, [mode, allItems, course, premium, reviewItems]);
 
   if (!reviewItems) return <PlayerSkeleton label={t.loading} />;
   if (mode === "review" && reviewItems.length === 0) {
@@ -116,7 +135,7 @@ function CoursePlayer({
       lang={lang}
       t={courseT}
       course={course}
-      premium={premium}
+      premium={premium === true}
       mode={mode}
       slug={progressSlug(lessonSlug ?? "review", course)}
       items={reviewItems}
@@ -169,6 +188,7 @@ function Session({
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [result, setResult] = useState<{ score: number; streak: Streak } | null>(null);
+  const [finishing, setFinishing] = useState(false);
 
   // Answers in progress for the current exercise.
   const [choice, setChoice] = useState<string | null>(null);
@@ -184,14 +204,17 @@ function Session({
   }, [index, result]);
 
   const advance = () => {
-    setFeedback(null);
-    setChoice(null);
-    setTyped("");
-    setChosenTiles([]);
     if (index + 1 < queue.length) {
+      setFeedback(null);
+      setChoice(null);
+      setTyped("");
+      setChosenTiles([]);
       setIndex(index + 1);
       return;
     }
+    // The last answer stays on screen while the result is saved, and a second tap can't count the lesson twice.
+    if (finishing) return;
+    setFinishing(true);
     const score = graded ? Math.round((firstTryCorrect / graded) * 100) : 100;
     finishSession(slug, score, { premium }).then((streak) => {
       setResult({ score, streak });
@@ -247,7 +270,7 @@ function Session({
         <h2 className="text-[28px] font-bold">{mode === "review" ? p.reviewFinishTitle : p.finishTitle}</h2>
         <div className="grid w-full max-w-sm grid-cols-2 gap-3">
           <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-hairline">
-            <p className="text-[34px] leading-none font-bold tabular-nums">%{result.score}</p>
+            <p className="text-[34px] leading-none font-bold tabular-nums">{fill(p.percent, { n: result.score })}</p>
             <p className="mt-1 text-[13px] text-muted">{p.score}</p>
           </div>
           <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-hairline">
@@ -298,7 +321,7 @@ function Session({
   return (
     // At least one screen tall (minus header, tab bar and padding), so the action button sits at the
     // bottom like a native app and the site footer stays below the fold during a lesson.
-    <div className="flex min-h-[calc(100svh-11rem)] flex-col gap-6">
+    <div className="flex min-h-[calc(100svh/var(--zoom)-11rem)] flex-col gap-6">
       {/* Top: exit + progress */}
       <div className="flex items-center gap-3">
         <Link
@@ -376,8 +399,8 @@ function Session({
         )}
       </div>
 
-      {/* Bottom: feedback + one primary action */}
-      <div className="flex flex-col gap-3">
+      {/* Bottom: feedback + one primary action. Sticks above the tab bar, so on short phones it is always in reach. */}
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-3 bg-background px-4 pt-2 pb-3 md:static md:mx-0 md:p-0">
         <div role="status" aria-live="polite">
           {feedback && (
             <div
@@ -385,13 +408,14 @@ function Session({
                 feedback.correct ? "bg-accent-soft text-accent-text" : "bg-surface-2"
               }`}
             >
-              {feedback.correct ? (
+              {feedback.correct || !feedback.expected ? (
                 <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
               ) : (
                 <X aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-muted" />
               )}
               <p className="text-[17px] font-semibold">
-                {feedback.correct && !feedback.accents ? p.correct : feedback.correct ? p.accents : p.wrong}
+                {/* Nothing expected = pairs: all found in the end, some only after a wrong try. */}
+                {feedback.correct && !feedback.accents ? p.correct : feedback.correct ? p.accents : feedback.expected ? p.wrong : p.matchMistakes}
                 {(!feedback.correct || feedback.accents) && feedback.expected && (
                   <span lang={course} className="ml-1 font-bold text-foreground">
                     {feedback.expected}
@@ -405,7 +429,7 @@ function Session({
         {exercise.kind === "learn" ? (
           <Button onClick={advance}>{p.gotIt}</Button>
         ) : feedback ? (
-          <Button onClick={advance} autoFocus>
+          <Button onClick={advance} autoFocus loading={finishing}>
             {p.next}
           </Button>
         ) : exercise.kind !== "match" ? (

@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pair("/tr/help", "/sq/help", { changeFrequency: "monthly", priority: 0.7 }),
     ...pair("/tr/feedback", "/sq/feedback", { changeFrequency: "monthly", priority: 0.6 }),
     ...pair("/tr/translate", "/sq/translate", { changeFrequency: "monthly", priority: 0.8 }),
+    ...pair("/tr/translate/live", "/sq/translate/live", { changeFrequency: "monthly", priority: 0.8 }),
     ...pair("/tr/learn", "/sq/learn", { changeFrequency: "weekly", priority: 0.8 }),
     ...pair(dictionaryPath("tr"), dictionaryPath("sq"), { changeFrequency: "weekly", priority: 0.9 }),
     ...slang.flatMap((entry) =>

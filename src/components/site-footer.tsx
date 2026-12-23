@@ -9,7 +9,7 @@ import { OpenGuideButton } from "./first-run-guide";
 
 export function SiteFooter({ lang, t }: { lang: Locale; t: Messages }) {
   return (
-    <footer className="border-t border-hairline pb-20 sm:pb-0">
+    <footer className="border-t border-hairline pb-20 md:pb-0">
       <div className="mx-auto max-w-3xl px-4 py-6 text-[13px] text-muted">
         <Link href={`/${lang}`} aria-label="Mirhaba" className="mb-3 inline-flex rounded-lg">
           <Logo size="sm" />

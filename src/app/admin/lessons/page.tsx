@@ -65,16 +65,16 @@ export default async function LessonsAdmin() {
 
         <Card title="New unit" description="A group of lessons inside a track. Untick “Free” to make it Premium.">
           {tracks.length ? (
-            <ActionForm action={saveUnit} submitLabel="Add unit" resetOnSuccess>
-              <UnitFields tracks={tracks} trackSlug={tracks[0].slug} sort={99} />
+            <ActionForm action={saveUnit} submitLabel="Add unit">
+              <UnitFields tracks={tracks} trackSlug={tracks[0].slug} />
             </ActionForm>
           ) : (
             <p className="text-muted">Add a track first.</p>
           )}
         </Card>
         <Card title="New track">
-          <ActionForm action={saveTrack} submitLabel="Add track" resetOnSuccess>
-            <TrackFields sort={tracks.length} />
+          <ActionForm action={saveTrack} submitLabel="Add track">
+            <TrackFields />
           </ActionForm>
         </Card>
       </div>

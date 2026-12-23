@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import Link from "next/link";
 import { unstable_isUnrecognizedActionError, useParams } from "next/navigation";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { StateView } from "@/components/state-view";
+import { usePageTexts } from "@/components/page-texts";
 import { feedbackPath } from "@/lib/feedback";
-import tr from "../../../messages/tr.json";
-import sq from "../../../messages/sq.json";
 
 const RELOADED_AT = "mirhaba-outdated-reload";
 
@@ -22,10 +21,12 @@ function mayReload(): boolean {
   }
 }
 
-export default function ErrorPage({ error, reset }: { error: unknown; reset: () => void }) {
+/** `retry` loads the page's data again. (`reset` only draws the same page again: with a server error that never helps.) */
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const params = useParams<{ lang?: string }>();
   const lang = params?.lang === "sq" ? "sq" : "tr";
-  const t = lang === "sq" ? sq : tr;
+  const t = usePageTexts();
+  const [trying, startTransition] = useTransition();
 
   // A page left open since before the last deploy: its forms call server actions the new version
   // doesn't know. Only a real reload helps; rendering the same old page again fails the same way.
@@ -45,14 +46,16 @@ export default function ErrorPage({ error, reset }: { error: unknown; reset: () 
           <div className="flex flex-col items-center gap-2">
             <button
               type="button"
-              onClick={outdated ? () => window.location.reload() : reset}
+              onClick={outdated ? () => window.location.reload() : () => startTransition(() => retry())}
+              disabled={trying}
+              aria-busy={trying || undefined}
               className="pressable inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-semibold text-on-accent hover:bg-accent-pressed"
             >
-              <RotateCw aria-hidden="true" className="h-4 w-4" />
+              <RotateCw aria-hidden="true" className={`h-4 w-4 ${trying ? "animate-spin motion-reduce:animate-none" : ""}`} />
               {t.error.retry}
             </button>
             <Link href={feedbackPath(lang)} className="inline-flex min-h-11 items-center px-3 font-semibold text-accent-text">
-              {t.beta.cta}
+              {t.contact}
             </Link>
           </div>
         }

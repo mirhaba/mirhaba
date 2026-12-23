@@ -31,7 +31,9 @@ export function ShowFullScreen({
   const [size, setSize] = useState({ w: 390, h: 844 });
 
   useEffect(() => {
-    const measure = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    // With "larger text" the page is zoomed: the space we have is that much smaller.
+    const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue("--zoom")) || 1;
+    const measure = () => setSize({ w: window.innerWidth / zoom, h: window.innerHeight / zoom });
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
@@ -73,9 +75,10 @@ export function ShowFullScreen({
       onClose={onClose}
       onClick={() => ref.current?.close()}
       aria-label={text}
-      className="m-0 h-[100dvh] max-h-none w-screen max-w-none cursor-pointer bg-background p-0 text-foreground backdrop:bg-background"
+      className="m-0 h-[calc(100dvh/var(--zoom))] max-h-none w-[calc(100vw/var(--zoom))] max-w-none cursor-pointer bg-background p-0 text-foreground backdrop:bg-background"
     >
-      <div className="flex h-full flex-col items-center justify-center gap-6 px-6 py-10 text-center">
+      {/* At least the whole screen; a long translation grows past it and scrolls. */}
+      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-10 text-center">
         <p
           lang={lang}
           className="max-w-full font-bold break-words"
@@ -92,7 +95,7 @@ export function ShowFullScreen({
           <RotateCw aria-hidden="true" className="h-4 w-4" />
           {rotateHint}
         </p>
-        <p className="text-[13px] text-muted/80">{hint}</p>
+        <p className="text-[13px] text-muted">{hint}</p>
       </div>
     </dialog>
   );

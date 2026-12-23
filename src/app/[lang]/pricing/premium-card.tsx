@@ -7,6 +7,7 @@ import { Check, Crown, FlaskConical } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { usePremium } from "@/lib/billing/use-premium";
+import { pageShownAgain } from "@/lib/page-shown-again";
 import { beginCheckout, type CheckoutResult } from "./checkout-action";
 import { WaitlistForm } from "./waitlist-form";
 
@@ -54,7 +55,7 @@ export function PremiumCard({
       );
       if (result.ok) {
         window.location.assign(result.url); // RaiAccept's payment page (checked on the server)
-        return new Promise<void>(() => {}); // keep the button busy while the page changes
+        return pageShownAgain(); // keep the button busy while the page changes
       }
       const back = encodeURIComponent(`/${lang}/pricing`);
       if (result.error === "signin") router.push(`/${lang}/login?next=${back}`);
@@ -69,13 +70,14 @@ export function PremiumCard({
       onClick={pay}
       disabled={pending}
       aria-busy={pending || undefined}
-      className={`pressable mt-3 inline-flex h-12 w-full items-center justify-center rounded-full px-5 text-[17px] font-semibold disabled:opacity-70 ${
+      className={`pressable mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full px-3 py-2 text-[17px] leading-tight font-semibold disabled:opacity-70 ${
         variant === "primary"
           ? "bg-accent text-on-accent hover:bg-accent-pressed"
           : "bg-surface text-foreground ring-1 ring-hairline hover:bg-surface-2 dark:bg-surface-2"
       }`}
     >
-      {pending ? t.redirecting : label.replace("{price}", price)}
+      {/* The € never moves to the next line alone. */}
+      {pending ? t.redirecting : label.replace("{price}", price).replace(" €", "\u00a0€")}
     </button>
   );
 

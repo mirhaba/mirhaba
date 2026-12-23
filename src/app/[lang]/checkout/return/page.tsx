@@ -3,13 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CircleCheck, CircleX, Clock, RotateCcw } from "lucide-react";
 import { z } from "zod";
-import { hasLocale, intlLocale, type Locale } from "@/i18n/config";
+import { hasLocale, intlLocale, KOSOVO_TIME, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { fill } from "@/lib/format";
 import { declineReason } from "@/lib/payments/reasons";
 import { syncPayment } from "@/lib/payments/service";
 import { checkLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { Outage } from "@/lib/supabase/outage";
 import { getUser } from "@/lib/supabase/server";
 import { StateView } from "@/components/state-view";
 import { PendingRefresh } from "./pending-refresh";
@@ -64,15 +65,16 @@ async function PaymentResult({
   if (!user) redirect(`/${lang}/login?next=${encodeURIComponent(`/${lang}/checkout/return?payment=${paymentId.data}`)}`);
 
   const db = createAdminClient();
-  const load = async () =>
-    (
-      await db
-        .from("payments")
-        .select("id, status, status_code, raiaccept_status, raiaccept_order_id, subscription_id")
-        .eq("id", paymentId.data)
-        .eq("user_id", user.id) // only the buyer may see their payment
-        .maybeSingle<Row>()
-    ).data;
+  const load = async () => {
+    const { data, error } = await db
+      .from("payments")
+      .select("id, status, status_code, raiaccept_status, raiaccept_order_id, subscription_id")
+      .eq("id", paymentId.data)
+      .eq("user_id", user.id) // only the buyer may see their payment
+      .maybeSingle<Row>();
+    if (error) throw new Outage(error.message); // someone who just paid must read "try again", not "page not found"
+    return data;
+  };
 
   let payment = await load();
   if (!payment) notFound();
@@ -94,7 +96,7 @@ async function PaymentResult({
       ? await db.from("subscriptions").select("current_period_end").eq("id", payment.subscription_id).maybeSingle()
       : { data: null };
     const date = sub?.current_period_end
-      ? new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "long" }).format(new Date(sub.current_period_end))
+      ? new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "long", timeZone: KOSOVO_TIME }).format(new Date(sub.current_period_end))
       : "";
     return (
       <StateView

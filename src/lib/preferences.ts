@@ -92,6 +92,20 @@ export function updatePreferences(patch: Partial<Preferences>): Preferences {
   return next;
 }
 
+/** The account this phone last synced its preferences with. */
+export const PREFS_ACCOUNT_KEY = "mirhaba.prefsAccount";
+
+/**
+ * Signing out: the next person on this phone shouldn't be greeted by the previous name. The look of the app
+ * stays; the name comes back from the account at the next sign-in (without an account and a time on this
+ * phone, the account's copy wins).
+ */
+export function forgetPerson() {
+  write({ ...readPreferences(), nickname: "" });
+  storageSet(AT_KEY, null);
+  storageSet(PREFS_ACCOUNT_KEY, null);
+}
+
 /** Take over the account's copy (it was newer). Keeps its timestamp, so it isn't sent back. */
 export function adoptPreferences(raw: unknown, updatedAt: number) {
   write(sanitize(raw));

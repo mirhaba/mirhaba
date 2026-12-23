@@ -28,7 +28,8 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`pressable inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-[17px] font-semibold disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      // min-h: a label too long for a small phone gets a second line instead of spilling out of the button.
+      className={`pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2 text-[17px] leading-tight font-semibold disabled:cursor-not-allowed ${styles[variant]} ${className}`}
     >
       {loading && <Loader2 aria-hidden="true" className="h-[18px] w-[18px] animate-spin motion-reduce:animate-none" />}
       {children}

@@ -3,9 +3,9 @@
 // Own Quick Talk phrases on this phone (IndexedDB), synced with the account when signed in.
 // Fails soft like the rest of the device store: blocked storage → empty list, nothing saved.
 
-import { getDB, type CustomPhraseRow } from "@/lib/offline-db";
+import { forgetSync, getDB, lastSync, markSynced, type CustomPhraseRow } from "@/lib/offline-db";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
-import { MAX_CUSTOM_PHRASES, MAX_PHRASE_CHARS, mergeCustomPhrases } from "./merge";
+import { MAX_CUSTOM_PHRASES, MAX_PHRASE_CHARS, mergeCustomPhrases, rowsToSync, samePhrase, tombstone } from "./merge";
 
 export const OWN_PREFIX = "own:";
 
@@ -19,8 +19,11 @@ export async function listCustomPhrases(): Promise<CustomPhraseRow[]> {
   }
 }
 
-/** Add (no id) or edit. Returns false when the list is full or storage is blocked. */
-export async function saveCustomPhrase(input: { id?: string; tr: string; sq: string }): Promise<boolean> {
+/** "full" = already 50 phrases; "failed" = the browser doesn't let us store anything (private mode, no space). */
+export type SaveResult = "saved" | "full" | "failed";
+
+/** Add (no id) or edit. */
+export async function saveCustomPhrase(input: { id?: string; tr: string; sq: string }): Promise<SaveResult> {
   try {
     const db = getDB();
     const tr = input.tr.trim().slice(0, MAX_PHRASE_CHARS);
@@ -28,8 +31,9 @@ export async function saveCustomPhrase(input: { id?: string; tr: string; sq: str
     return await db.transaction("rw", db.customPhrases, async () => {
       const existing = input.id ? await db.customPhrases.get(input.id) : undefined;
       if (!existing) {
-        const live = await db.customPhrases.filter((r) => !r.deleted).count();
-        if (live >= MAX_CUSTOM_PHRASES) return false;
+        const live = await db.customPhrases.filter((r) => !r.deleted).toArray();
+        if (live.some((r) => r.tr === tr && r.sq === sq)) return "saved"; // already in the list
+        if (live.length >= MAX_CUSTOM_PHRASES) return "full";
       }
       await db.customPhrases.put({
         id: existing?.id ?? crypto.randomUUID(),
@@ -39,46 +43,95 @@ export async function saveCustomPhrase(input: { id?: string; tr: string; sq: str
         updatedAt: Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1),
         deleted: false,
       });
-      return true;
+      return "saved";
     });
+  } catch {
+    return "failed";
+  }
+}
+
+/** Returns false when it couldn't be deleted (storage blocked). */
+export async function deleteCustomPhrase(id: string): Promise<boolean> {
+  try {
+    const db = getDB();
+    await db.transaction("rw", db.customPhrases, async () => {
+      const existing = await db.customPhrases.get(id);
+      if (existing) await db.customPhrases.put(tombstone({ ...existing, updatedAt: Math.max(Date.now(), existing.updatedAt + 1) }));
+    });
+    return true;
   } catch {
     return false;
   }
 }
 
-export async function deleteCustomPhrase(id: string): Promise<void> {
+/**
+ * After signing out: own phrases can hold an address or a door code, so they don't stay on the phone for
+ * whoever uses it next. They are in the account and come back with the next sign-in; what never reached the
+ * account stays.
+ */
+export async function removeSyncedPhrases(): Promise<void> {
   try {
-    const db = getDB();
-    const existing = await db.customPhrases.get(id);
-    if (existing) await db.customPhrases.put({ ...existing, updatedAt: Math.max(Date.now(), existing.updatedAt + 1), deleted: true });
+    const mark = await lastSync("phrases");
+    if (mark) await getDB().customPhrases.where("updatedAt").belowOrEqual(mark.at).delete();
   } catch {
-    /* not saved */
+    // storage blocked: then nothing was saved here either
   }
 }
 
 const looksSignedIn = () => document.cookie.split("; ").includes(`${SIGNED_IN_HINT}=1`);
 let running: Promise<boolean> | null = null;
+let again = false;
 
-/** Merge with the account (signed in only). Returns true when this phone's list changed. */
+/**
+ * Merge with the account (signed in only). Returns true when this phone's list changed. A change made
+ * while a sync is running is folded into one extra round (same as the favourites).
+ */
 export function syncCustomPhrasesWithAccount(): Promise<boolean> {
-  if (running) return running;
+  if (running) {
+    again = true;
+    return running;
+  }
   running = (async () => {
+    let changed = false;
     try {
-      if (!looksSignedIn()) return false;
-      const db = getDB();
-      const local = await db.customPhrases.toArray();
-      const { syncCustomPhrases } = await import("./sync-action");
-      const result = await syncCustomPhrases(local);
-      if (!result.ok) return false;
-      const merged = mergeCustomPhrases(local, result.rows);
-      const changed = JSON.stringify(merged) !== JSON.stringify(mergeCustomPhrases(local, []));
-      if (changed) await db.customPhrases.bulkPut(merged);
-      return changed;
+      do {
+        again = false;
+        if (!navigator.onLine || !looksSignedIn()) break;
+        const db = getDB();
+        const at = Date.now();
+        const [local, mark] = await Promise.all([db.customPhrases.toArray(), lastSync("phrases")]);
+        const { syncCustomPhrases } = await import("./sync-action");
+        const result = await syncCustomPhrases(rowsToSync(local), mark?.account);
+        if (!result.ok) {
+          if (!result.otherAccount || !mark) break;
+          // Someone else signed in on this phone: the previous person's phrases (an address, a door code)
+          // must not reach their account. Keep only what was written since, and sync again.
+          await db.transaction("rw", db.customPhrases, db.meta, async () => {
+            await db.customPhrases.where("updatedAt").belowOrEqual(mark.at).delete();
+            await forgetSync("phrases");
+          });
+          changed = true;
+          again = true;
+          continue;
+        }
+        // Merge into what is on the phone *now*, so an edit made during the request is kept.
+        const wrote = await db.transaction("rw", db.customPhrases, db.meta, async () => {
+          const current = await db.customPhrases.toArray();
+          const before = new Map(current.map((r) => [r.id, r]));
+          const diff = mergeCustomPhrases(current, result.rows).filter((r) => !samePhrase(before.get(r.id), r));
+          if (diff.length) await db.customPhrases.bulkPut(diff);
+          await markSynced("phrases", { account: result.account, at });
+          return diff.length > 0;
+        });
+        changed ||= wrote;
+      } while (again);
     } catch {
-      return false;
+      // offline, storage blocked, server error: try again next time
     } finally {
       running = null;
+      again = false;
     }
+    return changed;
   })();
   return running;
 }

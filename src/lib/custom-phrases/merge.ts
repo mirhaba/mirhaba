@@ -1,23 +1,28 @@
 // Own Quick Talk phrases: merging this phone's list with the account's. Pure and symmetric, so
 // syncing twice or from several phones is always safe. Rule per phrase: the newer change wins; at
 // the same time a delete wins. Then at most MAX_CUSTOM_PHRASES stay (the newest); older ones become
-// tombstones. The same limit is enforced in SQL (custom_phrases_check_limit).
-
-import { z } from "zod";
+// tombstones. A tombstone keeps no text: what someone deletes is gone everywhere, only "deleted" syncs.
+// The same limit is enforced in SQL (custom_phrases_check_limit).
 
 export const MAX_CUSTOM_PHRASES = 50;
 export const MAX_PHRASE_CHARS = 200;
+/** Most rows in one sync request (live phrases plus tombstones). */
+export const MAX_SYNC_ROWS = 500;
 
-export const customPhraseSchema = z.object({
-  id: z.uuid(),
-  tr: z.string().max(MAX_PHRASE_CHARS),
-  sq: z.string().max(MAX_PHRASE_CHARS),
-  updatedAt: z.number().int().min(0),
-  deleted: z.boolean(),
-});
-export const customPhrasesSchema = z.array(customPhraseSchema).max(500);
+export type CustomPhrase = { id: string; tr: string; sq: string; updatedAt: number; deleted: boolean };
 
-export type CustomPhrase = z.infer<typeof customPhraseSchema>;
+/** A deleted phrase as it is stored and synced: no text, only when it was deleted. */
+export const tombstone = (row: CustomPhrase): CustomPhrase => ({ ...row, tr: "", sq: "", deleted: true });
+
+export const samePhrase = (a: CustomPhrase | undefined, b: CustomPhrase) =>
+  !!a && a.tr === b.tr && a.sq === b.sq && a.deleted === b.deleted && a.updatedAt === b.updatedAt;
+
+/** Everything live, then the newest tombstones: years of deleted phrases must not make the request too long to be accepted. */
+export function rowsToSync(rows: CustomPhrase[]): CustomPhrase[] {
+  const live = rows.filter((r) => !r.deleted);
+  const deleted = rows.filter((r) => r.deleted).sort((a, b) => b.updatedAt - a.updatedAt);
+  return [...live, ...deleted].slice(0, MAX_SYNC_ROWS);
+}
 
 function newer(a: CustomPhrase, b: CustomPhrase): CustomPhrase {
   if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
@@ -36,6 +41,6 @@ export function mergeCustomPhrases(a: CustomPhrase[], b: CustomPhrase[]): Custom
   const live = all.filter((r) => !r.deleted).sort((x, y) => y.updatedAt - x.updatedAt || (x.id < y.id ? 1 : -1));
   const dropped = new Set(live.slice(MAX_CUSTOM_PHRASES).map((r) => r.id));
   return all
-    .map((r) => (dropped.has(r.id) ? { ...r, deleted: true } : r))
+    .map((r) => (r.deleted || dropped.has(r.id) ? tombstone(r) : r))
     .sort((x, y) => x.updatedAt - y.updatedAt || (x.id < y.id ? -1 : 1));
 }

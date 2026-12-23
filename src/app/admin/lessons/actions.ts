@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
-import { adminAction, check, int, jsonList, ok, refreshContent, required, slugOf, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { placeInList, positionOf, requireImported } from "@/lib/admin/data";
+import { adminAction, check, checkSaved, jsonList, ok, refreshContent, required, slugOf, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+
+/** Addresses of the admin and of the site itself; a lesson with this slug could never be opened. */
+const TAKEN = ["new", "track", "unit", "review"];
 
 // ---------------------------------------------------------------- Tracks (courses)
 
@@ -18,10 +22,14 @@ export async function saveTrack(_: ActionResult, form: FormData): Promise<Action
       description_tr: str(form, "description_tr"),
       description_sq: str(form, "description_sq"),
       icon,
-      sort_order: int(form, "sort_order"),
     };
-    if (original) check(await db.from("courses").update(row).eq("slug", slug));
-    else check(await db.from("courses").insert({ slug, is_free: true, ...row }));
+    if (original) {
+      checkSaved(await db.from("courses").update(row).eq("slug", slug).select("slug"));
+    } else {
+      await requireImported("courses");
+      check(await db.from("courses").insert({ slug, is_free: true, ...row }));
+    }
+    await placeInList(db, "courses", slug, positionOf(form));
     refreshContent();
     return ok(original ? "Saved" : "Track added");
   });
@@ -47,16 +55,19 @@ export async function saveUnit(_: ActionResult, form: FormData): Promise<ActionR
   const original = str(form, "original");
   const slug = original || slugOf(form, "slug");
   return adminAction({ action: original ? "content.unit.update" : "content.unit.create", target: slug }, async ({ db }) => {
-    const course = check(await db.from("courses").select("id").eq("slug", str(form, "track")).single());
+    const track = str(form, "track");
+    const course = check(await db.from("courses").select("id").eq("slug", track).maybeSingle());
+    if (!course) throw new UserError("Not saved: this track isn't in the database. Import the starter content first.");
     const row = {
       course_id: course.id,
       title_tr: required(form, "title_tr", "Turkish title", 120),
       title_sq: required(form, "title_sq", "Albanian title", 120),
       is_free: form.get("is_free") === "on",
-      sort_order: int(form, "sort_order"),
     };
-    if (original) check(await db.from("units").update(row).eq("slug", slug));
+    if (original) checkSaved(await db.from("units").update(row).eq("slug", slug).select("slug"));
     else check(await db.from("units").insert({ slug, ...row }));
+    const moved = !!original && track !== str(form, "original_track"); // the position was meant for the old track
+    await placeInList(db, "units", slug, moved ? null : positionOf(form), { column: "course_id", value: course.id });
     refreshContent();
     return ok(original ? "Saved" : "Unit added");
   });
@@ -83,14 +94,16 @@ export async function saveLesson(_: ActionResult, form: FormData): Promise<Actio
   const slug = original || slugOf(form, "slug");
   let created = false;
   const result = await adminAction({ action: original ? "content.lesson.update" : "content.lesson.create", target: slug }, async ({ db }) => {
-    const unit = check(await db.from("units").select("id").eq("slug", str(form, "unit")).single());
+    if (!original && TAKEN.includes(slug)) throw new UserError(`"${slug}" is taken by the site itself. Pick another slug.`);
+    const unitSlug = str(form, "unit");
+    const unit = check(await db.from("units").select("id").eq("slug", unitSlug).maybeSingle());
+    if (!unit) throw new UserError("Not saved: this unit isn't in the database. Import the starter content first.");
     const row = {
       unit_id: unit.id,
       title_tr: required(form, "title_tr", "Turkish title", 120),
       title_sq: required(form, "title_sq", "Albanian title", 120),
       situation: str(form, "situation_tr"),
       situation_sq: str(form, "situation_sq"),
-      sort_order: int(form, "sort_order"),
     };
 
     // Words: blank ids get a new stable id. Ids must stay the same once learners have progress on them.
@@ -108,13 +121,15 @@ export async function saveLesson(_: ActionResult, form: FormData): Promise<Actio
     if (new Set(items.map((i) => i.id)).size !== items.length) throw new UserError("Two words have the same id.");
     if (items.length && items.length < 4) throw new UserError("A lesson needs at least 4 words (for the exercises).");
 
-    if (original) check(await db.from("lessons").update(row).eq("slug", slug));
-    else check(await db.from("lessons").insert({ slug, ...row }));
-
-    // An id used by another lesson would silently move that word here.
+    // An id used by another lesson would silently move that word here. Checked before anything is written.
     const clash = check(await db.from("lesson_items").select("id, lessons!inner(slug)").in("id", items.map((i) => i.id)).neq("lessons.slug", slug));
     if (clash.length) throw new UserError(`Word id "${clash[0].id}" is already used in another lesson.`);
+
+    if (original) checkSaved(await db.from("lessons").update(row).eq("slug", slug).select("slug"));
+    else check(await db.from("lessons").insert({ slug, ...row }));
     check(await db.rpc("admin_save_lesson_items", { p_lesson_slug: slug, p_items: items }));
+    const moved = !!original && unitSlug !== str(form, "original_unit"); // the position was meant for the old unit
+    await placeInList(db, "lessons", slug, moved ? null : positionOf(form), { column: "unit_id", value: unit.id });
 
     refreshContent();
     created = !original;

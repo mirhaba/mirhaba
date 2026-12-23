@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Square, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Pencil, Square, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { fillSlot, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
-import { audioReady, canSpeakAlbanian, speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
+import { speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
 import { ShowFullScreen } from "./show-fullscreen";
+import { useCanPlay } from "./use-can-play";
 
 type T = Messages["quickTalk"];
 
 /**
- * "Show this to the other person": the Albanian is the one big thing on screen,
- * Play is the one primary action, the reply board is for the Kosovan to tap.
+ * "Show this to the other person": their language is the one big thing on screen, Play (in their language)
+ * is the one primary action, and the reply board is for them to tap; the answer appears in yours.
+ * Turkish speakers (/tr) talk to a Kosovan, so "their" language is Albanian; for Albanian speakers (/sq)
+ * everything is the other way round.
  */
 export function PhraseSheet({
   phrase,
@@ -25,6 +28,7 @@ export function PhraseSheet({
   fixTexts,
   closeLabel,
   onClose,
+  onEdit,
 }: {
   phrase: Phrase;
   /** All reply buttons by id (from the database). */
@@ -35,14 +39,17 @@ export function PhraseSheet({
   fixTexts?: Messages["feedback"]["fix"];
   closeLabel: string;
   onClose: () => void;
+  /** Own phrases only: opens the editor. */
+  onEdit?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const prefs = usePreferences();
   const [slotIndex, setSlotIndex] = useState(0);
   const [answer, setAnswer] = useState<Reply | null>(null);
   const [speaking, setSpeaking] = useState(false);
-  const [hasVoice, setHasVoice] = useState(true);
   const [big, setBig] = useState(false);
+  /** The language of the person across the counter. */
+  const theirs: Locale = lang === "tr" ? "sq" : "tr";
 
   const option = phrase.slot?.[slotIndex];
   const sq = fillSlot(phrase.sq, option?.sq);
@@ -51,6 +58,9 @@ export function PhraseSheet({
   // those always use the generated audio for the filled-in text.
   const recorded = phrase.slot?.length ? undefined : phrase.audio;
   const replyButtons = (phrase.replies ?? []).map((id) => replies[id]).filter(Boolean);
+  const shown = theirs === "sq" ? sq : tr;
+  const meaning = theirs === "sq" ? tr : sq;
+  const canPlay = useCanPlay(shown, theirs, { recorded: theirs === "sq" && !!recorded, initial: true });
 
   const play = () => {
     if (speaking) {
@@ -58,36 +68,51 @@ export function PhraseSheet({
       setSpeaking(false);
       return;
     }
-    const ok = speakAlbanian(sq, recorded, () => setSpeaking(false));
-    setSpeaking(ok);
-    setHasVoice(ok);
+    const done = () => setSpeaking(false);
+    setSpeaking(theirs === "sq" ? speakAlbanian(sq, recorded, done) : speakTurkish(tr, done));
+  };
+
+  /** Another option is another sentence: stop reading the old one, and let the button say "Play" again. */
+  const chooseOption = (index: number) => {
+    stopSpeaking();
+    setSpeaking(false);
+    setSlotIndex(index);
+  };
+
+  /** They tapped an answer: show it, and read it out in the language of the person holding the phone. */
+  const chooseAnswer = (reply: Reply) => {
+    setAnswer(reply);
+    setSpeaking(false);
+    if (lang === "tr") speakTurkish(reply.tr);
+    else speakAlbanian(reply.sq);
   };
 
   useEffect(() => {
-    dialogRef.current?.showModal();
-    // Voices load asynchronously on some browsers.
-    const check = () => setHasVoice(!!recorded || canSpeakAlbanian(sq));
-    const synth = typeof speechSynthesis === "undefined" ? null : speechSynthesis;
-    const timer = setTimeout(check, 0);
-    void audioReady().then(check);
-    synth?.addEventListener?.("voiceschanged", check);
-    return () => {
-      clearTimeout(timer);
-      stopSpeaking();
-      synth?.removeEventListener?.("voiceschanged", check);
-    };
-  }, [recorded, sq]);
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => stopSpeaking();
+  }, []);
 
   return (
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      aria-labelledby="phrase-sq"
-      className="sheet m-0 mt-auto h-[100dvh] max-h-none w-full max-w-none bg-background p-0 text-foreground sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:max-w-lg sm:rounded-3xl sm:shadow-float"
+      aria-labelledby="phrase-shown"
+      className="sheet m-0 mt-auto h-[calc(100dvh/var(--zoom))] max-h-none w-full max-w-none bg-background p-0 text-foreground sm:m-auto sm:h-auto sm:max-h-[calc(90dvh/var(--zoom))] sm:max-w-lg sm:rounded-3xl sm:shadow-float"
     >
       <div className="flex min-h-full flex-col gap-5 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex h-11 items-center justify-between">
-          <p className="text-[15px] font-medium text-muted">{t.showTitle}</p>
+        <div className="flex h-11 shrink-0 items-center gap-1">
+          <p className="flex-1 text-[15px] font-medium text-muted">{t.showTitle}</p>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="pressable inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-muted hover:text-foreground"
+            >
+              <Pencil aria-hidden="true" className="h-4 w-4" />
+              {t.edit}
+            </button>
+          )}
           <form method="dialog">
             <button type="submit" className="pressable -mr-3 h-11 rounded-full px-3 text-[17px] font-semibold text-accent-text">
               {closeLabel}
@@ -97,25 +122,19 @@ export function PhraseSheet({
 
         <div className="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-hairline">
           {/* Scales down on narrow phones so long words ("Përshëndetje") stay whole on the screen shown to the other person. */}
-          <p id="phrase-sq" lang="sq" className="text-[clamp(1.75rem,10vw,2.5rem)] leading-[1.1] font-bold break-words">
-            {sq}
+          <p id="phrase-shown" lang={theirs} className="text-[clamp(1.75rem,10vw,2.5rem)] leading-[1.1] font-bold break-words">
+            {shown}
           </p>
-          {lang === "tr" && prefs.showReading && (
+          {/* How to say it, spelled in the reader's own language ("Jom te dera" → "yom te dera"). */}
+          {prefs.showReading && (
             <p className="mt-2 text-[17px] text-muted">
               <span className="sr-only">{t.reading}: </span>
-              {albanianReading(sq)}
+              {theirs === "sq" ? albanianReading(sq) : turkishReading(tr)}
             </p>
           )}
-          <p lang="tr" className="mt-5 border-t border-hairline pt-4 text-[20px]">
-            {tr}
+          <p lang={lang} className="mt-5 border-t border-hairline pt-4 text-[20px]">
+            {meaning}
           </p>
-          {/* Albanian speakers: how to say the Turkish line, in Albanian spelling. */}
-          {lang === "sq" && prefs.showReading && (
-            <p className="mt-1 text-[15px] text-muted">
-              <span className="sr-only">{t.reading}: </span>
-              {turkishReading(tr)}
-            </p>
-          )}
         </div>
 
         {phrase.slot && (
@@ -126,7 +145,7 @@ export function PhraseSheet({
                 type="button"
                 role="radio"
                 aria-checked={i === slotIndex}
-                onClick={() => setSlotIndex(i)}
+                onClick={() => chooseOption(i)}
                 className={`pressable h-11 flex-1 rounded-lg px-3 text-[17px] font-semibold ${
                   i === slotIndex ? "bg-surface text-foreground shadow-card" : "text-muted"
                 }`}
@@ -146,7 +165,7 @@ export function PhraseSheet({
           {t.fullScreen}
         </button>
 
-        {hasVoice ? (
+        {canPlay || speaking ? (
           <button
             type="button"
             onClick={play}
@@ -162,14 +181,15 @@ export function PhraseSheet({
         ) : (
           <p className="flex items-center gap-2.5 rounded-2xl bg-surface-2 px-4 py-3 text-[15px] text-muted">
             <VolumeX aria-hidden="true" className="h-5 w-5 shrink-0" />
-            {t.noVoice}
+            {theirs === "sq" ? t.noVoice : t.noVoiceTr}
           </p>
         )}
 
         {replyButtons.length > 0 && (
           <section aria-labelledby="reply-heading" className="mt-auto pt-2">
-            <h2 id="reply-heading" lang="sq" className="text-[20px] font-semibold">
-              {t.replyHintSq}
+            {/* Written for the other person, in their language; the line underneath is for you. */}
+            <h2 id="reply-heading" lang={theirs} className="text-[20px] font-semibold">
+              {theirs === "sq" ? t.replyHintSq : t.replyHintTr}
             </h2>
             <p className="mb-3 text-[15px] text-muted">{t.replyHint}</p>
             <div className="grid grid-cols-2 gap-2">
@@ -180,11 +200,7 @@ export function PhraseSheet({
                     key={r.id}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => {
-                      setAnswer(r);
-                      setSpeaking(false);
-                      speakTurkish(r.tr);
-                    }}
+                    onClick={() => chooseAnswer(r)}
                     style={{ "--i": i } as React.CSSProperties}
                     className={`fade-in pressable min-h-14 rounded-2xl px-3 py-2 text-[20px] font-semibold ${
                       selected
@@ -192,7 +208,7 @@ export function PhraseSheet({
                         : "bg-surface shadow-card ring-1 ring-hairline hover:bg-surface-2"
                     }`}
                   >
-                    <span lang="sq">{r.sq}</span>
+                    <span lang={theirs}>{r[theirs]}</span>
                   </button>
                 );
               })}
@@ -201,8 +217,8 @@ export function PhraseSheet({
               {answer && (
                 <p key={answer.id} className="fade-in rounded-2xl bg-accent-soft px-4 py-3 text-center">
                   <span className="block text-[13px] font-medium text-accent-text">{t.theyAnswered}</span>
-                  <span lang="tr" className="block text-[24px] font-bold">
-                    {answer.tr}
+                  <span lang={lang} className="block text-[24px] font-bold">
+                    {answer[lang]}
                   </span>
                 </p>
               )}
@@ -213,11 +229,10 @@ export function PhraseSheet({
         {fixTexts && <SuggestFix lang={lang} t={fixTexts} topic="quickTalk" item={{ id: `phrase:${phrase.id}`, text: `${tr} → ${sq}` }} />}
       </div>
       {big && (
-        // Turkish speakers show the Albanian; Albanian speakers show the Turkish.
         <ShowFullScreen
-          text={lang === "tr" ? sq : tr}
-          sub={lang === "tr" ? tr : sq}
-          lang={lang === "tr" ? "sq" : "tr"}
+          text={shown}
+          sub={meaning}
+          lang={theirs}
           subLang={lang}
           hint={t.fullScreenHint}
           rotateHint={t.rotateHint}

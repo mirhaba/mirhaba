@@ -1,5 +1,5 @@
 import { RowsEditor } from "../_ui/form";
-import { Field, Grid, inputClass, textareaClass } from "../_ui/ui";
+import { Field, Grid, Select, textareaClass } from "../_ui/ui";
 
 export type FixedTranslation = {
   id: string;
@@ -17,16 +17,16 @@ export function FixedTranslationFields({ value }: { value?: FixedTranslation }) 
       {value && <input type="hidden" name="id" value={value.id} />}
       <Grid cols={2}>
         <Field label="Direction">
-          <select name="direction" defaultValue={value?.direction ?? "tr-sq"} className={inputClass}>
+          <Select name="direction" defaultValue={value?.direction ?? "tr-sq"}>
             <option value="tr-sq">Turkish → Albanian</option>
             <option value="sq-tr">Albanian → Turkish</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Albanian style (Turkish → Albanian only)">
-          <select name="variant" defaultValue={value?.variant ?? "kosovan"} className={inputClass}>
+          <Select name="variant" defaultValue={value?.variant ?? "kosovan"}>
             <option value="kosovan">Kosovan</option>
             <option value="standard">Standard</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Original text" hint="Matched exactly, ignoring capitals, accents, extra spaces and the final punctuation.">
           <textarea name="source_text" required maxLength={1000} defaultValue={value?.source_text} className={textareaClass} />
@@ -35,7 +35,7 @@ export function FixedTranslationFields({ value }: { value?: FixedTranslation }) 
           <textarea name="translation" required maxLength={4000} defaultValue={value?.translation} className={textareaClass} />
         </Field>
       </Grid>
-      <Field label="Notes under the translation (optional, max 3)">
+      <Field group label="Notes under the translation (optional, max 3)">
         <RowsEditor
           name="notes"
           addLabel="Add note"

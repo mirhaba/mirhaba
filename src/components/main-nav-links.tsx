@@ -18,7 +18,7 @@ export function MainNavLinks({ lang, t, variant }: { lang: Locale; t: Messages["
   const pathname = usePathname();
 
   return (
-    <ul className={variant === "bottom" ? "grid grid-cols-4" : "flex gap-1"}>
+    <ul className={variant === "bottom" ? "grid grid-cols-4" : "flex gap-0.5"}>
       {items.map(({ key, Icon }) => {
         const href = sectionHref(key, lang);
         const active = key === "quickTalk" ? pathname === href : !!pathname?.startsWith(href);
@@ -32,7 +32,7 @@ export function MainNavLinks({ lang, t, variant }: { lang: Locale; t: Messages["
                   ? `pressable flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium ${
                       active ? "text-accent-text" : "text-muted"
                     }`
-                  : `pressable flex h-9 items-center rounded-full px-3 text-sm font-medium ${
+                  : `pressable flex h-9 items-center rounded-full px-2.5 text-sm font-medium whitespace-nowrap ${
                       active ? "bg-surface-2 text-foreground" : "text-muted hover:text-foreground"
                     }`
               }

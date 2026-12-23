@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAction, check, int, ok, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { dateOnly } from "../_ui/time";
 
 const uuid = (value: string) => {
   if (!/^[0-9a-f-]{36}$/.test(value)) throw new UserError("Unknown user.");
@@ -16,7 +17,19 @@ export async function grantPremium(_: ActionResult, form: FormData): Promise<Act
     const days = str(form, "length") === "days" ? int(form, "days") : null;
     if (days !== null && (days < 1 || days > 3660)) throw new UserError("Days must be between 1 and 3660.");
     const until = check(await db.rpc("activate_subscription", { uid: uuid(userId), plan, ref: null, days })) as unknown as string;
-    return ok(`Premium until ${new Date(until).toLocaleDateString("en-GB", { dateStyle: "long" })}`);
+    return ok(`Premium until ${dateOnly(until)}`);
+  });
+}
+
+/** Make someone a moderator (reviews "Wrong translation?" reports, nothing else) or take that back. */
+export async function setModerator(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const userId = str(form, "user_id");
+  const role = str(form, "role") === "moderator" ? "moderator" : "user";
+  return adminAction({ action: `admin.role.${role}`, target: userId }, async ({ db }) => {
+    // The database role "admin" is given by hand only (SQL), so it is never changed from here.
+    const changed = check(await db.from("profiles").update({ role }).eq("id", uuid(userId)).neq("role", "admin").select("id"));
+    if (!changed.length) throw new UserError("Not changed: this account doesn't exist any more, or it has the database role “admin”.");
+    return ok(role === "moderator" ? "Moderator now" : "No longer a moderator");
   });
 }
 

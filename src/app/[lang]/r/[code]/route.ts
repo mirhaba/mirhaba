@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { hasLocale } from "@/i18n/config";
 import { REFERRAL_COOKIE, REFERRAL_COOKIE_MAX_AGE } from "@/lib/referral";
+import { redirectTo } from "@/lib/request-origin";
 
 /**
  * Invite link: /tr/r/ABCD2345 (a bare /r/ABCD2345 gets the visitor's language from the proxy).
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/[lang
   const code = rawCode.toUpperCase();
   const valid = /^[A-Z2-9]{8}$/.test(code);
 
-  const response = NextResponse.redirect(new URL(`/${lang}/login?mode=signup${valid ? "&invited=1" : ""}`, request.url));
+  const response = redirectTo(`/${lang}/login?mode=signup${valid ? "&invited=1" : ""}`);
   if (valid) {
     response.cookies.set(REFERRAL_COOKIE, code, {
       path: "/",

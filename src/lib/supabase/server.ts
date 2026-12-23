@@ -4,11 +4,13 @@ import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { sessionCookieWrites } from "./cookies";
 import { assertSupabaseEnv, supabasePublishableKey, supabaseUrl } from "./env";
+import { fetchWithin, identifyStrictly } from "./outage";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
  * Sessions live in httpOnly cookies (never localStorage). Create one per request.
  * Always trust `auth.getUser()` (verified by Supabase), never the raw cookie contents.
+ * It throws `Outage` when Supabase doesn't answer: that must not look like "signed out".
  */
 export async function createClient() {
   assertSupabaseEnv();
@@ -17,7 +19,8 @@ export async function createClient() {
   await connection();
   const cookieStore = await cookies();
 
-  return createServerClient(supabaseUrl, supabasePublishableKey, {
+  const client = createServerClient(supabaseUrl, supabasePublishableKey, {
+    global: { fetch: fetchWithin(8_000) },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -32,9 +35,10 @@ export async function createClient() {
       },
     },
   });
+  return identifyStrictly(client);
 }
 
-/** The verified current user, or null. */
+/** The verified current user, or null when signed out. */
 export async function getUser() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();

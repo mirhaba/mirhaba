@@ -13,7 +13,8 @@ const placeholders = (s: string) => (s.match(/\{[a-zA-Z0-9_]+\}/g) ?? []).sort()
 export async function saveUiText(_: ActionResult, form: FormData): Promise<ActionResult> {
   const key = str(form, "key");
   return adminAction({ action: "content.ui_text.update", target: key }, async ({ admin, db }) => {
-    const reset = form.get("reset") === "1";
+    const reset = form.get("to_default") === "1";
+    const rows: { locale: "tr" | "sq"; value: string; isDefault: boolean }[] = [];
     for (const locale of ["tr", "sq"] as const) {
       const defaults = new Map(flattenTexts((await getDefaultDictionary(locale)) as unknown as Json));
       const fallback = defaults.get(key);
@@ -24,7 +25,11 @@ export async function saveUiText(_: ActionResult, form: FormData): Promise<Actio
       if (placeholders(value) !== placeholders(fallback)) {
         throw new UserError(`Keep the placeholders exactly as in the original: ${placeholders(fallback) || "(none)"}`);
       }
-      if (value === fallback) check(await db.from("ui_texts").delete().eq("locale", locale).eq("key", key));
+      rows.push({ locale, value, isDefault: value === fallback });
+    }
+    // Both languages are fine: only now write, so an error in one never leaves the other half saved.
+    for (const { locale, value, isDefault } of rows) {
+      if (isDefault) check(await db.from("ui_texts").delete().eq("locale", locale).eq("key", key));
       else check(await db.from("ui_texts").upsert({ locale, key, value, updated_by: admin.id }));
     }
     refreshUiText();

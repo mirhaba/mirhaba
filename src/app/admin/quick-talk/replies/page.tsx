@@ -34,10 +34,10 @@ export default async function RepliesAdmin() {
           </div>
         ))}
         <Card title="New reply button" className="mt-3">
-          <ActionForm action={saveReply} submitLabel="Add reply" resetOnSuccess>
+          <ActionForm action={saveReply} submitLabel="Add reply">
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Id" hint="a-z, 0-9, -  e.g. later">
-                <input name="id" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+                <input name="id" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
               </Field>
               <Field label="Albanian">
                 <input name="sq" required className={inputClass} />

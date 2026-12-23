@@ -6,10 +6,10 @@ import { Check, ChevronRight, Flame, Lock, Map, MessageCircle, Plane, RotateCcw,
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Track } from "@/lib/content/model";
-import { fill } from "@/lib/format";
+import { counted, fill } from "@/lib/format";
 import { usePremium } from "@/lib/billing/use-premium";
 import { getLessonProgress, getStreak, syncWithAccount, weakItemIds, type Streak } from "@/lib/learn/progress";
-import { courseOf, progressSlug, tracksFor, type Course } from "@/lib/learn/course";
+import { courseOf, progressSlug, statIds, tracksFor, type Course } from "@/lib/learn/course";
 import { updatePreferences, usePreferences } from "@/lib/preferences";
 import type { LessonProgressRow } from "@/lib/offline-db";
 
@@ -46,7 +46,7 @@ function CourseSwitch({ t, course }: { t: T; course: Course }) {
         >
           <span
             aria-hidden="true"
-            className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${c === "tr" ? "bg-brand-red text-white" : "bg-brand-ink text-brand-paper"}`}
+            className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${c === "tr" ? "bg-brand-red text-white" : "bg-brand-ink text-brand-paper dark:ring-1 dark:ring-brand-gold/60"}`}
           >
             {c.toUpperCase()}
           </span>
@@ -57,7 +57,18 @@ function CourseSwitch({ t, course }: { t: T; course: Course }) {
   );
 }
 
-export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; tracks: Track[] }) {
+export function LearnHome({
+  lang,
+  t,
+  tracks: allTracks,
+  wordIds,
+}: {
+  lang: Locale;
+  t: T;
+  tracks: Track[];
+  /** Words the review can show, so the count next to "Review" is what the review then asks. */
+  wordIds: string[];
+}) {
   const [state, setState] = useState<State>(null); // null = still reading the device
   const premium = usePremium() === true; // UI only: the lesson page checks access on the server
   const course = courseOf(usePreferences().direction);
@@ -65,7 +76,7 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
 
   useEffect(() => {
     const load = () =>
-      Promise.all([getLessonProgress(), getStreak({ premium }), weakItemIds(8, course)]).then(([progress, streak, weak]) =>
+      Promise.all([getLessonProgress(), getStreak({ premium }), weakItemIds(8, course, premium ? undefined : statIds(wordIds, course))]).then(([progress, streak, weak]) =>
         setState({ progress, streak, weak: weak.length }),
       );
     // Show this phone's progress immediately, then merge with the account (if signed in) and refresh.
@@ -74,7 +85,7 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
       .then((changed) => {
         if (changed) void load();
       });
-  }, [premium, course]);
+  }, [premium, course, wordIds]);
 
   // The next lesson to do: the first open lesson not completed yet.
   const allLessons = tracks.flatMap((tr) => tr.units.filter((u) => u.isFree || premium).flatMap((u) => u.lessons));
@@ -117,7 +128,7 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
           >
             <RotateCcw aria-hidden="true" className="h-6 w-6 text-accent-text" />
             <span className="mt-2 block text-[17px] leading-tight font-semibold">{t.review}</span>
-            <span className="mt-1 block text-[13px] text-accent-text">{fill(t.reviewCount, { n: state.weak })}</span>
+            <span className="mt-1 block text-[13px] text-accent-text">{counted(t, "reviewCount", state.weak)}</span>
           </Link>
         ) : (
           <div className="flex flex-col justify-between rounded-2xl bg-surface p-4 shadow-card ring-1 ring-hairline">
@@ -150,7 +161,7 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
             {track.units.map((unit) => (
               <div key={unit.slug} className="mt-3">
                 <h3 className="mb-1.5 px-1 text-[13px] font-medium text-muted">
-                  {unit.title[lang]} · {fill(t.lessons, { n: unit.lessons.length })}
+                  {unit.title[lang]} · {counted(t, "lessons", unit.lessons.length)}
                   {!unit.isFree && ` · ${t.locked}`}
                 </h3>
                 <ol className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-hairline">
@@ -169,7 +180,11 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
                           {locked ? <Lock className="h-4 w-4" /> : done ? <Check className="h-5 w-5" /> : i + 1}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[17px] leading-snug font-semibold">{lesson.title[lang]}</span>
+                          {isNext && <span className="block text-[12px] font-semibold text-accent-text">{t.nextUp}</span>}
+                          <span className="block text-[17px] leading-snug font-semibold">
+                            {lesson.title[lang]}
+                            {(locked || done) && <span className="sr-only">, {locked ? t.locked : t.done}</span>}
+                          </span>
                           <span className="block text-[13px] text-muted">
                             {lesson.situation[lang]} · {t.minutes}
                             {done ? ` · ${fill(t.best, { n: done.bestScore })}` : ""}
@@ -189,8 +204,7 @@ export function LearnHome({ lang, t, tracks: allTracks }: { lang: Locale; t: T; 
                         {/* Locked lessons still open: the lesson page explains how to unlock them. */}
                         <Link
                           href={`/${lang}/learn/${lesson.slug}`}
-                          aria-label={`${lesson.title[lang]}${locked ? `, ${t.locked}` : done ? `, ${t.done}` : ""}`}
-                          className={`flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 active:bg-surface-2 ${locked ? "opacity-60" : ""}`}
+                          className={`flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 active:bg-surface-2 ${locked ? "text-muted" : ""}`}
                         >
                           {content}
                         </Link>

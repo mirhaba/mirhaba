@@ -34,14 +34,14 @@
     "play": "Sesli oku",
     "stop": "Durdur",
     "noVoice": "Bu cihazda Arnavutça ses yok. Metni göster.",
+    "noVoiceTr": "Bu cihazda Türkçe ses yok. Metni göster.",
     "showTitle": "Bunu göster",
-    "replyBoard": "Cevap düğmeleri",
     "replyHint": "Karşındaki kişi bir cevaba dokunsun:",
     "replyHintSq": "Prekni një përgjigje:",
+    "replyHintTr": "Bir cevaba dokunun:",
     "theyAnswered": "Cevap",
     "chooseOption": "Seç",
     "reading": "Okunuşu",
-    "offlineReady": "İnternetsiz kullanıma hazır",
     "searchPlaceholder": "örn. kapı, doktor, kira",
     "noResults": "Sonuç yok. Başka bir kelime dene.",
     "favoritesEmptyTitle": "Henüz sabitlenmiş cümle yok",
@@ -83,7 +83,7 @@
   },
   "offline": {
     "title": "İnternet yok",
-    "body": "Hızlı Konuş internetsiz çalışmaya devam ediyor. Çeviri ve dersler için bağlantı gerekiyor.",
+    "body": "Hızlı Konuş ve daha önce açtığın dersler internetsiz çalışır. Bu sayfa ve çeviri için bağlantı gerekiyor.",
     "cta": "Hızlı Konuş'a git"
   },
   "notFound": {
@@ -129,15 +129,16 @@
       "title": "Gizlilik politikası",
       "body": [
         "Mirhaba, Hızlı Konuş için hesap istemez ve kişisel veri toplamaz. Sık kullandığın cümleler senin cihazında saklanır; giriş yaptıysan diğer cihazlarında da görünmeleri için hesabınla eşitlenir.",
-        "Konuşma ve çeviri içeriklerini varsayılan olarak saklamayız; yalnızca anonim kullanım sayıları tutulur.",
-        "Çeviri sonuçları, aynı metin tekrar çevrildiğinde hızlı olsun diye 30 gün önbellekte tutulur. Yazdığın metnin kendisi saklanmaz (yalnızca geri çevrilemeyen bir özeti), kimin çevirdiği de kaydedilmez. Çeviri için metin Groq üzerinde çalışan OpenAI gpt-oss yapay zekâsına gönderilir.",
+        "Konuşma ve çeviri içeriklerini saklamayız; yalnızca günde kaç çeviri yaptığını sayarız.",
+        "Çeviri sonuçları, aynı metin tekrar çevrildiğinde hızlı olsun diye 30 gün önbellekte tutulur. Yazdığın metnin kendisi saklanmaz (yalnızca geri çevrilemeyen bir özeti), kimin çevirdiği de kaydedilmez. Çeviri için metin Groq (ABD) üzerinde çalışan OpenAI gpt-oss yapay zekâsına gönderilir. Groq gönderilenleri normalde saklamaz; yalnızca arıza ya da kötüye kullanım incelemesi için en fazla 30 gün tutabilir.",
         "Hataları düzeltebilmek için uygulama çöktüğünde teknik hata kaydı Sentry'ye (AB sunucuları) gönderilir. Bu kayıtlar IP adresi, çerez, e-posta veya yazdığın metni içermez.",
         "Kartla ödemeler, Raiffeisen Bank'ın ödeme sistemi RaiAccept üzerinden yapılır; kart bilgilerin bize hiç ulaşmaz. Ödeme için RaiAccept'e e-posta adresini, IP adresini ve hesap kimliğini (kartını bir sonraki ödeme için kaydetmek istersen) göndeririz. Biz yalnızca tutarı, planı, tarihi ve ödeme sonucunu saklarız; vergi yasasının gerektirdiği süre boyunca.",
         "Kendi eklediğin Hızlı Konuş cümleleri cihazında saklanır; giriş yaptıysan diğer cihazlarında da görünmeleri için hesabınla eşitlenir. Hesap tercihlerin (tema, günlük hedef, takma ad gibi) de hesabınla eşitlenir.",
-        "Sesle arama, tarayıcının kendi konuşma tanıma özelliğini kullanır. Bazı tarayıcılar (örneğin Chrome) sesini tanıma için kendi sunucularına gönderir; Mirhaba sesini almaz ve saklamaz. Sesle arama yalnızca mikrofon düğmesine dokunduğunda çalışır.",
+        "Sesle arama, Çeviri'de sesle yazma ve canlı konuşma, tarayıcının kendi konuşma tanıma özelliğini kullanır. Bazı tarayıcılar (örneğin Chrome) sesini tanıma için kendi sunucularına gönderir. Telefonun bunu yapamıyorsa canlı konuşmadaki ses kaydı, yazıya çevrilmesi için Groq'a (OpenAI Whisper yapay zekâsı) gönderilir. Mirhaba ses kaydını da konuşmayı da saklamaz. Mikrofon yalnızca düğmesine dokunduğunda çalışır.",
         "Günlük hatırlatıcıyı açarsan, bildirim gönderebilmek için tarayıcının bildirim adresini, seçtiğin saati ve saat dilimini saklarız. Hatırlatıcıyı kapattığında bu kayıt silinir.",
         "Davet bağlantısıyla gelen hesaplar için kimin kimi davet ettiğini saklarız (Premium hediyesi için). Davet edenin e-postası davet edilene, davet edilenin e-postası davet edene gösterilmez.",
-        "Hesap, ödeme ve analiz özellikleri eklendiğinde bu sayfa; toplanan verileri, amaçlarını, saklama sürelerini, üçüncü tarafları ve haklarını ayrıntılı olarak listeleyecek.",
+        "Ziyaret istatistikleri: hangi sayfaların açıldığını kendi veritabanımızda sayarız: sayfa adresi, zaman, ülke, cihaz türü, tarayıcı, işletim sistemi ve hangi siteden gelindiği. IP adresini saklamayız. Analiz çerezlerini kabul etmediysen her gün değişen ve sana geri bağlanamayan bir kimlik kullanırız. Giriş yaptıysan açtığın sayfalar hesabınla ilişkilendirilir. Bu kayıtlar 13 ay sonra silinir.",
+        "Hesabın: e-posta adresini, arayüz dilini, onaylarını, günlük çeviri sayını ve Premium durumunu saklarız. Hesap sayfasından tüm verilerini indirebilir ya da hesabını silebilirsin; silince bu veriler de silinir (ödeme kayıtları, hesabından ayrılmış olarak, yasanın gerektirdiği süre boyunca kalır). Premium haber listesine yazılırsan yalnızca e-postanı ve dilini saklarız.",
         "Gizlilik soruların için: privacy@mirhaba.app",
         "Geri bildirim: “Geri bildirim” sayfasından ya da bir cümlenin altından bize yazarsan mesajını, ne hakkında olduğunu, işaretlediysen konuştuğun dilleri ve yazdıysan e-posta adresini saklarız. Mesajla birlikte adını, hesabını ya da IP adresini kaydetmeyiz. Bunları yalnızca Mirhaba'yı geliştirmek ve istersen sana cevap vermek için kullanırız. Silinmesini istersen privacy@mirhaba.app adresine yaz."
       ]
@@ -171,6 +172,7 @@
         "MIRHABA_REF: davet bağlantısıyla geldiysen, kayıt olana kadar davet kodunu hatırlar (ikinize de Premium hediye için). JavaScript tarafından okunamaz. Süre: 30 gün ya da kayıt olana kadar.",
         "Analiz çerezleri (yalnızca \"Kabul et\" dersen):",
         "ph_…_posthog: PostHog (AB sunucuları) anonim kullanım istatistikleri. Ekran metinleri ve yazdıkların gönderilmez. Süre: 1 yıl.",
+        "mirhaba_vid ve mirhaba_sid: tekrar gelen ziyaretçileri ve ziyaretleri saymak için rastgele kimlikler (kendi istatistiklerimiz). Süre: mirhaba_vid onayını geri alana kadar, mirhaba_sid sekme kapanana kadar.",
         "Cihazında ayrıca sık kullandığın cümleler ve ders ilerlemen (IndexedDB) ile ana ekrana ekleme ipucunun durumu (localStorage) saklanır. Giriş yaptıysan sık kullanılanlar ve ders ilerlemen hesabınla eşitlenir; giriş yapmadıysan cihazından hiç çıkmaz.",
         "Tercihini istediğin zaman sayfanın altındaki \"Çerez ayarları\" bağlantısından değiştirebilirsin."
       ]
@@ -199,10 +201,10 @@
     "changeEmail": "E-postayı değiştir",
     "errors": {
       "invalidEmail": "Geçerli bir e-posta adresi gir.",
-      "wrongCode": "Kod yanlış ya da süresi dolmuş.",
+      "wrongCode": "Bağlantı geçersiz ya da süresi dolmuş. Yeni bir tane iste.",
       "tooMany": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
       "captcha": "Güvenlik kontrolü tamamlanamadı. Tekrar dene.",
-      "oauth": "Google ile giriş yapılamadı. E-posta koduyla dene.",
+      "oauth": "Google ile giriş yapılamadı. Tekrar dene ya da e-postanla gir.",
       "generic": "Bir şeyler ters gitti. Tekrar dene.",
       "link": "Bağlantı geçersiz ya da süresi dolmuş. Yeni bir tane iste.",
       "wrongPassword": "E-posta ya da şifre yanlış. Şifre belirlemediysen e-postayla giriş bağlantısı iste.",
@@ -211,7 +213,8 @@
       "tooShort": "Şifre en az 8 karakter olmalı.",
       "tooLong": "Şifre çok uzun (en fazla 72 karakter).",
       "tooCommon": "Bu şifre çok yaygın ve kolay tahmin edilir. Başka bir şifre seç.",
-      "sameAsEmail": "Şifren e-posta adresinle aynı olamaz."
+      "sameAsEmail": "Şifren e-posta adresinle aynı olamaz.",
+      "network": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene."
     },
     "signUpTitle": "Hesap oluştur",
     "signUpSubtitle": "E-posta ve şifreyle ücretsiz hesap aç. Hızlı Konuş için hesap gerekmez.",
@@ -241,6 +244,8 @@
   "consent": {
     "title": "Başlamadan önce",
     "body": "Hesabını kullanmak için bir kez onay vermen gerekiyor.",
+    "updatedTitle": "Koşullarımız değişti",
+    "updatedBody": "Kullanım koşulları veya Gizlilik politikası sen onay verdiğinden beri değişti. Devam etmek için bir kez daha onay ver.",
     "ageTerms": "16 yaşından büyüğüm; Kullanım koşullarını ve Gizlilik politikasını kabul ediyorum.",
     "marketing": "Yenilikler ve ipuçları için e-posta almak istiyorum (isteğe bağlı).",
     "required": "Devam etmek için bu kutuyu işaretle.",
@@ -320,7 +325,6 @@
     "direction": "Çeviri yönü",
     "trToSq": "Türkçe → Arnavutça",
     "sqToTr": "Arnavutça → Türkçe",
-    "swap": "Yönü değiştir",
     "style": "Arnavutça türü",
     "kosovan": "Kosova",
     "standard": "Standart",
@@ -345,20 +349,65 @@
     "wrongPlaceholder": "Doğru çeviriyi ya da sorunu yaz",
     "wrongSend": "Gönder",
     "wrongThanks": "Teşekkürler! Düzeltmeni inceleyeceğiz.",
+    "wrongFailed": "Gönderilemedi. Tekrar dene.",
     "offline": "İnternet yok. Çeviri için bağlantı gerekiyor; Hızlı Konuş internetsiz çalışır.",
     "disclaimer": "Çeviriler yardım amaçlıdır; önemli konularda (sağlık, hukuk) bir tercümana danış.",
     "errors": {
       "empty": "Çevrilecek bir metin yaz.",
       "tooLong": "Metin en fazla {max} karakter olabilir.",
-      "limit": "Bugünkü ücretsiz çeviri hakkın bitti. Yarın yenilenir.",
+      "limit": "Bugünkü çeviri hakkın bitti. Yarın yenilenir.",
       "busy": "Çeviri servisi şu anda yoğun. Biraz sonra tekrar dene.",
       "refused": "Bu metin çevrilemedi.",
       "generic": "Bir şeyler ters gitti. Tekrar dene.",
       "auth": "Çeviri için giriş yapmalısın.",
       "consent": "Devam etmeden önce koşulları onaylaman gerekiyor.",
-      "slowDown": "Çok hızlı gidiyorsun. Birkaç saniye bekleyip tekrar dene."
+      "slowDown": "Çok hızlı gidiyorsun. Birkaç saniye bekleyip tekrar dene.",
+      "network": "Bağlantı koptu. Yazdıkların burada duruyor: tekrar dene."
     },
-    "consentCta": "Onaylamaya git"
+    "consentCta": "Onaylamaya git",
+    "limitCta": "Premium'da günde {n} çeviri",
+    "dictate": "Sesle yaz",
+    "listen": "Dinle",
+    "stop": "Durdur",
+    "savePhrase": "Cümlelerime ekle",
+    "savedPhrase": "Hızlı Konuş'a eklendi"
+  },
+  "live": {
+    "title": "Canlı konuşma",
+    "metaTitle": "Canlı konuşma: sesli Türkçe–Arnavutça çeviri",
+    "metaDescription": "Kosova'da yüz yüze konuşurken anında çeviri: sen Türkçe konuş, karşındaki Arnavutça cevap versin. Sesli, iki yönlü Türkçe–Arnavutça çevirmen.",
+    "subtitle": "Sırayla konuşun, herkes kendi dilinde. Çeviri hemen ekrana gelir.",
+    "ctaHint": "Yüz yüze: sırayla konuşun, çevirisi hemen ekranda.",
+    "back": "Çeviri",
+    "howTitle": "Nasıl konuşulur?",
+    "how": [
+      "Kendi düğmene dokun ve Türkçe konuş.",
+      "Çeviri büyük yazıyla çıkar; telefonunda o dilin sesi varsa okunur da.",
+      "Karşındaki kendi düğmesine dokunup Arnavutça cevap versin: sen Türkçesini görürsün."
+    ],
+    "privacy": "Konuştuklarınızı saklamayız; bu sayfayı kapatınca silinir. Arnavutça konuşma bazen yanlış duyulabilir: çevirinin üstünde duyulan cümleye bir göz at.",
+    "mine": {
+      "speak": "Türkçe konuş",
+      "opening": "Mikrofon açılıyor…",
+      "listening": "Dinliyorum…",
+      "finish": "Bitince dokun",
+      "thinking": "Yazıya çevriliyor…",
+      "type": "Yaz",
+      "typeLabel": "Türkçe yaz",
+      "placeholder": "örn. Kira ne kadar?",
+      "send": "Çevir",
+      "cancel": "Vazgeç",
+      "nothing": "Bir şey duyulmadı. Telefona yakın konuşup tekrar dene.",
+      "unsupported": "Bu telefon Türkçe konuşmayı yazıya çeviremiyor. Yazarak devam edebilirsin."
+    },
+    "denied": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin verebilir ya da yazarak devam edebilirsin.",
+    "noMic": "Mikrofon bulunamadı ya da başka bir uygulama kullanıyor. Yazarak devam edebilirsin.",
+    "translating": "Çevriliyor…",
+    "fix": "Düzelt",
+    "fixHint": "Yanlış mı anlaşıldı? Düzelt",
+    "retry": "Tekrar dene",
+    "aloud": "Çeviriyi seslendir",
+    "clear": "Temizle"
   },
   "moderation": {
     "title": "Moderasyon",
@@ -426,6 +475,9 @@
     "turkish": "Türkçe",
     "standard": "Standart Arnavutça",
     "kosovo": "Kosova'da",
+    "listen": "Dinle",
+    "stop": "Durdur",
+    "listenPremium": "Kelimeleri dinlemek Premium'a dahil",
     "meaning": "Anlamı",
     "example": "Örnek",
     "sources": "Kaynaklar",
@@ -434,7 +486,7 @@
     "verified": "Anadili konuşan biri tarafından kontrol edildi.",
     "related": "Benzer kelimeler",
     "back": "Sözlüğe dön",
-    "tryTranslate": "Bir cümle çevir",
+    "tryTranslate": "Çeviri'de dene",
     "tryQuickTalk": "Hızlı Konuş'u aç",
     "titleSq": "{term} ne demek? Anlamı ve Türkçesi",
     "titleTr": "{term} Arnavutça nasıl söylenir?",
@@ -489,7 +541,8 @@
     "honesty": "Çeviriler yardım amaçlıdır ve her zaman kusursuz değildir. Cümleler ve kelimeler anadili Priştine Arnavutçası olan kişilerce kontrol ediliyor. Sağlık ve hukuk gibi önemli konularda bir tercümana danış.",
     "comingTitle": "Yakında",
     "coming": [
-      "Canlı konuşma: sesli, iki yönlü çeviri"
+      "Kosova Sözlüğü'nde kelimeleri dinleme",
+      "Premium için yeni ders parkurları"
     ]
   },
   "pricing": {
@@ -500,7 +553,7 @@
     "free": "Ücretsiz",
     "freeTagline": "Kapıda ve günlük hayatta",
     "premium": "Premium",
-    "premiumTagline": "Sınırsız çeviri ve yakında canlı konuşma",
+    "premiumTagline": "Sınırsız çeviri ve canlı konuşma",
     "monthly": "Aylık",
     "yearly": "Yıllık",
     "perMonth": "/ ay",
@@ -527,8 +580,8 @@
       },
       {
         "label": "Canlı konuşma",
-        "free": "Günde birkaç (yakında)",
-        "premium": "Sınırsız (yakında)"
+        "free": "Günde {freeTranslations} cümle, metin çevirisiyle birlikte",
+        "premium": "Sınırsız (adil kullanım)"
       },
       {
         "label": "Arnavutça dersleri",
@@ -537,8 +590,8 @@
       },
       {
         "label": "İnternetsiz Hızlı Konuş",
-        "free": "Tüm kategoriler, sesli",
-        "premium": "Tüm kategoriler, sesli"
+        "free": "Tüm kategori­ler, sesli",
+        "premium": "Tüm kategori­ler, sesli"
       }
     ],
     "startFree": "Ücretsiz başla",
@@ -588,11 +641,11 @@
       },
       {
         "q": "İnternetsiz çalışıyor mu?",
-        "a": "Evet. Hızlı Konuş, bir kez açtıktan sonra internetsiz çalışır. Çeviri için bağlantı gerekir."
+        "a": "Evet. Hızlı Konuş, bir kez açtıktan sonra internetsiz çalışır; daha önce açtığın dersler ve sözlük sayfaları da. Çeviri için bağlantı gerekir."
       },
       {
         "q": "Hesap açmam gerekiyor mu?",
-        "a": "Hızlı Konuş ve sözlük için hayır. Çeviri için ücretsiz bir hesap gerekir; e-postana gelen kodla ya da Google ile giriş yapabilirsin."
+        "a": "Hızlı Konuş, dersler ve sözlük için hayır. Çeviri için ücretsiz bir hesap gerekir: e-posta ve şifreyle, e-postana gelen bağlantıyla ya da Google ile girebilirsin."
       },
       {
         "q": "Ücretsiz mi?",
@@ -608,7 +661,7 @@
       },
       {
         "q": "Yazdıklarım saklanıyor mu?",
-        "a": "Hayır. Çeviri için yazdığın metin saklanmaz; yalnızca anonim kullanım sayıları tutulur. Bize gönderdiğin düzeltme ve geri bildirimleri ise okuyabilmek için saklarız. Ayrıntılar gizlilik politikasında."
+        "a": "Hayır. Çeviri için yazdığın metin saklanmaz; yalnızca günde kaç çeviri yaptığın sayılır. Bize gönderdiğin düzeltme ve geri bildirimleri ise okuyabilmek için saklarız. Ayrıntılar gizlilik politikasında."
       },
       {
         "q": "Telefonuma nasıl eklerim?",
@@ -640,6 +693,7 @@
     "longest": "En uzun seri: {n} gün",
     "review": "Zayıf kelimeleri tekrar et",
     "reviewCount": "{n} kelime seni bekliyor",
+    "reviewCountOne": "1 kelime seni bekliyor",
     "reviewEmpty": "Şimdilik tekrar edilecek kelime yok.",
     "start": "Başla",
     "continue": "Devam et",
@@ -648,6 +702,7 @@
     "best": "En iyi: %{n}",
     "locked": "Premium",
     "lessons": "{n} ders",
+    "lessonsOne": "1 ders",
     "minutes": "~5 dk",
     "deviceNote": "İlerlemen bu cihazda saklanır ve internetsiz de çalışır.",
     "player": {
@@ -661,6 +716,7 @@
       "chooseAlbanian": "Arnavutçasını seç",
       "matchTitle": "Eşleri bul",
       "matchHint": "Önce bir Arnavutça kelimeye, sonra Türkçesine dokun.",
+      "matchMistakes": "Tamamlandı! Karıştırdıkların tekrarda yine karşına çıkacak.",
       "orderTitle": "Cümleyi kur",
       "orderHint": "Kelimelere sırayla dokun.",
       "answer": "Cevabın",
@@ -676,12 +732,12 @@
       "finishTitle": "Ders bitti!",
       "reviewFinishTitle": "Tekrar bitti!",
       "score": "İlk denemede doğru",
+      "percent": "%{n}",
       "again": "Tekrar yap",
       "backToLessons": "Derslere dön",
       "nextLesson": "Sıradaki ders"
     },
     "reviewTitle": "Tekrar",
-    "reviewSubtitle": "Zorlandığın kelimeler, kısa bir turda.",
     "reviewEmptyTitle": "Tekrar edilecek kelime yok",
     "reviewEmptyBody": "Ders bitirdikçe zorlandığın kelimeler burada birikir.",
     "loading": "Yükleniyor…",
@@ -759,7 +815,7 @@
       },
       {
         "title": "Akıllı çeviri",
-        "body": "Yaz ya da yapıştır. Argo ve Kosova ağzı anlamına göre çevrilir; Kosova ağzı mı standart mı, sen seçersin.",
+        "body": "Yaz ya da yapıştır: argo ve Kosova ağzı anlamına göre çevrilir. Yüz yüzeyken Canlı konuşma'yı aç, sırayla konuşun.",
         "tip": "Ücretsiz hesapla her gün çeviri hakkın olur."
       },
       {
@@ -825,14 +881,15 @@
   },
   "welcome": {
     "dialogLabel": "Hesabın hazır",
-    "title": "Aramıza hoş geldin! 🎉",
+    "close": "Kapat",
+    "title": "Aramıza hoş geldin!",
     "body": "Hesabın hazır. Mirhaba'yı birkaç saniyede sana göre ayarlayalım.",
     "nameLabel": "Sana nasıl hitap edelim?",
     "namePlaceholder": "Adın (isteğe bağlı)",
     "goalLabel": "Günlük hedefin",
     "perksTitle": "Hesabınla açılanlar",
     "perks": [
-      "Her gün ücretsiz çeviri",
+      "Her gün ücretsiz çeviri ve canlı konuşma",
       "Favoriler ve ilerleme tüm cihazlarında",
       "Günlük seri, hedef ve rozetler"
     ],
@@ -872,8 +929,10 @@
     "statFavorites": "Favori cümle",
     "goalTitle": "Günlük hedef",
     "goalProgress": "{done} / {goal} ders",
+    "goalProgressOne": "{done} / 1 ders",
     "goalDone": "Bugünkü hedefini tamamladın! 🔥",
     "goalTodo": "Hedefe {n} ders kaldı.",
+    "goalTodoOne": "Hedefe 1 ders kaldı.",
     "goalCta": "Derse başla",
     "goalReview": "Tekrar yap",
     "goalEdit": "Hedefi değiştir",
@@ -918,8 +977,10 @@
     "weekActiveDays": "aktif gün",
     "weekWords": "kelime",
     "weekBetter": "Geçen haftadan {n} ders fazla. Harika gidiyorsun! 🎉",
+    "weekBetterOne": "Geçen haftadan 1 ders fazla. Harika gidiyorsun! 🎉",
     "weekSame": "Geçen haftayla aynı tempo. Devam!",
     "weekLess": "Geçen hafta {n} ders daha fazlaydı. Bugün bir ders?",
+    "weekLessOne": "Geçen hafta 1 ders daha fazlaydı. Bugün bir ders?",
     "weekEmpty": "Bu hafta henüz ders yok. 5 dakikan var mı?",
     "freezeTitle": "Seri koruması",
     "freezeReady": "Hazır: bir gün kaçırırsan serin bozulmaz.",
@@ -972,6 +1033,7 @@
       "5": "Çılgın"
     },
     "lessonsN": "{n} ders",
+    "lessonsNOne": "1 ders",
     "soundTitle": "Ses ve okunuş",
     "speechLabel": "Konuşma hızı",
     "speechSlow": "Yavaş",
@@ -1078,10 +1140,10 @@
         "steps": [
           "Hızlı Konuş'ta “Kendi cümlelerim” bölümüne git ve “Cümle ekle”ye dokun.",
           "Türkçesini yaz. Arnavutçasını biliyorsan kendin yaz, bilmiyorsan “Otomatik çevir”e dokun.",
-          "“Kaydet”e dokun. Cümlen “Senin” etiketiyle görünür ve diğer cümleler gibi gösterilir, okunur, sabitlenir.",
-          "Değiştirmek ya da silmek için cümleyi açıp “Düzenle”ye dokun."
+          "“Kaydet”e dokun. Cümlen “Kendi cümlelerim” bölümünde durur, aramada “Senin” etiketiyle çıkar; diğer cümleler gibi gösterebilir ya da okutabilirsin.",
+          "Değiştirmek ya da silmek için yanındaki kaleme dokun ya da cümleyi açıp “Düzenle”ye dokun."
         ],
-        "tip": "En fazla 50 cümle. Otomatik çeviri için giriş yapman gerekir ve günlük çeviri hakkından düşer.",
+        "tip": "En fazla 50 cümle. Otomatik çeviri için giriş yapman gerekir ve günlük çeviri hakkından düşer. Hesabından çıkınca cümlelerin telefondan silinir; hesabında kalır ve tekrar girince geri gelir.",
         "cta": "Cümle ekle"
       },
       "translate": {
@@ -1089,14 +1151,26 @@
         "intro": "Bir mesajı, ilanı ya da ev sahibinin yazdığını anlamak için. Argo ve Kosova ağzı anlamına göre çevrilir.",
         "steps": [
           "Giriş yap (ücretsiz hesap yeter) ve Çeviri'yi aç.",
-          "Yönü seç: Türkçe → Arnavutça ya da Arnavutça → Türkçe. Ok düğmesi yönü değiştirir.",
+          "Yönü seç: Türkçe → Arnavutça ya da Arnavutça → Türkçe. Yönü değiştirince son çeviri yeni metnin olur.",
           "Türkçeden çeviriyorsan Arnavutça türünü seç: “Kosova” (günlük konuşma) ya da “Standart” (resmî yazışma).",
-          "Metni yaz ya da yapıştır (en fazla {maxChars} karakter) ve “Çevir”e dokun.",
-          "Sonucu “Kopyala” ile al. Metinde argo varsa altında “Anlamı” notları çıkar.",
+          "Metni yaz, yapıştır ya da mikrofona dokunup söyle (en fazla {maxChars} karakter) ve “Çevir”e dokun.",
+          "Sonucu kopyala, tam ekranda karşındakine göster ya da “Cümlelerime ekle” ile kaydet: sonra internetsiz de elinin altında olur. Metinde argo varsa altında “Anlamı” notları çıkar.",
           "Çeviri yanlışsa “Yanlış çeviri mi?”ye dokun ve doğrusunu yaz. Ekibimiz inceler."
         ],
         "tip": "Ücretsiz hesapla günde {freeTranslations} çeviri; hak her gün yenilenir. Sağlık ve hukuk gibi önemli konularda bir tercümana danış.",
         "cta": "Çeviri'yi aç"
+      },
+      "live": {
+        "title": "Canlı konuşma",
+        "intro": "Biriyle yüz yüze konuşurken: herkes kendi dilinde konuşur, çevirisi hemen ekrana gelir.",
+        "steps": [
+          "Çeviri'yi aç ve üstteki “Canlı konuşma”ya dokun. Giriş yapmış olman gerekir (ücretsiz hesap yeter).",
+          "“Türkçe konuş”a dokun, söyle, bitince yine dokun. Arnavutçası büyük yazıyla çıkar: ekranı karşındakine çevir.",
+          "Karşındaki “Fol shqip”e dokunup Arnavutça cevap versin. Türkçesini hemen görürsün.",
+          "Yanlış anlaşıldıysa “Düzelt”e dokun ve cümleyi değiştir. Gürültülü yerde konuşmak yerine “Yaz”a dokunabilirsiniz."
+        ],
+        "tip": "Her cümle günlük çeviri hakkından düşer (ücretsiz hesapla günde {freeTranslations}). Arnavutça konuşma Türkçe kadar iyi tanınmaz: çevirinin üstünde duyulan cümleye bak.",
+        "cta": "Canlı konuşmayı aç"
       },
       "learn": {
         "title": "Dersler",
@@ -1119,7 +1193,7 @@
           "Kosova Sözlüğü'nü aç ve kelimeyi ara. Harf hatası yapsan da bulur (ç yerine c yazmak gibi).",
           "Filtrelerle daralt: “Kosova ağzı”, “Yerel kelimeler”, “Argo”, “Türkçeden geçenler”, “Türk argosu → Arnavutça”.",
           "Bir kelimeye dokun: anlamı, örnek cümle, nereden geldiği ve kaynakları açılır.",
-          "Sayfanın altından kelimeyi Çeviri'de ya da Hızlı Konuş'ta deneyebilirsin."
+          "Sayfanın altındaki “Çeviri'de dene” düğmesi kelimeyi doğrudan Çeviri'ye götürür."
         ],
         "tip": "“Henüz anadili konuşan biri tarafından kontrol edilmedi” yazan kelimeleri anadili Priştine Arnavutçası olan kişiler inceliyor.",
         "cta": "Sözlüğü aç"
@@ -1168,7 +1242,7 @@
         "intro": "Panelin “Hesap” sekmesinde planın, giriş yöntemin ve verilerin.",
         "steps": [
           "Şifre: şifre belirle ya da değiştir. Şifreni unuttuysan giriş ekranında “Şifremi unuttum”a dokun; e-postana gelen bağlantı seni yeni şifre ekranına götürür.",
-          "Arayüz dili ve pazarlama e-postaları: istediğin zaman değiştir.",
+          "Pazarlama e-postaları: istediğin zaman aç ya da kapat. Arayüz dili “Tercihler” sekmesindedir.",
           "“Verilerimi indir”: hesabındaki her şey tek bir dosya olarak.",
           "“Tüm cihazlardan çıkış yap”: telefonunu kaybettiysen.",
           "“Hesabı sil”: profilin, ilerlemen ve favorilerin kalıcı olarak silinir."
@@ -1217,7 +1291,7 @@
     "trouble": [
       {
         "q": "“Sesli oku” çalışmıyor ya da “Arnavutça ses yok” diyor.",
-        "a": "Bazı telefonlarda Arnavutça okuma sesi yüklü değildir. Telefon ayarlarında “Metin okuma” (TTS) dillerine bak. O zamana kadar “Tam ekran” ile yazıyı göster: işe yarar."
+        "a": "Hazır cümlelerin sesi uygulamayla gelir. Kendi eklediğin cümleleri telefonun kendi sesi okur ve bazı telefonlarda Arnavutça ses yüklü değildir: telefon ayarlarında “Metin okuma” (TTS) dillerine bak. O zamana kadar “Tam ekran” ile yazıyı göster: işe yarar."
       },
       {
         "q": "Onay ya da giriş e-postası gelmedi.",

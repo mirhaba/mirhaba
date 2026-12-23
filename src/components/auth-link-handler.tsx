@@ -20,7 +20,10 @@ export function AuthLinkHandler({ lang }: { lang: "tr" | "sq" }) {
     const { hash, search, pathname } = window.location;
     const query = new URLSearchParams(search);
     const fragment = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : "");
-    const next = safeNextPath(query.get("next"), lang);
+    // Usually the login page with ?next=…. Someone who is signed in already is sent on from there before this
+    // runs ("forgot password" → /app?password=1): then the page they are on is where they were going.
+    const onLogin = /^\/(tr|sq)\/login(\/|$)/.test(pathname);
+    const next = safeNextPath(query.get("next") ?? (onLogin || pathname.split("/").length < 3 ? null : pathname + search), lang);
 
     const code = query.get("code");
     const tokenHash = query.get("token_hash");
@@ -43,19 +46,19 @@ export function AuthLinkHandler({ lang }: { lang: "tr" | "sq" }) {
       fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken }),
+        body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken, lang, next }),
       })
-        .then((res) => res.ok)
-        .catch(() => false)
-        .then((ok) => {
-          // Full reload so the server renders signed in. /app shows the consent step if needed.
-          window.location.replace(ok ? next : `/${lang}/login?error=link&next=${encodeURIComponent(next)}`);
+        .then((res) => (res.ok ? (res.json() as Promise<{ next?: string }>) : null))
+        .catch(() => null)
+        .then((signedIn) => {
+          // Full reload so the server renders signed in. The server says where to: a new account gives its consent first.
+          const failed = `/${lang}/login?error=link&next=${encodeURIComponent(next)}`;
+          window.location.replace(signedIn ? safeNextPath(signedIn.next, lang) : failed);
         });
       return;
     }
 
     if (fragment.get("error") || fragment.get("error_code")) {
-      const onLogin = /^\/(tr|sq)\/login/.test(pathname);
       const url = `/${lang}/login?error=link${onLogin ? `&next=${encodeURIComponent(next)}` : ""}`;
       window.location.replace(url);
     }

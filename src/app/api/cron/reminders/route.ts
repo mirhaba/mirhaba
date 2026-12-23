@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serverEnv } from "@/lib/server-env";
-import { getDefaultDictionary } from "@/i18n/dictionaries";
+import { getDictionary } from "@/i18n/dictionaries";
 
 // Sends the daily reminders that are due (see SQL due_reminders): called every 15 minutes by
 // .github/workflows/reminders.yml (or any scheduler) with `Authorization: Bearer $CRON_SECRET`.
@@ -22,8 +22,9 @@ type Due = {
 function authorized(request: Request): boolean {
   const secret = serverEnv("CRON_SECRET");
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!secret || given.length !== secret.length) return false;
-  return timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+  if (!secret) return false;
+  const [a, b] = [Buffer.from(given), Buffer.from(secret)];
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(request: Request) {
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   if (error) return Response.json({ error: "query failed" }, { status: 500 });
   const due = (data ?? []) as Due[];
 
-  const texts = { tr: (await getDefaultDictionary("tr")).reminders, sq: (await getDefaultDictionary("sq")).reminders };
+  const texts = { tr: (await getDictionary("tr")).reminders, sq: (await getDictionary("sq")).reminders };
   const sent: { id: string; local_day: string }[] = [];
   const gone: string[] = [];
   let failed = 0;

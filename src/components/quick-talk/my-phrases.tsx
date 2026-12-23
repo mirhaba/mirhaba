@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { ChevronRight, Languages, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
@@ -17,18 +18,15 @@ export function MyPhrases({
   t,
   phrases,
   onOpen,
-  onChanged,
-  onMessage,
+  onEdit,
 }: {
   lang: Locale;
   t: T;
   phrases: CustomPhraseRow[] | null;
   onOpen: (row: CustomPhraseRow) => void;
-  onChanged: () => void;
-  onMessage: (m: string) => void;
+  /** Opens <PhraseEditor /> (it lives in <QuickTalk />, so an opened phrase and a search result can use it too). */
+  onEdit: (row: CustomPhraseRow | "new") => void;
 }) {
-  const [editing, setEditing] = useState<CustomPhraseRow | "new" | null>(null);
-
   return (
     <section aria-labelledby="own-heading">
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -37,8 +35,8 @@ export function MyPhrases({
         </h2>
         <button
           type="button"
-          onClick={() => setEditing("new")}
-          className="pressable inline-flex h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-[15px] font-semibold text-accent-text"
+          onClick={() => onEdit("new")}
+          className="pressable inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-[15px] font-semibold whitespace-nowrap text-accent-text"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           {t.addPhrase}
@@ -69,9 +67,9 @@ export function MyPhrases({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setEditing(p)}
+                  onClick={() => onEdit(p)}
                   aria-label={`${t.edit}: ${primary}`}
-                  className="pressable flex w-14 shrink-0 items-center justify-center text-muted/70 hover:text-muted"
+                  className="pressable flex w-14 shrink-0 items-center justify-center text-muted/80 hover:text-muted"
                 >
                   <Pencil aria-hidden="true" className="h-[18px] w-[18px]" />
                 </button>
@@ -82,7 +80,7 @@ export function MyPhrases({
       ) : (
         <button
           type="button"
-          onClick={() => setEditing("new")}
+          onClick={() => onEdit("new")}
           className="fade-in pressable flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-hairline p-4 text-left hover:border-accent-text/40"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
@@ -95,23 +93,12 @@ export function MyPhrases({
         </button>
       )}
 
-      {editing && (
-        <PhraseEditor
-          lang={lang}
-          t={t}
-          initial={editing === "new" ? null : editing}
-          onClose={() => setEditing(null)}
-          onSaved={(message) => {
-            onChanged();
-            onMessage(message);
-          }}
-        />
-      )}
     </section>
   );
 }
 
-function PhraseEditor({
+/** Add or change one own phrase; with an account, the missing language can be translated. */
+export function PhraseEditor({
   lang,
   t,
   initial,
@@ -148,7 +135,8 @@ function PhraseEditor({
         const result = await translateText({ lang, text, direction: fromTr ? "tr-sq" : "sq-tr", variant: "kosovan" });
         if (result.ok) (fromTr ? setSq : setTr)(result.translation);
         else setNote(result.error === "auth" || result.error === "consent" ? t.translateNeedsSignIn : result.error === "limit" ? t.translateLimit : t.translateFailed);
-      } catch {
+      } catch (error) {
+        if (unstable_isUnrecognizedActionError(error)) throw error; // page from before the last update: error.tsx reloads it
         setNote(t.translateFailed);
       }
     });
@@ -157,9 +145,9 @@ function PhraseEditor({
   const save = async () => {
     if (!tr.trim() || !sq.trim()) return setNote(t.needBoth);
     setSaving(true);
-    const ok = await saveCustomPhrase({ id: initial?.id, tr, sq });
+    const result = await saveCustomPhrase({ id: initial?.id, tr, sq });
     setSaving(false);
-    if (!ok) return setNote(t.phrasesFull);
+    if (result !== "saved") return setNote(result === "full" ? t.phrasesFull : t.saveError);
     onSaved(t.phraseSaved);
     ref.current?.close();
   };
@@ -167,7 +155,7 @@ function PhraseEditor({
   const field = (id: string, label: string, code: "tr" | "sq", value: string, set: (v: string) => void, placeholder: string) => (
     <div key={id}>
       <label htmlFor={id} className="mb-1.5 flex items-center gap-2 text-[13px] font-medium text-muted">
-        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${code === "tr" ? "bg-brand-red text-white" : "bg-brand-ink text-brand-paper"}`}>
+        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${code === "tr" ? "bg-brand-red text-white" : "bg-brand-ink text-brand-paper dark:ring-1 dark:ring-brand-gold/60"}`}>
           {code.toUpperCase()}
         </span>
         {label}
@@ -223,7 +211,7 @@ function PhraseEditor({
             aria-label={t.delete}
             className="w-12 shrink-0 px-0 text-accent-text"
             onClick={async () => {
-              await deleteCustomPhrase(initial.id);
+              if (!(await deleteCustomPhrase(initial.id))) return setNote(t.saveError);
               onSaved(t.phraseDeleted);
               ref.current?.close();
             }}

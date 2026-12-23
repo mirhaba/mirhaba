@@ -113,7 +113,7 @@ export const tracks: Track[] = [
   {
     slug: "daily-life",
     title: { tr: "Günlük hayat", sq: "Jeta e përditshme" },
-    description: { tr: "Kapıda, sokakta ve markette hayatta kalma Arnavutçası.", sq: "Shqipja e mbijetesës te dera, në rrugë e në market." },
+    description: { tr: "Kapıda, sokakta ve markette en çok lazım olan sözler.", sq: "Fjalët që duhen më së shumti te dera, në rrugë e në market." },
     icon: "map",
     units: [
       {

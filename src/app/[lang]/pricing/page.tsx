@@ -11,9 +11,6 @@ import { getAdmin } from "@/lib/admin/auth";
 import { checkoutAvailability, paymentsConfig } from "@/lib/payments/config";
 import { PremiumCard } from "./premium-card";
 
-/** Indexes into `pricing.rows` of features that already exist (others are marked "coming soon"). */
-const AVAILABLE_NOW = [0, 1, 2, 4, 5];
-
 export async function generateMetadata({ params }: PageProps<"/[lang]/pricing">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
@@ -55,16 +52,13 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
           <p className="mt-1 text-[15px] text-muted">{t.freeTagline}</p>
           <p className="mt-4 text-[34px] leading-none font-bold tabular-nums">0 €</p>
           <ul className="mt-4 flex-1 space-y-2">
-            {/* What the free plan includes today: Quick Talk, dictionary, translation, offline Quick Talk. */}
-            {AVAILABLE_NOW.map((i) => t.rows[i])
-              .filter(Boolean)
-              .map((r) => (
-                <li key={r.label} className="flex gap-2 text-[15px]">
-                  <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
-                  {/* "Dictionary: Yes" reads oddly next to a check mark: just the feature then. */}
-                  <span>{r.free === t.yes ? r.label : `${r.label}: ${fill(r.free, values)}`}</span>
-                </li>
-              ))}
+            {t.rows.map((r) => (
+              <li key={r.label} className="flex gap-2 text-[15px]">
+                <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" />
+                {/* "Dictionary: Yes" reads oddly next to a check mark: just the feature then. */}
+                <span>{r.free === t.yes ? r.label : `${r.label}: ${fill(r.free, values)}`}</span>
+              </li>
+            ))}
           </ul>
           <Link
             href={`/${lang}`}
@@ -86,17 +80,17 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
         <h2 id="compare" className="sr-only">
           {t.feature}
         </h2>
-        {/* Narrow phones: tighter cells, and a long word ("drejtpërdrejtë") may break instead of widening the page. */}
-        <table className="w-full overflow-hidden rounded-2xl bg-surface text-left shadow-card ring-1 ring-hairline [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
+        {/* Narrow phones: fixed columns, and long words break at the soft hyphens in the texts ("drejtpër-drejtë"). */}
+        <table className="w-full table-fixed overflow-hidden rounded-2xl bg-surface text-left shadow-card ring-1 ring-hairline [overflow-wrap:anywhere] sm:table-auto sm:[overflow-wrap:normal]">
           <thead>
             <tr className="border-b border-hairline text-[13px] text-muted">
-              <th scope="col" className="px-3 py-3 font-medium sm:px-4">
+              <th scope="col" className="w-[35%] py-3 pr-1 pl-3 font-medium sm:w-auto sm:px-4">
                 {t.feature}
               </th>
-              <th scope="col" className="px-2 py-3 font-medium">
+              <th scope="col" className="w-[31%] px-1.5 py-3 font-medium sm:w-auto sm:px-2">
                 {t.free}
               </th>
-              <th scope="col" className="px-3 py-3 font-medium text-accent-text sm:px-4">
+              <th scope="col" className="py-3 pr-2 pl-1.5 font-medium text-accent-text sm:px-4">
                 {t.premium}
               </th>
             </tr>
@@ -104,11 +98,11 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
           <tbody>
             {t.rows.map((r) => (
               <tr key={r.label} className="border-b border-hairline align-top last:border-b-0">
-                <th scope="row" className="px-3 py-3 text-[14px] font-medium sm:px-4 sm:text-[15px]">
+                <th scope="row" className="py-3 pr-1 pl-3 text-[14px] font-medium sm:px-4 sm:text-[15px]">
                   {r.label}
                 </th>
-                <td className="px-2 py-3 text-[13px] text-muted">{fill(r.free, values)}</td>
-                <td className="px-3 py-3 text-[13px] font-medium sm:px-4">{fill(r.premium, values)}</td>
+                <td className="px-1.5 py-3 text-[13px] text-muted sm:px-2">{fill(r.free, values)}</td>
+                <td className="py-3 pr-2 pl-1.5 text-[13px] font-medium sm:px-4">{fill(r.premium, values)}</td>
               </tr>
             ))}
           </tbody>
@@ -139,6 +133,6 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
 async function PremiumCardWithCheckout(props: Omit<ComponentProps<typeof PremiumCard>, "checkout">) {
   const config = paymentsConfig();
   const needsViewer = config.configured && config.mode === "sandbox";
-  const checkout = checkoutAvailability(needsViewer ? !!(await getAdmin()) : false);
+  const checkout = checkoutAvailability(needsViewer ? !!(await getAdmin().catch(() => null)) : false); // prices show even while accounts don't work
   return <PremiumCard {...props} checkout={checkout} />;
 }

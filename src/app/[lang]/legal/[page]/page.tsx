@@ -31,7 +31,7 @@ export default async function LegalPageView({ params }: PageProps<"/[lang]/legal
   const content = t.legal[page];
 
   return (
-    <article className="fade-in max-w-prose py-2">
+    <article className="max-w-prose py-2">
       <h1 className="text-[34px] leading-tight font-bold">{content.title}</h1>
       <p className="mt-4 rounded-xl bg-accent-soft px-4 py-3 text-[15px] text-accent-text">{t.legal.draft}</p>
       {content.body.map((paragraph) => (

@@ -2,10 +2,15 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { checkLimit } from "@/lib/rate-limit";
-import { mergeSnapshots, snapshotSchema, type ItemSnap, type LessonSnap, type Snapshot } from "./merge";
+import { mergeSnapshots, type ItemSnap, type LessonSnap, type Snapshot } from "./merge";
+import { snapshotSchema } from "./schema";
 import { progressSlug, splitProgressSlug, type Course } from "./course";
 
-export type SyncResult = { signedIn: false } | { signedIn: true; ok: true; snapshot: Snapshot } | { signedIn: true; ok: false };
+export type SyncResult =
+  | { signedIn: false }
+  | { signedIn: true; ok: true; snapshot: Snapshot; account: string }
+  /** `otherAccount`: this phone's progress belongs to somebody else's account; nothing was merged. */
+  | { signedIn: true; ok: false; otherAccount?: boolean };
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const ms = (value: string | null) => (value ? Date.parse(value) : 0);
@@ -14,12 +19,14 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /**
  * Merge this phone's Learn progress with the account's and save the result in both places.
  * Runs as the signed-in user (RLS applies: only their own rows). Signed-out: does nothing.
+ * `lastAccount`: the account this phone last synced with, if any.
  */
-export async function syncLearning(raw: unknown): Promise<SyncResult> {
+export async function syncLearning(raw: unknown, lastAccount?: string | null): Promise<SyncResult> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { signedIn: false };
   const userId = auth.user.id;
+  if (lastAccount && lastAccount !== userId) return { signedIn: true, ok: false, otherAccount: true };
 
   const parsed = snapshotSchema.safeParse(raw);
   if (!parsed.success) return { signedIn: true, ok: false };
@@ -123,5 +130,5 @@ export async function syncLearning(raw: unknown): Promise<SyncResult> {
 
   const results = await Promise.all(writes);
   if (results.some((r) => r.error)) return { signedIn: true, ok: false };
-  return { signedIn: true, ok: true, snapshot: merged };
+  return { signedIn: true, ok: true, snapshot: merged, account: userId };
 }

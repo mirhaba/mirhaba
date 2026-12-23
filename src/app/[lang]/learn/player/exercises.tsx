@@ -7,7 +7,9 @@ import type { Item } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
 import { EXTRA_LETTERS, type Course } from "@/lib/learn/course";
-import { audioReady, canSpeakAlbanian, canSpeakTurkish, speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
+import { matchOrder } from "@/lib/learn/engine";
+import { speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
+import { useCanPlay } from "@/components/quick-talk/use-can-play";
 
 type T = Messages["learn"]["player"];
 
@@ -16,18 +18,7 @@ export const nativeOf = (course: Course): Course => (course === "sq" ? "tr" : "s
 
 /** Play button, shown only when this text can be played (generated audio, or a device voice). */
 function Listen({ text, label, course }: { text: string; label: string; course: Course }) {
-  const [available, setAvailable] = useState(false);
-  useEffect(() => {
-    const check = () => setAvailable(course === "sq" ? canSpeakAlbanian(text) : canSpeakTurkish(text));
-    const timer = setTimeout(check, 0);
-    void audioReady().then(check);
-    window.speechSynthesis?.addEventListener?.("voiceschanged", check);
-    return () => {
-      clearTimeout(timer);
-      window.speechSynthesis?.removeEventListener?.("voiceschanged", check);
-    };
-  }, [course, text]);
-  if (!available) return null;
+  if (!useCanPlay(text, course)) return null;
   return (
     <button
       type="button"
@@ -131,8 +122,7 @@ export function Choose({
 // ---------------------------------------------------------------- Match pairs
 
 export function Match({ items, t, course, onDone }: { items: Item[]; t: T; course: Course; onDone: (wrongIds: string[]) => void }) {
-  // Right column in a different, stable order (rotation keeps server and client identical).
-  const right = useMemo(() => [...items.slice(1), items[0]], [items]);
+  const right = useMemo(() => matchOrder(items), [items]);
   const [picked, setPicked] = useState<string | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
   const [miss, setMiss] = useState<string | null>(null);

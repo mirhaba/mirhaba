@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { adminAction, check, jsonList, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { adminAction, check, checkSaved, jsonList, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
 /** Fixed translations are read per request by the Translate action, so no cache refresh is needed. */
 export async function saveFixedTranslation(_: ActionResult, form: FormData): Promise<ActionResult> {
@@ -23,7 +23,7 @@ export async function saveFixedTranslation(_: ActionResult, form: FormData): Pro
       notes,
     };
     if (id) {
-      check(await db.from("fixed_translations").update(row).eq("id", id));
+      checkSaved(await db.from("fixed_translations").update(row).eq("id", id).select("id"));
     } else {
       const inserted = check(await db.from("fixed_translations").insert({ ...row, created_by: admin.id }).select("id").single());
       created = inserted.id;

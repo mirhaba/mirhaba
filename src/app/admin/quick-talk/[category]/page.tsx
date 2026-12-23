@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
+import { phraseIsSilent, recordingIsOld } from "@/lib/admin/audio";
 import { getQuickTalk } from "@/lib/content/queries";
 import { ActionForm } from "../../_ui/form";
 import { Badge, Card, LinkList, PageHeader } from "../../_ui/ui";
@@ -40,8 +41,9 @@ export default async function CategoryAdmin({ params }: PageProps<"/admin/quick-
             meta: (
               <span className="flex gap-1">
                 {p.slot && <Badge>fill-in</Badge>}
-                {p.replies && <Badge>{p.replies.length} replies</Badge>}
-                {p.audio && <Badge tone="good">audio</Badge>}
+                {p.replies && <Badge>{p.replies.length === 1 ? "1 reply" : `${p.replies.length} replies`}</Badge>}
+                {p.audio && (recordingIsOld(p) ? <Badge tone="warn">old recording</Badge> : <Badge tone="good">recorded</Badge>)}
+                {phraseIsSilent(p) && <Badge tone="warn">no sound</Badge>}
               </span>
             ),
           }))}
@@ -49,7 +51,7 @@ export default async function CategoryAdmin({ params }: PageProps<"/admin/quick-
 
         <Card title="Category settings">
           <ActionForm action={saveCategory}>
-            <CategoryFields value={{ slug, tr: category.name.tr, sq: category.name.sq, icon: category.icon, basic: category.basic, sort: index }} />
+            <CategoryFields value={{ slug, tr: category.name.tr, sq: category.name.sq, icon: category.icon, basic: category.basic, position: index }} />
           </ActionForm>
         </Card>
 

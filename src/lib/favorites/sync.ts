@@ -4,7 +4,7 @@
 // never delays Quick Talk. Signed out, offline or on any error it does nothing: the pins
 // simply stay on the phone and sync next time.
 
-import { getDB } from "@/lib/offline-db";
+import { forgetSync, getDB, lastSync, markSynced } from "@/lib/offline-db";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
 import { mergeFavorites } from "./merge";
 import { syncFavorites } from "./sync-action";
@@ -34,15 +34,30 @@ export function syncFavoritesWithAccount(): Promise<boolean> {
         again = false;
         if (!navigator.onLine || !looksSignedIn()) break;
         const db = getDB();
-        const local = await db.favorites.toArray();
-        const result = await syncFavorites(local.map(({ phraseId, deleted, updatedAt }) => ({ phraseId, deleted, updatedAt })));
+        const at = Date.now();
+        const [local, mark] = await Promise.all([db.favorites.toArray(), lastSync("favorites")]);
+        const result = await syncFavorites(
+          local.map(({ phraseId, deleted, updatedAt }) => ({ phraseId, deleted, updatedAt })),
+          mark?.account,
+        );
         if (!result.signedIn) {
           forgetSignedIn(); // the session ended: stop asking until the next sign-in
           break;
         }
-        if (!result.ok) break;
+        if (!result.ok) {
+          if (!result.otherAccount || !mark) break;
+          // Someone else signed in on this phone: drop the previous person's pins (they are safe in their
+          // account), keep only what was pinned since, and sync again.
+          await db.transaction("rw", db.favorites, db.meta, async () => {
+            await db.favorites.where("updatedAt").belowOrEqual(mark.at).delete();
+            await forgetSync("favorites");
+          });
+          changed = true;
+          again = true;
+          continue;
+        }
         // Merge into what is on the phone *now*, so a pin made during the request is kept.
-        const wrote = await db.transaction("rw", db.favorites, async () => {
+        const wrote = await db.transaction("rw", db.favorites, db.meta, async () => {
           const current = await db.favorites.toArray();
           const before = new Map(current.map((r) => [r.phraseId, r]));
           const diff = mergeFavorites(current, result.rows).filter((r) => {
@@ -50,6 +65,7 @@ export function syncFavoritesWithAccount(): Promise<boolean> {
             return !b || b.deleted !== r.deleted || b.updatedAt !== r.updatedAt;
           });
           if (diff.length) await db.favorites.bulkPut(diff);
+          await markSynced("favorites", { account: result.account, at });
           return diff.length > 0;
         });
         changed ||= wrote;

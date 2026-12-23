@@ -3,27 +3,40 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeNextPath } from "@/lib/safe-redirect";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { CircleAlert, ShieldCheck } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
+import { callAction } from "@/lib/call-action";
+import { useEarlyInput } from "@/lib/use-early-input";
 import { acceptConsent } from "./actions";
 import { storageSet, WELCOME_PENDING_KEY } from "@/lib/preferences";
 import { WELCOME_EVENT } from "@/components/signup-welcome";
 
-/** One-time consent after first sign-in. Both boxes start unticked; only the first is required. */
-export function ConsentForm({ lang, t }: { lang: Locale; t: Messages["consent"] }) {
+/**
+ * Consent after the first sign-in. Both boxes start unticked; only the first is required.
+ * `again`: the terms changed since, so a member is asked once more and keeps the choice about emails.
+ */
+export function ConsentForm({ lang, t, again }: { lang: Locale; t: Messages["consent"]; again?: { marketing: boolean } }) {
   const router = useRouter();
   const next = useSearchParams().get("next");
   const [accepted, setAccepted] = useState(false);
-  const [marketing, setMarketing] = useState(false);
+  const [marketing, setMarketing] = useState(again?.marketing ?? false);
   const [showRequired, setShowRequired] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const form = useRef<HTMLFormElement>(null);
+
+  useEarlyInput(() => {
+    const ticked = (id: string) => !!form.current?.querySelector<HTMLInputElement>(`#${id}`)?.checked;
+    if (ticked("consent-terms")) setAccepted(true);
+    if (ticked("consent-marketing")) setMarketing(true);
+  });
 
   return (
     <form
+      ref={form}
       noValidate
       className="fade-in flex flex-col gap-5"
       onSubmit={(e) => {
@@ -34,15 +47,17 @@ export function ConsentForm({ lang, t }: { lang: Locale; t: Messages["consent"] 
         }
         setFailed(false);
         startTransition(async () => {
-          const result = await acceptConsent({ accepted, marketing });
+          const result = await callAction(() => acceptConsent({ accepted, marketing }), { ok: false });
           // Continue where the person was going (e.g. the translate page), else show the account.
           if (!result.ok) {
             setFailed(true);
             return;
           }
           // First time in: the welcome screen (mounted in the layout) opens wherever they land.
-          storageSet(WELCOME_PENDING_KEY, "invited" in result && result.invited ? "invited" : "1");
-          window.dispatchEvent(new Event(WELCOME_EVENT));
+          if (!again) {
+            storageSet(WELCOME_PENDING_KEY, "invited" in result && result.invited ? "invited" : "1");
+            window.dispatchEvent(new Event(WELCOME_EVENT));
+          }
           if (next) router.replace(safeNextPath(next, lang));
           else router.refresh();
         });
@@ -53,8 +68,8 @@ export function ConsentForm({ lang, t }: { lang: Locale; t: Messages["consent"] 
           <ShieldCheck aria-hidden="true" className="h-5 w-5" />
         </div>
         <div>
-          <h2 className="text-[22px] font-semibold">{t.title}</h2>
-          <p className="text-[15px] text-muted">{t.body}</p>
+          <h2 className="text-[22px] font-semibold">{again ? t.updatedTitle : t.title}</h2>
+          <p className="text-[15px] text-muted">{again ? t.updatedBody : t.body}</p>
         </div>
       </div>
 

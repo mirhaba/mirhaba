@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasLocale } from "@/i18n/config";
-import { getDefaultDictionary } from "@/i18n/dictionaries";
+import { hasLocale, intlLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
 import { siteUrl } from "@/lib/site";
 
 // Shareable picture of a streak or a badge (dashboard → Share). Public and stateless: everything
@@ -46,9 +46,10 @@ export async function GET(request: Request) {
   const badgeParam = url.searchParams.get("badge");
   const badge: Badge = (BADGES as readonly string[]).includes(badgeParam ?? "") ? (badgeParam as Badge) : "firstLesson";
 
-  const t = (await getDefaultDictionary(lang)).dashboard;
+  const t = (await getDictionary(lang)).dashboard;
   const learning = course === "tr" ? t.shareLearningTr : t.shareLearningSq;
-  const kicker = kind === "streak" ? learning : t.shareNewBadge;
+  // Upper case with the language's own rules: Turkish "i" becomes "İ" (ÖĞRENİYORUM), which CSS can't know here.
+  const kicker = (kind === "streak" ? learning : t.shareNewBadge).toLocaleUpperCase(intlLocale[lang]);
   const title = kind === "streak" ? t.shareStreakTitle.replace("{n}", String(n)) : t.badges[badge].title;
   const body = kind === "streak" ? "" : t.badges[badge].body;
   const host = new URL(siteUrl).host;
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
             <path d={kind === "streak" ? FLAME : AWARD} />
           </svg>
         </div>
-        <div style={{ marginTop: 64, fontSize: 40, fontWeight: 700, color: "#E3B23C", letterSpacing: 2, textTransform: "uppercase" }}>{kicker}</div>
+        <div style={{ marginTop: 64, fontSize: 40, fontWeight: 700, color: "#E3B23C", letterSpacing: 2 }}>{kicker}</div>
         <div style={{ marginTop: 16, fontSize: 104, fontWeight: 700, textAlign: "center", lineHeight: 1.05, maxWidth: 940 }}>{title}</div>
         {body && <div style={{ marginTop: 24, fontSize: 44, color: "rgba(251,249,248,0.75)", textAlign: "center", maxWidth: 900 }}>{body}</div>}
         {kind === "badge" && <div style={{ marginTop: 24, fontSize: 40, color: "rgba(251,249,248,0.75)" }}>{learning}</div>}

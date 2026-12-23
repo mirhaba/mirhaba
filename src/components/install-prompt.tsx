@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Download, Share } from "lucide-react";
 import type { Messages } from "@/i18n/dictionaries";
 import { readConsentCookie } from "@/lib/consent";
+import { isAppleMobile } from "@/lib/device";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<unknown> };
 
@@ -49,8 +50,7 @@ export function InstallPrompt({ t }: { t: Messages["install"] }) {
     // Never stack on top of the cookie banner: wait until a cookie choice exists.
     if (standalone || visits < 2 || readNumber(DISMISSED_KEY) || !readConsentCookie()) return;
 
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    if (isIOS) {
+    if (isAppleMobile()) {
       // iOS has no install event; show the manual steps once the page has settled.
       const timer = setTimeout(() => setMode("ios"), 1500);
       return () => clearTimeout(timer);
@@ -75,7 +75,7 @@ export function InstallPrompt({ t }: { t: Messages["install"] }) {
   return (
     <aside
       aria-labelledby="install-title"
-      className="fade-in fixed inset-x-3 bottom-20 z-40 rounded-2xl bg-glass-strong p-4 shadow-float ring-1 ring-hairline backdrop-blur-xl backdrop-saturate-150 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:max-w-sm"
+      className="fade-in fixed inset-x-3 bottom-20 z-40 rounded-2xl bg-glass-strong p-4 shadow-float ring-1 ring-hairline backdrop-blur-xl backdrop-saturate-150 sm:inset-x-auto sm:right-4 sm:max-w-sm md:bottom-4"
     >
       <div className="flex gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">

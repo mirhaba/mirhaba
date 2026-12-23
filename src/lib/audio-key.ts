@@ -31,4 +31,24 @@ export function audioKey(text: string, lang: AudioLang = "sq"): string {
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
 }
 
+/** How Quick Talk writes these words (the way people say them in Kosovo) and their standard spelling. */
+const SPOKEN_FORMS: Record<string, string> = { jom: "jam", kom: "kam", "osht'": "është", boj: "bëj", bojmë: "bëjmë" };
+
+/**
+ * The same Albanian sentence in standard spelling: "Jom te dera." → "Jam te dera.". The generated voice
+ * speaks standard Albanian anyway, so a file made for the standard spelling can stand in until the
+ * spoken form has its own. Whole words only ("kompani" stays as it is).
+ */
+export function standardSpelling(text: string): string {
+  return normalizeForAudio(text).replace(/\p{L}+['’]?/gu, (word) => {
+    const standard = SPOKEN_FORMS[word.toLowerCase().replace("’", "'")];
+    if (!standard) return word;
+    return word[0] === word[0].toUpperCase() ? standard[0].toUpperCase() + standard.slice(1) : standard;
+  });
+}
+
+/** Files that can say this text, best first: its own, then (Albanian) the one of the standard spelling. */
+export const audioKeysFor = (text: string, lang: AudioLang = "sq") =>
+  (lang === "sq" ? [text, standardSpelling(text)] : [text]).map((t) => audioKey(t, lang));
+
 export const audioFile = (key: string) => `${TTS_DIR}/${key}.mp3`;

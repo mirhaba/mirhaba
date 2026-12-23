@@ -13,11 +13,11 @@ import { MainNavLinks } from "./main-nav-links";
 export function SiteHeader({ lang, t }: { lang: Locale; t: Messages }) {
   return (
     <header className="sticky top-0 z-30 border-b border-hairline bg-glass backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4 min-[360px]:gap-3">
+      <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-4 roomy:gap-3">
         {/* The Beta label sits under the end of the wordmark, so it takes no width: narrow phones have none to spare. */}
         <div className="relative flex h-full items-center">
           <Link href={`/${lang}`} className="pressable mb-2 flex items-center rounded-lg" aria-label="Mirhaba">
-            <Logo size="md" />
+            <Logo size="md" className="cramped:[&>svg]:hidden" />
           </Link>
           <Link
             href={feedbackPath(lang)}
@@ -27,20 +27,20 @@ export function SiteHeader({ lang, t }: { lang: Locale; t: Messages }) {
             <BetaBadge label={t.beta.label} />
           </Link>
         </div>
-        <nav aria-label={t.nav.main} className="ml-2 hidden flex-1 sm:block">
+        <nav aria-label={t.nav.main} className="hidden flex-1 md:block">
           <Suspense>
             <MainNavLinks lang={lang} t={t.nav} variant="top" />
           </Suspense>
         </nav>
-        {/* Below 360px (iPhone SE 1st gen, small Androids) everything is a little tighter so the bar fits without sideways scrolling. */}
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 min-[360px]:gap-1">
+        {/* Not "roomy" (iPhone SE 1st gen, small Androids, large text): everything is a little tighter so the bar fits without sideways scrolling. */}
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 roomy:gap-1">
           {/* Static link; the proxy sends signed-out visitors to the login page. No prefetch: the
               answer depends on the session, and a prefetched "go to login" must not outlive a sign-in. */}
           <Link
             href={`/${lang}/app`}
             prefetch={false}
             aria-label={t.nav.account}
-            className="pressable flex h-11 w-10 items-center justify-center rounded-full text-muted hover:text-foreground min-[360px]:w-11"
+            className="pressable flex h-11 w-10 items-center justify-center rounded-full text-muted hover:text-foreground roomy:w-11"
           >
             <CircleUserRound aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
           </Link>

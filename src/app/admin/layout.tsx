@@ -7,12 +7,14 @@ import "../globals.css";
 import { getAdmin } from "@/lib/admin/auth";
 import { getUser } from "@/lib/supabase/server";
 import { serverEnv } from "@/lib/server-env";
+import { siteUrl } from "@/lib/site";
 import { AdminNav } from "./_ui/nav";
 import SystemCheck from "./system/page";
 
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin", "latin-ext"], weight: ["400", "700"], display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "Admin", template: "%s · Mirhaba admin" },
   robots: { index: false, follow: false },
 };
@@ -25,7 +27,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
     <html lang="en" className={`${dmSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-background font-sans">
         <div className="mx-auto flex min-h-screen max-w-7xl flex-col md:flex-row">
-          <aside className="border-b border-hairline md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
+          <aside className="border-b border-hairline md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0">
             <div className="flex items-center justify-between px-4 py-4">
               <Link href="/admin" className="text-[18px] font-bold">
                 mirhaba <span className="text-accent-text">admin</span>

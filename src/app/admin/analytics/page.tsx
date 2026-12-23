@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KOSOVO_TIME } from "@/i18n/config";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, PageHeader } from "../_ui/ui";
@@ -8,7 +9,6 @@ export const metadata = { title: "Analytics" };
 export const instant = false;
 
 const RANGES = [7, 30, 90, 365] as const;
-const TZ = "Europe/Belgrade"; // Kosovo time
 
 type Row = { key: string; views?: number; visitors?: number; sessions?: number };
 type Day = { day: string; views: number; visitors: number; signed_in: number };
@@ -44,7 +44,7 @@ export default async function AnalyticsAdmin({ searchParams }: PageProps<"/admin
   const raw = Number((await searchParams).days);
   const days = (RANGES as readonly number[]).includes(raw) ? raw : 30;
 
-  const { data, error } = await createAdminClient().rpc("analytics_summary", { p_days: days, p_tz: TZ });
+  const { data, error } = await createAdminClient().rpc("analytics_summary", { p_days: days, p_tz: KOSOVO_TIME });
   const s = data as Summary | null;
   const t = s?.totals;
 
@@ -219,7 +219,9 @@ function Breakdown({
         <table className="w-full table-fixed text-left text-[14px]">
           <thead className="text-[12px] text-muted">
             <tr>
-              <th className="py-1 font-medium">&nbsp;</th>
+              <th className="relative py-1 font-medium">
+                <span className="sr-only">{title}</span>
+              </th>
               {extra && <th className="w-20 py-1 text-right font-medium">Visitors</th>}
               <th className="w-20 py-1 text-right font-medium">{unit}</th>
             </tr>

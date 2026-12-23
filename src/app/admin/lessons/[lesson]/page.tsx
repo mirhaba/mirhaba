@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { wordIsSilent } from "@/lib/admin/audio";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getTracks } from "@/lib/content/queries";
 import { ActionForm, RowsEditor } from "../../_ui/form";
-import { Card, Field, Grid, inputClass, PageHeader } from "../../_ui/ui";
+import { Card, Field, Grid, inputClass, PageHeader, PositionField, Select } from "../../_ui/ui";
 import { deleteLesson, saveLesson } from "../actions";
 
 export const metadata = { title: "Lesson" };
@@ -21,6 +22,7 @@ export default async function LessonAdmin({ params, searchParams }: PageProps<"/
   const index = unit?.lessons.findIndex((l) => l.slug === slug) ?? -1;
   const lesson = isNew ? null : unit?.lessons[index];
   if (!unit || (!isNew && !lesson)) notFound();
+  const silent = (lesson?.items ?? []).filter(wordIsSilent).map((i) => i.sq);
 
   return (
     <>
@@ -40,6 +42,7 @@ export default async function LessonAdmin({ params, searchParams }: PageProps<"/
         <Card>
           <ActionForm action={saveLesson} submitLabel={isNew ? "Add lesson" : "Save"}>
             {!isNew && <input type="hidden" name="original" value={slug} />}
+            {!isNew && <input type="hidden" name="original_unit" value={unit.slug} />}
             <Grid cols={2}>
               <Field label="Turkish title">
                 <input name="title_tr" required defaultValue={lesson?.title.tr} className={inputClass} />
@@ -55,23 +58,29 @@ export default async function LessonAdmin({ params, searchParams }: PageProps<"/
               </Field>
               {isNew && (
                 <Field label="Slug (can't change later)" hint="a-z, 0-9, -  → /tr/learn/<slug>">
-                  <input name="slug" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+                  <input name="slug" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
                 </Field>
               )}
               <Field label="Unit">
-                <select name="unit" defaultValue={unit.slug} className={inputClass}>
+                <Select name="unit" defaultValue={unit.slug}>
                   {units.map((u) => (
                     <option key={u.slug} value={u.slug}>
                       {u.track.title.tr} → {u.title.tr}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
-              <Field label="Order" hint="Lower comes first">
-                <input name="sort_order" type="number" defaultValue={isNew ? unit.lessons.length : index} className={inputClass} />
-              </Field>
+              <PositionField
+                position={isNew ? undefined : index}
+                hint={isNew ? undefined : "1 = first. The others move along. In a new unit it goes to the end."}
+              />
             </Grid>
-            <Field label="Words and phrases (at least 4)" hint="Leave the id empty for new words; it's created when you save. Don't change ids of existing words (learners' progress uses them).">
+            {silent.length > 0 && (
+              <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-[14px] text-amber-800 dark:text-amber-200">
+                No sound yet for: {silent.join(", ")}. The voice is made with <code>npm run audio:generate</code>.
+              </p>
+            )}
+            <Field group label="Words and phrases (at least 4)" hint="Leave the id empty for new words; it's created when you save. Don't change ids of existing words (learners' progress uses them).">
               <RowsEditor
                 name="items"
                 addLabel="Add word"

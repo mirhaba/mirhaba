@@ -4,13 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { defaultLocale, hasLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { checkLimit } from "@/lib/rate-limit";
 import { passwordProblem, type PasswordProblem } from "@/lib/password";
+import { TERMS_VERSION } from "@/lib/consent";
 import { MAX_REWARDED_INVITES, REFERRAL_COOKIE } from "@/lib/referral";
-
-/** Bump when the terms/privacy text changes materially; users are asked again. */
-const CONSENT_VERSION = "2026-11";
 
 type Result = { ok: true } | { ok: false };
 
@@ -35,10 +34,10 @@ export async function acceptConsent(input: { accepted: boolean; marketing: boole
   const rows = (["terms", "privacy", "age_16"] as const).map((type) => ({
     user_id: user.id,
     type,
-    version: CONSENT_VERSION,
+    version: TERMS_VERSION,
     granted: true,
   }));
-  rows.push({ user_id: user.id, type: "marketing" as never, version: CONSENT_VERSION, granted: parsed.data.marketing });
+  rows.push({ user_id: user.id, type: "marketing" as never, version: TERMS_VERSION, granted: parsed.data.marketing });
 
   const { error: consentError } = await supabase.from("consents").insert(rows);
   if (consentError) return { ok: false };
@@ -68,7 +67,7 @@ export type InviteInfo = { ok: true; code: string; invited: number; max: number 
 /** The signed-in person's invite code (made on first use) and how many friends joined with it. */
 export async function getInviteInfo(): Promise<InviteInfo> {
   const { supabase, user } = await requireUser();
-  if (!(await checkLimit("referralUser", user.id))) return { ok: false };
+  if (!(await checkLimit("inviteInfoUser", user.id))) return { ok: false };
   const [{ data: code, error }, { count }] = await Promise.all([
     supabase.rpc("my_referral_code"),
     supabase.from("referrals").select("referred_id", { count: "exact", head: true }).eq("referrer_id", user.id),
@@ -82,7 +81,7 @@ export async function setMarketing(enabled: boolean): Promise<Result> {
   const { supabase, user } = await requireUser();
   const [{ error: a }, { error: b }] = await Promise.all([
     supabase.from("profiles").update({ marketing_opt_in: enabled }).eq("id", user.id),
-    supabase.from("consents").insert({ user_id: user.id, type: "marketing", version: CONSENT_VERSION, granted: enabled }),
+    supabase.from("consents").insert({ user_id: user.id, type: "marketing", version: TERMS_VERSION, granted: enabled }),
   ]);
   return a || b ? { ok: false } : { ok: true };
 }
@@ -98,23 +97,38 @@ export async function setLanguage(input: string): Promise<Result> {
   redirect(`/${lang.data}/app`);
 }
 
-/** "local" = this device, "global" = every device (revokes all refresh tokens). */
-export async function signOut(input: { lang: string; everywhere: boolean }) {
-  const lang = langSchema.safeParse(input.lang);
+/**
+ * "local" = this device, "global" = every device (revokes all refresh tokens and ends the reminders sent to
+ * them). The browser then loads the start page anew, so nothing personal stays in the open tab.
+ */
+export async function signOut(input: { everywhere: boolean }): Promise<Result> {
   const supabase = await createClient();
-  await supabase.auth.signOut({ scope: input.everywhere ? "global" : "local" });
-  redirect(`/${lang.success ? lang.data : "tr"}`);
+  if (input.everywhere) {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await supabase.from("push_subscriptions").delete().eq("user_id", data.user.id);
+  }
+  const { error } = await supabase.auth.signOut({ scope: input.everywhere ? "global" : "local" });
+  return error ? { ok: false } : { ok: true };
 }
 
-/** GDPR erasure: deletes the auth user (cascades to profile, progress, favourites…). */
-export async function deleteAccount(input: { lang: string }): Promise<Result> {
-  const lang = langSchema.safeParse(input.lang);
-  const { supabase } = await requireUser();
+/**
+ * GDPR erasure: deletes the auth user (cascades to profile, progress, favourites…) and the address on the
+ * Premium waitlist, which has no account of its own. The browser then clears its copy of the data.
+ */
+export async function deleteAccount(): Promise<Result> {
+  const { supabase, user } = await requireUser();
+  const waitlist = createAdminClient().from("premium_waitlist");
+  const removed = await Promise.all([
+    waitlist.delete().eq("user_id", user.id),
+    ...(user.email ? [waitlist.delete().eq("email", user.email.toLowerCase())] : []),
+  ]);
+  for (const { error } of removed) if (error) console.error("account deletion: waitlist", error.message);
+
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return { ok: false };
   // The user no longer exists; clear the session cookies locally.
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-  redirect(`/${lang.success ? lang.data : "tr"}`);
+  return { ok: true };
 }
 
 export type PasswordResult = { ok: true } | { ok: false; error: PasswordProblem | "same" | "reauth" | "tooMany" | "generic" };

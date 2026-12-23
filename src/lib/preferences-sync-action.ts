@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { checkLimit } from "@/lib/rate-limit";
-import { sanitizePreferences, type Preferences } from "@/lib/preferences-schema";
+import { DEFAULT_PREFERENCES, sanitizePreferences, type Preferences } from "@/lib/preferences-schema";
 
 export type PrefsSyncResult =
   | { signedIn: false }
@@ -39,13 +39,25 @@ export async function syncPreferences(input: { prefs: unknown; updatedAt: unknow
   if (newPhone && serverAt > 0) {
     return { signedIn: true, ok: true, prefs: sanitizePreferences(profile.preferences), updatedAt: serverAt, account };
   }
-  if (phoneAt > serverAt) {
-    const prefs = sanitizePreferences(input.prefs);
+  const save = async (prefs: Preferences, at: number) => {
     const { error: writeError } = await supabase
       .from("profiles")
-      .update({ preferences: prefs, preferences_updated_at: new Date(phoneAt).toISOString() })
+      .update({ preferences: prefs, preferences_updated_at: new Date(at).toISOString() })
       .eq("id", auth.user.id);
-    return writeError ? { signedIn: true, ok: false } : { signedIn: true, ok: true, prefs: null, updatedAt: phoneAt, account };
+    return !writeError;
+  };
+  // A new account on a phone somebody else used before: keep how the app looks and sounds on this phone,
+  // not the other person's name and goal.
+  if (newPhone && typeof input.account === "string") {
+    const { nickname, dailyGoal } = DEFAULT_PREFERENCES;
+    const prefs = { ...sanitizePreferences(input.prefs), nickname, dailyGoal };
+    const at = Date.now();
+    return (await save(prefs, at)) ? { signedIn: true, ok: true, prefs, updatedAt: at, account } : { signedIn: true, ok: false };
+  }
+  if (phoneAt > serverAt) {
+    return (await save(sanitizePreferences(input.prefs), phoneAt))
+      ? { signedIn: true, ok: true, prefs: null, updatedAt: phoneAt, account }
+      : { signedIn: true, ok: false };
   }
   if (serverAt > phoneAt) {
     return { signedIn: true, ok: true, prefs: sanitizePreferences(profile.preferences), updatedAt: serverAt, account };

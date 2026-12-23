@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { indexPhrases } from "@/lib/content/model";
-import { getQuickTalk } from "@/lib/content/queries";
+import { getDictionaryEntries, getQuickTalk } from "@/lib/content/queries";
 import type { FeedbackTopic, Speaks } from "@/lib/feedback";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm } from "../_ui/form";
+import { dateTime } from "../_ui/time";
 import { Badge, PageHeader } from "../_ui/ui";
 import { deleteFeedback, setFeedbackStatus } from "./actions";
 
@@ -46,9 +47,10 @@ export default async function FeedbackAdmin({ searchParams }: PageProps<"/admin/
 
   let query = createAdminClient().from("feedback").select("*").eq("status", status);
   if (bilingualOnly) query = query.eq("speaks", "both");
-  const [{ data, error }, { categories }] = await Promise.all([
+  const [{ data, error }, { categories }, words] = await Promise.all([
     query.order("created_at", { ascending: false }).limit(LIMIT),
     getQuickTalk(),
+    getDictionaryEntries(),
   ]);
   const rows = (data ?? []) as Row[];
   const phrases = indexPhrases(categories);
@@ -57,7 +59,7 @@ export default async function FeedbackAdmin({ searchParams }: PageProps<"/admin/
   const editLink = (item: string | null) => {
     if (!item) return null;
     const [kind, id] = item.split(":");
-    if (kind === "word") return `/admin/dictionary/${id}`;
+    if (kind === "word") return words.some((w) => w.slug === id) ? `/admin/dictionary/${id}` : null;
     const category = phrases[id]?.category.slug;
     return category ? `/admin/quick-talk/${category}/${id}` : null;
   };
@@ -97,7 +99,7 @@ export default async function FeedbackAdmin({ searchParams }: PageProps<"/admin/
                 {r.speaks === "both" && <Badge tone="accent">Speaks both</Badge>}
                 <Badge>{TOPICS[r.topic]}</Badge>
                 <Badge>{r.lang === "tr" ? "Turkish site" : "Albanian site"}</Badge>
-                {new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Belgrade" })}
+                {dateTime(r.created_at)}
               </div>
               {r.item_text && (
                 <p className="mb-2 rounded-xl bg-surface-2 px-3 py-2 text-[15px]">

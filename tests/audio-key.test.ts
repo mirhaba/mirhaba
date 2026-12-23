@@ -3,7 +3,14 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audioFile, audioKey, normalizeForAudio } from "../src/lib/audio-key.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { tracks } from "../src/content/lessons.ts";
+import { categories, replies } from "../src/content/quick-talk.ts";
+import { audioFile, audioKey, audioKeysFor, normalizeForAudio, standardSpelling } from "../src/lib/audio-key.ts";
+
+const publicFile = (path: string) => new URL(`../public${path}`, import.meta.url);
+const index: { keys: string[]; dictionary?: string[] } = JSON.parse(readFileSync(publicFile("/audio/tts/index.json"), "utf8"));
+const generated = new Set([...index.keys, ...(index.dictionary ?? [])]);
 
 test("same text, same key; spacing and Unicode form don't matter", () => {
   assert.equal(audioKey("Mirëdita"), audioKey("  Mirëdita "));
@@ -22,6 +29,39 @@ test("Turkish gets its own key, Albanian keys don't change", () => {
   assert.equal(audioKey("Taksi"), audioKey("Taksi", "sq"));
   assert.equal(audioKey(" Evet ", "tr"), audioKey("Evet", "tr"));
   assert.match(audioKey("Evet", "tr"), /^[0-9a-f]{16}$/);
+});
+
+test("spoken Kosovan forms find the file of the standard spelling, whole words only", () => {
+  assert.equal(standardSpelling("Jom te dera."), "Jam te dera.");
+  assert.equal(standardSpelling("Sa osht' qiraja?"), "Sa është qiraja?");
+  assert.equal(standardSpelling("Sa osht’ qiraja?"), "Sa është qiraja?"); // typed on a phone: curly apostrophe
+  assert.equal(standardSpelling("Çka me boj? Kom nevojë."), "Çka me bëj? Kam nevojë.");
+  assert.equal(standardSpelling("Kompania e komshiut"), "Kompania e komshiut");
+  assert.deepEqual(audioKeysFor("Jom te dera."), [audioKey("Jom te dera."), audioKey("Jam te dera.")]);
+  assert.deepEqual(audioKeysFor("Jom", "tr"), [audioKey("Jom", "tr")]); // Turkish has no second spelling
+});
+
+test("every phrase, reply button and lesson word of the starter content can be heard", () => {
+  const silent: string[] = [];
+  const hear = (text: string, lang: "sq" | "tr") => {
+    if (!audioKeysFor(text, lang).some((key) => generated.has(key))) silent.push(`${lang}: ${text}`);
+  };
+  for (const { phrases } of categories)
+    for (const p of phrases)
+      for (const option of p.slot ?? [{ sq: "", tr: "" }]) {
+        hear(p.sq.replace("{slot}", option.sq), "sq");
+        hear(p.tr.replace("{slot}", option.tr), "tr");
+      }
+  for (const reply of Object.values(replies)) hear(reply.tr, "tr"); // the Turkish speaker hears the answer
+  for (const track of tracks) for (const unit of track.units) for (const lesson of unit.lessons) for (const item of lesson.items) hear(item.sq, "sq");
+  assert.deepEqual(silent, []);
+});
+
+test("every file in the index exists", () => {
+  assert.ok(generated.size > 300);
+  for (const key of generated) assert.ok(existsSync(publicFile(audioFile(key))), key);
+  // Never in both lists: "keys" are downloaded for offline use, "dictionary" is not.
+  assert.equal(generated.size, index.keys.length + (index.dictionary?.length ?? 0));
 });
 
 test("keys are 16 hex characters and stable across releases", () => {

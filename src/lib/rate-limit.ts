@@ -32,6 +32,12 @@ export const RULES = {
   translateUser: { limit: 12, window: "1 m" },
   translateIp: { limit: 30, window: "1 m" },
   correctionUser: { limit: 10, window: "1 h" },
+  // Speech to text (live conversation, only on phones that can't do it themselves). Not every recording
+  // becomes a translation, so it has daily limits of its own.
+  speechUser: { limit: 10, window: "1 m" },
+  speechIp: { limit: 20, window: "1 m" },
+  speechDayFree: { limit: 20, window: "1 d" },
+  speechDayPremium: { limit: 400, window: "1 d" },
   // Other endpoints.
   consentIp: { limit: 20, window: "1 m" },
   exportUser: { limit: 5, window: "1 h" },
@@ -44,6 +50,8 @@ export const RULES = {
   // Reminder (push) settings, invite codes.
   remindersUser: { limit: 20, window: "10 m" },
   referralUser: { limit: 10, window: "10 m" },
+  // Reading your own invite link: every visit to the dashboard's first tab.
+  inviteInfoUser: { limit: 60, window: "10 m" },
   // Payments: starting checkouts, checking a payment's status, RaiAccept notifications per payment.
   checkoutUser: { limit: 10, window: "10 m" },
   // "Tell me when Premium launches" (pricing page).

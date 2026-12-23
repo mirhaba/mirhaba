@@ -112,7 +112,7 @@ export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entri
                   <span lang={entry.term.lang} className="block text-[17px] leading-snug font-semibold">
                     {entry.term.text}
                   </span>
-                  <span lang={entry.term.lang === "sq" ? "tr" : "sq"} className="block truncate text-[15px] leading-snug text-muted">
+                  <span lang={entry.term.lang === "sq" ? "tr" : "sq"} className="block text-[15px] leading-snug text-muted">
                     {equivalentOf(entry)}
                   </span>
                 </span>

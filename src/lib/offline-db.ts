@@ -80,6 +80,39 @@ export function getDB(): MirhabaDB {
   return db;
 }
 
+/** What is kept on this phone and synced with an account. Each has its own sync. */
+export type SyncedData = "learn" | "favorites" | "phrases";
+/** The account it was last synced with, and when that sync read this phone's data (later changes weren't part of it). */
+export type SyncMark = { account: string; at: number };
+const markKey = (data: SyncedData) => `synced:${data}`;
+
+/**
+ * Signing out leaves pins, own phrases and progress on the phone (they work without an account). On a shared
+ * phone the next person signs in with another account: the mark tells whose data this is, so it is neither
+ * uploaded to theirs nor mixed with it. Null = never synced: it goes to the first account that signs in.
+ */
+export async function lastSync(data: SyncedData): Promise<SyncMark | null> {
+  const mark = (await getDB().meta.get(markKey(data)))?.value as Partial<SyncMark> | undefined;
+  return typeof mark?.account === "string" && typeof mark.at === "number" ? { account: mark.account, at: mark.at } : null;
+}
+
+export async function markSynced(data: SyncedData, mark: SyncMark): Promise<void> {
+  await getDB().meta.put({ key: markKey(data), value: mark });
+}
+
+export async function forgetSync(data: SyncedData): Promise<void> {
+  await getDB().meta.delete(markKey(data));
+}
+
+/** The account was deleted: remove everything it had on this phone too (pins, own phrases, progress). */
+export async function clearDeviceData(): Promise<void> {
+  const db = getDB();
+  const tables = [db.favorites, db.customPhrases, db.lessonProgress, db.itemStats, db.meta];
+  await db.transaction("rw", tables, async () => {
+    await Promise.all(tables.map((table) => table.clear()));
+  });
+}
+
 /** Pinned phrase ids in pin order. */
 export async function listFavorites(): Promise<string[]> {
   try {

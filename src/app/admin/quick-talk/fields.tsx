@@ -1,7 +1,7 @@
 import { categoryIcons } from "@/components/icons";
-import { Field, Grid, inputClass } from "../_ui/ui";
+import { Field, Grid, inputClass, PositionField, Select } from "../_ui/ui";
 
-export function CategoryFields({ value }: { value?: { slug: string; tr: string; sq: string; icon: string; basic: boolean; sort: number } }) {
+export function CategoryFields({ value }: { value?: { slug: string; tr: string; sq: string; icon: string; basic: boolean; position: number } }) {
   return (
     <>
       {value && <input type="hidden" name="original" value={value.slug} />}
@@ -14,21 +14,19 @@ export function CategoryFields({ value }: { value?: { slug: string; tr: string; 
         </Field>
         {!value && (
           <Field label="Slug (for links, can't change later)" hint="a-z, 0-9 and -, e.g. pharmacy">
-            <input name="slug" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+            <input name="slug" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
           </Field>
         )}
         <Field label="Icon">
-          <select name="icon" defaultValue={value?.icon ?? "hand"} className={inputClass}>
+          <Select name="icon" defaultValue={value?.icon ?? "hand"}>
             {Object.keys(categoryIcons).map((key) => (
               <option key={key} value={key}>
                 {key}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
-        <Field label="Order" hint="Lower comes first">
-          <input name="sort_order" type="number" defaultValue={value?.sort ?? 99} className={inputClass} />
-        </Field>
+        <PositionField position={value?.position} />
         <label className="flex items-center gap-2 self-end pb-2 text-[15px]">
           <input type="checkbox" name="basic" defaultChecked={value?.basic ?? true} className="h-5 w-5 accent-[var(--accent)]" />
           Part of the free offline basics

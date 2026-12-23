@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Gift, GraduationCap, Languages, LayoutDashboard, Star } from "lucide-react";
+import { ArrowRight, Check, Gift, GraduationCap, Languages, LayoutDashboard, Star, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
+import { counted } from "@/lib/format";
 import { sectionHref } from "@/lib/site";
 import {
   DAILY_GOALS,
@@ -24,7 +25,7 @@ export const WELCOME_EVENT = "mirhaba:welcome";
 type Props = {
   lang: Locale;
   t: Messages["welcome"];
-  prefs: Pick<Messages["prefs"], "goalNames" | "lessonsN">;
+  prefs: Pick<Messages["prefs"], "goalNames" | "lessonsN" | "lessonsNOne">;
 };
 
 /**
@@ -68,7 +69,8 @@ export function SignupWelcome(props: Props) {
 function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<1 | 2>(1);
-  const [name, setName] = useState(() => readPreferences().nickname);
+  // Always empty: a name already on this phone would be the previous person's.
+  const [name, setName] = useState("");
   const [goal, setGoal] = useState(() => readPreferences().dailyGoal);
   const [burst, setBurst] = useState(1);
 
@@ -90,9 +92,18 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
       ref={ref}
       aria-label={t.dialogLabel}
       onClose={onClose}
-      className="sheet m-auto mb-0 max-h-[94dvh] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-[28px] bg-background p-0 text-foreground shadow-float sm:mb-auto sm:rounded-[28px]"
+      className="sheet m-auto mb-0 max-h-[calc(94dvh/var(--zoom))] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-[28px] bg-background p-0 text-foreground shadow-float sm:mb-auto sm:rounded-[28px]"
     >
       <div className="relative px-5 pt-6 pb-5">
+        {/* They may have come for something else (a text waiting in Translate): closing leaves them right there. */}
+        <button
+          type="button"
+          onClick={() => ref.current?.close()}
+          aria-label={t.close}
+          className="pressable absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
+        >
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
         {step === 1 ? (
           <form
             key="one"
@@ -138,7 +149,7 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
             <p id="welcome-goal" className="mt-5 text-[13px] font-medium text-muted">
               {t.goalLabel}
             </p>
-            <div role="radiogroup" aria-labelledby="welcome-goal" className="mt-1.5 grid grid-cols-4 gap-2">
+            <div role="radiogroup" aria-labelledby="welcome-goal" className="mt-1.5 grid grid-cols-4 gap-2 cramped:grid-cols-2">
               {DAILY_GOALS.map((g, i) => (
                 <button
                   key={g}
@@ -158,7 +169,7 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-[13px] text-muted">{prefs.lessonsN.replace("{n}", String(goal))}</p>
+            <p className="mt-1.5 text-[13px] text-muted">{counted(prefs, "lessonsN", goal)}</p>
 
             <div className="mt-5 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-hairline">
               <p className="text-[13px] font-medium text-muted">{t.perksTitle}</p>
@@ -181,7 +192,7 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
           </form>
         ) : (
           <div key="two" className="slide-next flex flex-col">
-            <h2 className="text-[26px] leading-tight font-bold">{t.stepsTitle}</h2>
+            <h2 className="pr-10 text-[26px] leading-tight font-bold">{t.stepsTitle}</h2>
             <p className="mt-1 text-[15px] text-muted">{t.stepsBody}</p>
             <ul className="mt-5 flex flex-col gap-3">
               {firstSteps.map(({ key, href, Icon }, i) => (

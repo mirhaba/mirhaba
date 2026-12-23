@@ -6,6 +6,7 @@ import { slang as starterSlang, type Kind, type Origin, type Register } from "@/
 import { sources as starterSources } from "@/content/sources";
 import { tracks as starterTracks } from "@/content/lessons";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { fetchWithin } from "@/lib/supabase/outage";
 import { slugs, type Category, type QuickTalkContent, type SlangEntry, type Sources, type Track } from "./model";
 
 /**
@@ -23,6 +24,7 @@ type VariantRow = { lang: "tr" | "sq"; dialect: string; text: string; audio_path
 function publicDb() {
   // No cookies: content is public (RLS "public read"), and cached scopes can't read cookies anyway.
   return createClient(supabaseUrl, supabasePublishableKey, {
+    global: { fetch: fetchWithin(10_000) },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }

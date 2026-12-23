@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { CONSENT_COOKIE, CONSENT_MAX_AGE, COOKIE_POLICY_VERSION, serializeConsent } from "@/lib/consent";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { within } from "@/lib/supabase/outage";
 import { createClient } from "@/lib/supabase/server";
 import { checkLimit, clientIp } from "@/lib/rate-limit";
+import { isSameOrigin } from "@/lib/request-origin";
 
 /** Random id for logged-out visitors, so their consent record can be proven later. Not used for tracking. */
 const ANON_COOKIE = "MIRHABA_ANON";
@@ -15,10 +17,7 @@ const bodySchema = z.object({ analytics: z.boolean() }).strict();
  */
 export async function POST(request: NextRequest) {
   // CSRF: only our own pages may post here.
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
   if (!(await checkLimit("consentIp", await clientIp()))) {
     return NextResponse.json({ error: "too_many_requests" }, { status: 429 });
@@ -31,13 +30,13 @@ export async function POST(request: NextRequest) {
   // Who is this? A signed-in user, otherwise an anonymous id.
   let userId: string | null = null;
   if (request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
-    const { data } = await (await createClient()).auth.getUser();
-    userId = data.user?.id ?? null;
+    const answer = await (await createClient()).auth.getUser().catch(() => null); // accounts don't answer: logged without a name
+    userId = answer?.data.user?.id ?? null;
   }
   const existingAnon = request.cookies.get(ANON_COOKIE)?.value;
   const anonId = existingAnon && z.string().uuid().safeParse(existingAnon).success ? existingAnon : crypto.randomUUID();
 
-  const { error } = await createAdminClient()
+  const log = createAdminClient()
     .from("consents")
     .insert({
       user_id: userId,
@@ -46,6 +45,7 @@ export async function POST(request: NextRequest) {
       version: COOKIE_POLICY_VERSION,
       granted: choice.analytics,
     });
+  const { error } = await within(Promise.resolve(log)).catch((error: Error) => ({ error }));
   if (error) console.error("consent insert failed", error.message);
 
   // Respect the choice even if logging the proof failed; never block the visitor.

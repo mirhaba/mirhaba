@@ -16,11 +16,10 @@ export default async function SourcesAdmin() {
     <>
       <PageHeader title="Sources" description="Where dictionary entries come from. Shown on every word page." back={{ href: "/admin/dictionary", label: "Dictionary" }} />
       <div className="flex flex-col gap-3">
-        {sources.map(([id, s], i) => (
+        {sources.map(([id, s]) => (
           <Card key={id}>
             <ActionForm action={saveSource}>
               <input type="hidden" name="original" value={id} />
-              <input type="hidden" name="sort_order" value={i} />
               <p className="text-[13px] text-muted">{id}</p>
               <Field label="Label">
                 <input name="label" required defaultValue={s.label} className={inputClass} />
@@ -35,9 +34,9 @@ export default async function SourcesAdmin() {
           </Card>
         ))}
         <Card title="New source">
-          <ActionForm action={saveSource} submitLabel="Add source" resetOnSuccess>
+          <ActionForm action={saveSource} submitLabel="Add source">
             <Field label="Id" hint="letters, numbers, - and _">
-              <input name="id" required pattern="[a-zA-Z0-9_-]{1,40}" className={inputClass} />
+              <input name="id" required pattern="[a-zA-Z0-9_\-]{1,40}" className={inputClass} />
             </Field>
             <Field label="Label">
               <input name="label" required className={inputClass} />

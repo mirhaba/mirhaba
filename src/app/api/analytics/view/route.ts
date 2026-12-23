@@ -4,8 +4,10 @@ import { createServerClient } from "@supabase/ssr";
 import { adminEmails } from "@/lib/admin/auth";
 import { cleanPath, countryCode, deviceType, isBotUserAgent, localeOf, referrerHost, validId } from "@/lib/analytics";
 import { checkLimit } from "@/lib/rate-limit";
+import { isSameOrigin } from "@/lib/request-origin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { fetchWithin } from "@/lib/supabase/outage";
 
 /**
  * Counts one page view (sent by <PageViewTracker /> with navigator.sendBeacon).
@@ -34,8 +36,7 @@ const sha = (value: string) => createHash("sha256").update(value).digest("hex").
 
 export async function POST(request: NextRequest) {
   // Only our own pages may send views.
-  const origin = request.headers.get("origin");
-  const sameSite = origin ? origin === request.nextUrl.origin : request.headers.get("sec-fetch-site") === "same-origin";
+  const sameSite = request.headers.has("origin") ? isSameOrigin(request) : request.headers.get("sec-fetch-site") === "same-origin";
   if (!sameSite) return noContent();
 
   const ua = request.headers.get("user-agent");
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
       let userId: string | null = null;
       if (signedIn) {
         const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
+          global: { fetch: fetchWithin(8_000) },
           cookies: { getAll: () => cookies, setAll: () => {} }, // read-only: the proxy refreshes sessions
         });
         const { data } = await supabase.auth.getUser();

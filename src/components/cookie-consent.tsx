@@ -75,7 +75,7 @@ export function CookieConsent({ lang, t }: { lang: Locale; t: T }) {
         <section
           aria-labelledby="cookie-title"
           aria-describedby="cookie-body"
-          className="fade-in fixed inset-x-3 bottom-20 z-40 rounded-2xl bg-glass-strong p-4 shadow-float ring-1 ring-hairline backdrop-blur-xl backdrop-saturate-150 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md"
+          className="fade-in fixed inset-x-3 bottom-20 z-40 rounded-2xl bg-glass-strong p-4 shadow-float ring-1 ring-hairline backdrop-blur-xl backdrop-saturate-150 sm:inset-x-auto sm:left-4 sm:max-w-md md:bottom-4"
         >
           <div className="flex gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
@@ -135,7 +135,7 @@ function CookieSettings({
   const [analytics, setAnalytics] = useState(initial.analytics);
 
   useEffect(() => {
-    ref.current?.showModal();
+    if (ref.current && !ref.current.open) ref.current.showModal(); // older browsers throw when it is open already
   }, []);
 
   return (

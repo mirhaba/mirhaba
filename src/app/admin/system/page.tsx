@@ -1,25 +1,37 @@
+import Link from "next/link";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
+import { silentContent } from "@/lib/admin/audio";
 import { adminEmails, requireAdmin } from "@/lib/admin/auth";
+import { checkMigrations } from "@/lib/admin/migrations";
+import { DAILY_CAP_EUR } from "@/lib/ai-budget";
+import { getDictionaryEntries, getQuickTalk, getTracks } from "@/lib/content/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { upstashRedis } from "@/lib/rate-limit";
 import { paymentsConfig } from "@/lib/payments/config";
-import { testCredentials } from "@/lib/payments/raiaccept";
+import { RaiAcceptError, testCredentials } from "@/lib/payments/raiaccept";
 import { envNeedsCleanup, serverEnv } from "@/lib/server-env";
 import { parseOrigins } from "@/lib/cors";
 import { siteUrl } from "@/lib/site";
+import { DEFAULT_MODEL, ENDPOINT } from "@/lib/translate/engine";
 import { Badge, Card, PageHeader } from "../_ui/ui";
 
 export const metadata = { title: "System check" };
 // Private dashboard: pages read fresh data on every visit, so navigations may wait for it.
 export const instant = false;
 
-type Status = "ok" | "fail" | "missing" | "off";
-type Row = { name: string; what: string; status: Status; detail?: string };
+type Status = "ok" | "limited" | "fail" | "missing" | "off";
+type Row = { name: string; what: string; status: Status; detail?: ReactNode };
 
 const set = (name: string) => !!serverEnv(name);
 const TIMEOUT = 5000;
 
-/** Each live check: never shows a value, never costs money. */
+/** What one translation uses, instructions included (measured: 1,450 to 1,700). */
+const TOKENS_PER_TRANSLATION = 1600;
+/** Below this many translations a day for the whole site, the plan is too small for a public launch. */
+const COMFORTABLE_PER_DAY = 1000;
+
+/** Each live check: never shows a value, never costs money (the Groq one: about a thousandth of a cent). */
 async function checkSupabaseSecret(): Promise<[Status, string]> {
   if (!set("SUPABASE_SECRET_KEY")) return ["missing", "Admin pages, translation and Premium need it."];
   try {
@@ -33,15 +45,28 @@ async function checkSupabaseSecret(): Promise<[Status, string]> {
 async function checkGroq(): Promise<[Status, string]> {
   const key = serverEnv("GROQ_API_KEY");
   if (!key) return ["missing", "Translation will fail with a generic error."];
+  const model = serverEnv("TRANSLATION_MODEL") || DEFAULT_MODEL;
   try {
-    // Listing models is free; it only proves the key is accepted.
-    const res = await fetch("https://api.groq.com/openai/v1/models", {
-      headers: { Authorization: `Bearer ${key}` },
+    // The shortest possible question: proves that the key and the model work. Only a real answer says what the plan
+    // allows (a refused question doesn't), so opening this page uses up one of the day's requests.
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: "Hi" }], max_completion_tokens: 1 }),
       signal: AbortSignal.timeout(TIMEOUT),
       cache: "no-store",
     });
-    if (res.ok) return ["ok", `Key accepted. Model: ${serverEnv("TRANSLATION_MODEL") || "openai/gpt-oss-120b"}`];
-    return ["fail", res.status === 401 ? "Groq rejected the key (401). Check for typos or a revoked key." : `Groq answered ${res.status}.`];
+    // Groq's headers: "requests" are per day, "tokens" per minute.
+    const header = (name: string) => Number(res.headers.get(`x-ratelimit-${name}`)) || 0;
+    const [perDay, left, perMinute] = [header("limit-requests"), header("remaining-requests"), Math.floor(header("limit-tokens") / TOKENS_PER_TRANSLATION)];
+    const upgrade = "A pay-as-you-go plan lifts this: console.groq.com, Settings, Billing.";
+    if (res.status === 401) return ["fail", "Groq rejected the key (401). Check for typos or a revoked key."];
+    if (res.status === 429) return ["fail", `Groq's limit is used up, so translations answer "busy" until it renews${perDay ? ` (your plan: ${perDay} a day)` : ""}. ${upgrade}`];
+    if (!res.ok) return ["fail", `Groq answered ${res.status} for the model ${model}.`];
+    if (!perDay) return ["ok", `Key accepted. Model: ${model}`];
+    const plan = `Your Groq plan allows ${perDay.toLocaleString("en-GB")} translations a day for all visitors together (${left.toLocaleString("en-GB")} left right now; this check used one), about ${perMinute} a minute.`;
+    if (perDay >= COMFORTABLE_PER_DAY) return ["ok", `Key accepted. Model: ${model}. ${plan}`];
+    return ["limited", `The key works, but the plan is small. ${plan} After that everyone sees "busy", Premium members too. ${upgrade}`];
   } catch {
     return ["fail", "Could not reach Groq (timeout or network)."];
   }
@@ -92,15 +117,64 @@ async function checkRaiAccept(): Promise<[Status, string]> {
     const webhook = config.webhookSecret ? "Notifications on." : "RAIACCEPT_WEBHOOK_SECRET missing: no notifications (payments are still confirmed on return).";
     return ["ok", `Credentials accepted. Mode: ${config.mode}${config.mode === "sandbox" ? " (test cards, admins only on the live site)" : ""}. ${webhook}`];
   } catch (error) {
-    return ["fail", `RaiAccept rejected the login: ${error instanceof Error ? error.message.slice(0, 160) : "unknown error"}`];
+    // No status: nobody answered, which says nothing about the username and password.
+    if (!(error instanceof RaiAcceptError && error.status)) return ["fail", "Could not reach RaiAccept (timeout or network). Reload in a minute."];
+    return ["fail", `RaiAccept rejected the login: ${error.message.slice(0, 160)}`];
   }
+}
+
+async function checkDatabase(): Promise<[Status, string]> {
+  if (!set("SUPABASE_SECRET_KEY")) return ["missing", "Needs SUPABASE_SECRET_KEY first."];
+  const { missing, problem } = await checkMigrations();
+  if (missing.length) {
+    return [
+      "fail",
+      `Not applied yet: ${missing.map((m) => `${m.migration} (${m.feature})`).join(", ")}. Those features don't work until you run "npx supabase db push" on your computer.`,
+    ];
+  }
+  return problem ? ["fail", `Could not check everything: ${problem}`] : ["ok", "Every table the app needs is there."];
+}
+
+/** Texts with neither a recording nor a generated voice: most phones have no Albanian voice of their own. */
+async function checkSound(): Promise<[Status, ReactNode]> {
+  const { phrases, words, dictionary } = silentContent(...(await Promise.all([getQuickTalk(), getTracks(), getDictionaryEntries()])));
+  const silent = [...phrases, ...words];
+  const forPremium = dictionary
+    ? ` Dictionary: ${dictionary} ${dictionary === 1 ? "word has" : "words have"} no Albanian sound yet (listening there is part of Premium). "npm run audio:generate" makes them all.`
+    : " Every dictionary word too.";
+  if (!silent.length) return ["ok", `Every phrase and lesson word can be played.${forPremium}`];
+  const shown = silent.slice(0, 8);
+  return [
+    "missing",
+    <>
+      {phrases.length} {phrases.length === 1 ? "phrase" : "phrases"} and {words.length} lesson {words.length === 1 ? "word" : "words"} have no sound on most phones.
+      Record the phrases, or run &quot;npm run audio:generate&quot;.{" "}
+      {shown.map((s, i) => (
+        <span key={i}>
+          {i > 0 && " · "}
+          <Link href={s.href} className="text-accent-text">
+            {s.text}
+          </Link>
+        </span>
+      ))}
+      {silent.length > shown.length && ` · and ${silent.length - shown.length} more`}.{forPremium}
+    </>,
+  ];
 }
 
 export default async function SystemCheck() {
   await requireAdmin();
   await connection();
 
-  const [supabase, groq, upstash, turnstile, raiaccept] = await Promise.all([checkSupabaseSecret(), checkGroq(), checkUpstash(), checkTurnstile(), checkRaiAccept()]);
+  const [supabase, database, sound, groq, upstash, turnstile, raiaccept] = await Promise.all([
+    checkSupabaseSecret(),
+    checkDatabase(),
+    checkSound(),
+    checkGroq(),
+    checkUpstash(),
+    checkTurnstile(),
+    checkRaiAccept(),
+  ]);
   const admins = adminEmails().size;
   const CHECKED = ["SUPABASE_SECRET_KEY", "GROQ_API_KEY", "ADMIN_EMAILS", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "TURNSTILE_SECRET_KEY", "AI_DAILY_SPEND_CAP_EUR", "TRANSLATION_MODEL", "RAIACCEPT_USERNAME", "RAIACCEPT_PASSWORD", "RAIACCEPT_MODE", "RAIACCEPT_WEBHOOK_SECRET", "CORS_ALLOWED_ORIGINS", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CRON_SECRET"];
   const corsOrigins = [...parseOrigins(serverEnv("CORS_ALLOWED_ORIGINS"))];
@@ -120,7 +194,8 @@ export default async function SystemCheck() {
           detail: "You are signed in, so these work.",
         },
         { name: "SUPABASE_SECRET_KEY", what: "Admin, translation, Premium", status: supabase[0], detail: supabase[1] },
-        { name: "GROQ_API_KEY", what: "AI translation", status: groq[0], detail: groq[1] },
+        { name: "supabase/migrations", what: "Database is up to date", status: database[0], detail: database[1] },
+        { name: "GROQ_API_KEY", what: "AI translation and live conversation", status: groq[0], detail: groq[1] },
         {
           name: "ADMIN_EMAILS",
           what: "Who can open this dashboard",
@@ -144,9 +219,14 @@ export default async function SystemCheck() {
           name: "AI_DAILY_SPEND_CAP_EUR",
           what: "Daily AI spending cap",
           status: "ok",
-          detail: `€${Number(serverEnv("AI_DAILY_SPEND_CAP_EUR") ?? 5) || 5} per day${set("AI_DAILY_SPEND_CAP_EUR") ? "" : " (default)"}.`,
+          detail: `€${DAILY_CAP_EUR} per day${set("AI_DAILY_SPEND_CAP_EUR") ? "" : " (default)"}.`,
         },
       ],
+    },
+    {
+      title: "Content",
+      description: "What visitors would notice.",
+      rows: [{ name: "public/audio/tts", what: "Sound for every phrase and lesson word", status: sound[0], detail: sound[1] }],
     },
     {
       title: "Optional",
@@ -213,7 +293,7 @@ export default async function SystemCheck() {
                   <div className="min-w-0">
                     <p className="text-[15px] font-medium">{r.what}</p>
                     <p className="font-mono text-[12px] break-all text-muted">{r.name}</p>
-                    {r.detail && <p className="mt-0.5 text-[13px] text-muted">{r.detail}</p>}
+                    {r.detail && <p className="mt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">{r.detail}</p>}
                   </div>
                 </li>
               ))}
@@ -221,7 +301,8 @@ export default async function SystemCheck() {
           </Card>
         ))}
         <p className="text-[13px] text-muted">
-          Not checked here (set in the Supabase dashboard, not Vercel): login email sender (SMTP), email templates, redirect URLs.
+          Not checked here (set in the Supabase dashboard, not Vercel): login email sender (SMTP), email templates, redirect URLs. And at Groq:
+          Zero Data Retention (console.groq.com, Settings, Data Controls). With it on, translated texts and recordings are never kept there.
         </p>
       </div>
     </>
@@ -230,6 +311,7 @@ export default async function SystemCheck() {
 
 function StatusBadge({ status }: { status: Status }) {
   if (status === "ok") return <Badge tone="good">Working</Badge>;
+  if (status === "limited") return <Badge tone="warn">Limited</Badge>;
   if (status === "off") return <Badge>Off</Badge>;
   if (status === "missing") return <Badge tone="warn">Missing</Badge>;
   return <Badge tone="accent">Failing</Badge>;

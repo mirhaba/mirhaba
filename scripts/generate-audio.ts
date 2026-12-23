@@ -3,6 +3,8 @@
 //  - Turkish: Quick Talk reply buttons (read to the Turkish user), phrases (dashboard card)
 //    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
 //    and some Androids have none until it is downloaded.
+//  - Both: every form of every dictionary word (listening there is part of Premium). Listed apart in the
+//    index, so phones don't download them in advance for offline use.
 //
 //   npm run audio:generate              (reads .env.local; only new texts)
 //   npm run audio:generate -- --prune   (also deletes files no text uses any more)
@@ -58,11 +60,15 @@ type PhraseRow = {
   reply_buttons: { expressions: { variants: Variant[] } | null }[] | null;
 };
 
-async function wantedTexts(): Promise<Map<string, { text: string; lang: AudioLang }>> {
-  const wanted = new Map<string, { text: string; lang: AudioLang }>();
-  const add = (t: string, lang: AudioLang) => {
+type Wanted = { text: string; lang: AudioLang; dictionary: boolean };
+
+async function wantedTexts(): Promise<Map<string, Wanted>> {
+  const wanted = new Map<string, Wanted>();
+  /** `dictionary`: only used there. A text that is also a phrase or a lesson word counts as one of those. */
+  const add = (t: string, lang: AudioLang, dictionary = false) => {
     const text = normalizeForAudio(t);
-    if (text) wanted.set(audioKey(text, lang), { text, lang });
+    const key = audioKey(text, lang);
+    if (text && !(dictionary && wanted.has(key))) wanted.set(key, { text, lang, dictionary });
   };
   const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
     if (v.lang !== "sq" && v.lang !== "tr") return;
@@ -88,6 +94,12 @@ async function wantedTexts(): Promise<Map<string, { text: string; lang: AudioLan
 
   // The "test the voice" button in Preferences.
   add("Mirëdita, qysh jeni?", "sq");
+
+  const words = await db.from("expressions").select("variants(lang, text)").like("category", "slang:%");
+  if (words.error) fail(`Reading the dictionary failed: ${words.error.message}`);
+  for (const w of words.data as { variants: Variant[] }[]) {
+    for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, true);
+  }
   return wanted;
 }
 
@@ -166,9 +178,11 @@ if (prune) {
 }
 
 // The index lists every file on disk, so the app knows what it can play without asking the network.
-const keys = readdirSync(OUT)
+const files = readdirSync(OUT)
   .filter((f) => f.endsWith(".mp3"))
   .map((f) => f.slice(0, -4))
   .sort();
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys }) + "\n");
-console.log(`Done: ${done} new, ${keys.length} in public/audio/tts/index.json.`);
+const dictionary = files.filter((key) => wanted.get(key)?.dictionary);
+const keys = files.filter((key) => !wanted.get(key)?.dictionary);
+writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys, dictionary }) + "\n");
+console.log(`Done: ${done} new, ${files.length} in public/audio/tts/index.json (${dictionary.length} only for the dictionary).`);

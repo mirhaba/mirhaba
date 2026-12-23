@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hasLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
-import { afterLoginPath, safeNextPath } from "@/lib/safe-redirect";
+import { safeNextPath } from "@/lib/safe-redirect";
+import { completeSignIn } from "@/lib/sign-in";
 import { checkLimits, clientIp } from "@/lib/rate-limit";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 import { requestOrigin } from "@/lib/request-origin";
@@ -50,18 +51,11 @@ function implicitClient() {
   });
 }
 
-/**
- * After any successful sign-in: continue in the language the person is using right now (the page
- * they signed in on) and save it to the account if it changed; then consent first if needed.
- * (Taking the account's stored language instead switched people back to the old one on every sign-in.)
- */
+/** Signed in: continue in the language of the page they signed in on; consent first if needed. */
 async function finishSignIn(userId: string, pageLang: Locale, next: string | undefined): Promise<never> {
-  const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("ui_lang, age_confirmed_at").eq("id", userId).single();
-  const uiLang: Locale = pageLang;
-  if (profile && profile.ui_lang !== uiLang) await supabase.from("profiles").update({ ui_lang: uiLang }).eq("id", userId);
-  (await cookies()).set(LOCALE_COOKIE, uiLang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  redirect(afterLoginPath(safeNextPath(next, uiLang), uiLang, !!profile?.age_confirmed_at));
+  const { path, lang } = await completeSignIn(await createClient(), userId, { next, lang: pageLang });
+  (await cookies()).set(LOCALE_COOKIE, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  redirect(path);
 }
 
 /**

@@ -24,7 +24,7 @@ export default async function TrackAdmin({ params }: PageProps<"/admin/lessons/t
       <div className="flex flex-col gap-6">
         <Card>
           <ActionForm action={saveTrack}>
-            <TrackFields track={track} sort={index} />
+            <TrackFields track={track} position={index} />
           </ActionForm>
         </Card>
         <Card title="Delete track" description="Only possible when it has no units.">

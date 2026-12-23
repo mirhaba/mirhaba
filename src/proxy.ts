@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
 import { defaultLocale, hasLocale, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import { corsFor, parseOrigins } from "@/lib/cors";
+import { safeNextPath } from "@/lib/safe-redirect";
 import { siteUrl } from "@/lib/site";
 import { sessionCookieWrites } from "@/lib/supabase/cookies";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { fetchWithin, identifyStrictly, within } from "@/lib/supabase/outage";
 
 function pickLocale(request: NextRequest): Locale {
   const fromCookie = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -18,6 +21,13 @@ function pickLocale(request: NextRequest): Locale {
 
 /** Routes that need a fresh session. Everything else (Quick Talk!) never waits on auth. */
 const AUTH_ROUTE = /^\/(tr|sq)\/(app|login|translate|checkout)(\/|$)/;
+/**
+ * A Premium lesson reads the session while the page renders, where a renewed one can't be saved (cookies are
+ * read-only there): the browser would keep the used-up token and be signed out a little later. So it is renewed
+ * here first. Without a session, or while it is still valid, this costs no request.
+ */
+const LESSON_ROUTE = /^\/(tr|sq)\/learn\/[^/]+$/;
+const hasSession = (request: NextRequest) => request.cookies.getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name));
 
 const corsOrigins = parseOrigins(process.env.CORS_ALLOWED_ORIGINS).add(siteUrl);
 
@@ -65,11 +75,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (!AUTH_ROUTE.test(pathname) && !isAdmin) return NextResponse.next();
+  const needsUser = AUTH_ROUTE.test(pathname) || isAdmin;
+  if (!needsUser && !(LESSON_ROUTE.test(pathname) && hasSession(request))) return NextResponse.next();
 
   // 2) Refresh the Supabase session (rotates tokens into httpOnly cookies) and guard routes.
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
+  const client = createServerClient(supabaseUrl, supabasePublishableKey, {
+    global: { fetch: fetchWithin(4_000) },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -83,11 +95,26 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
+  const supabase = identifyStrictly(client);
+
+  if (!needsUser) {
+    // Renews an expired session; the lesson page itself verifies the user.
+    await within(supabase.auth.getSession()).catch(() => {});
+    return response;
+  }
 
   // getUser() asks Supabase to verify the token; never trust the cookie alone.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: User | null;
+  try {
+    ({
+      data: { user },
+    } = await supabase.auth.getUser());
+  } catch {
+    // Supabase doesn't answer. Asking a member to sign in would be wrong, and that doesn't work now either: the page
+    // asks again and shows "try again". (Every page and action checks the user itself; nothing opens up here.)
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   const redirectKeepingCookies = (to: string) => {
     const redirect = NextResponse.redirect(new URL(to, request.url));
@@ -104,9 +131,11 @@ export async function proxy(request: NextRequest) {
   if (isApp && !user) {
     return redirectKeepingCookies(`/${segment}/login?next=${encodeURIComponent(pathname + search)}`);
   }
-  const isLogin = /^\/(tr|sq)\/login(\/|$)/.test(pathname);
-  if (isLogin && user) {
-    return redirectKeepingCookies(`/${segment}/app`);
+  const LOGIN = /^\/(tr|sq)\/login(\/|$)/;
+  if (LOGIN.test(pathname) && user) {
+    // Already signed in (e.g. in another tab): go where the link was going, never back to the login page.
+    const next = safeNextPath(request.nextUrl.searchParams.get("next"), hasLocale(segment) ? segment : undefined);
+    return redirectKeepingCookies(LOGIN.test(next) ? `/${segment}/app` : next);
   }
 
   response.headers.set("Cache-Control", "private, no-store");

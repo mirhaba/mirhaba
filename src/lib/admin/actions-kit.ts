@@ -54,6 +54,14 @@ export function check<T>(result: { data: T; error: { message: string; code?: str
   return result.data as NonNullable<T>;
 }
 
+/**
+ * For changes to one existing item (`.select("slug")` on the update). Without this, saving an item that is
+ * not in the database changes nothing and still answers "Saved".
+ */
+export function checkSaved(result: { data: unknown[] | null; error: { message: string; code?: string } | null }) {
+  if (!check(result).length) throw new UserError("Not saved: this isn't in the database. It was deleted meanwhile, or the starter content isn't imported yet.");
+}
+
 /** After any content change: the public site shows it on the next request. */
 export function refreshContent() {
   updateTag(CONTENT_TAG);

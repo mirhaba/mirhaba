@@ -5,10 +5,7 @@ import { usePathname } from "next/navigation";
 import { Compass } from "lucide-react";
 import { StateView } from "@/components/state-view";
 import type { Locale } from "@/i18n/config";
-import tr from "../../../messages/tr.json";
-import sq from "../../../messages/sq.json";
-
-const messages = { tr, sq } as const;
+import { usePageTexts } from "@/components/page-texts";
 
 /** 404 in the language of the URL (/sq/... → Albanian first). */
 export function LocalizedNotFound() {
@@ -19,8 +16,9 @@ export function LocalizedNotFound() {
 /** 404 in one language, with one line in the other language underneath. */
 export function NotFoundView({ lang }: { lang: Locale }) {
   const other: Locale = lang === "tr" ? "sq" : "tr";
-  const t = messages[lang].notFound;
-  const o = messages[other].notFound;
+  const { notFound } = usePageTexts();
+  const t = notFound[lang];
+  const o = notFound[other];
   return (
     <>
       <StateView Icon={Compass} title={t.title} body={t.body} action={{ label: t.cta, href: `/${lang}` }} />

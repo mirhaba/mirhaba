@@ -3,29 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import type { Locale } from "@/i18n/config";
-
-// Minimal typing for the Web Speech API (not in TypeScript's DOM lib everywhere).
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  abort: () => void;
-};
-type RecognitionCtor = new () => Recognition;
-
-function recognitionCtor(): RecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
+import { recognitionCtor, SPEECH_LANG, type Recognition } from "@/lib/speech/recognition";
 
 /**
- * Microphone button for the phrase search: say "doctor" or "kira" instead of typing. Uses the
- * browser's own speech recognition (hidden where there is none). Listens in the interface language.
+ * Microphone button: say "doctor" or "kira" instead of typing (phrase search), or dictate a text to
+ * translate. Uses the browser's own speech recognition (hidden where there is none).
  */
 export function VoiceSearchButton({
   lang,
@@ -33,6 +15,7 @@ export function VoiceSearchButton({
   onResult,
   onMessage,
 }: {
+  /** The language that will be spoken. */
   lang: Locale;
   labels: { voiceSearch: string; listening: string; voiceError: string; voiceDenied: string };
   onResult: (text: string) => void;
@@ -60,7 +43,7 @@ export function VoiceSearchButton({
       return;
     }
     const r = new Ctor();
-    r.lang = lang === "sq" ? "sq-AL" : "tr-TR";
+    r.lang = SPEECH_LANG[lang];
     r.interimResults = false;
     r.maxAlternatives = 1;
     r.onresult = (e) => {

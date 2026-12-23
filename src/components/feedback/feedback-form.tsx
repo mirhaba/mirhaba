@@ -312,7 +312,7 @@ function Thanks({ lang, t, both, sentence, onAnother }: { lang: Locale; t: T; bo
   return (
     <section
       ref={panel}
-      className="fade-in relative scroll-mt-20 overflow-hidden rounded-3xl bg-surface px-5 py-7 text-center shadow-card ring-1 ring-hairline"
+      className="fade-in relative overflow-hidden rounded-3xl bg-surface px-5 py-7 text-center shadow-card ring-1 ring-hairline"
     >
       <Confetti burstKey={1} pieces={44} originY="18%" />
       <div className="relative mx-auto grid max-w-xs grid-cols-2 gap-3 pt-10">

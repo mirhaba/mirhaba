@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { getDictionaryEntries, getSources } from "@/lib/content/queries";
 import { dictionaryPath } from "@/lib/site";
 import { ActionForm } from "../../_ui/form";
-import { Card, Field, Grid, inputClass, PageHeader, textareaClass } from "../../_ui/ui";
+import { Card, Field, Grid, inputClass, PageHeader, PositionField, Select, textareaClass } from "../../_ui/ui";
 import { deleteWord, saveWord } from "../actions";
 
 export const metadata = { title: "Word" };
@@ -62,14 +62,14 @@ export default async function WordAdmin({ params, searchParams }: PageProps<"/ad
                 <input name="term" required defaultValue={e?.term.text ?? (prefill.term_lang === "sq" ? prefill.sq_standard : prefill.tr)} className={inputClass} />
               </Field>
               <Field label="Headword language">
-                <select name="term_lang" defaultValue={e?.term.lang ?? (prefill.term_lang === "tr" ? "tr" : "sq")} className={inputClass}>
+                <Select name="term_lang" defaultValue={e?.term.lang ?? (prefill.term_lang === "tr" ? "tr" : "sq")}>
                   <option value="sq">Albanian</option>
                   <option value="tr">Turkish</option>
-                </select>
+                </Select>
               </Field>
               {isNew ? (
                 <Field label="URL slug" hint="a-z, 0-9, -  → /tr/argo/<slug>">
-                  <input name="slug" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+                  <input name="slug" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
                 </Field>
               ) : (
                 <Field label="URL slug">
@@ -77,30 +77,30 @@ export default async function WordAdmin({ params, searchParams }: PageProps<"/ad
                 </Field>
               )}
               <Field label="Kind">
-                <select name="kind" defaultValue={e?.kind ?? (prefill.term_lang === "tr" ? "turkish_slang" : "kosovan")} className={inputClass}>
+                <Select name="kind" defaultValue={e?.kind ?? (prefill.term_lang === "tr" ? "turkish_slang" : "kosovan")}>
                   <option value="kosovan">Kosovo dialect form (qysh, çka, bon…)</option>
                   <option value="regional">Regional word used in Kosovo (kerr, gepek…)</option>
                   <option value="slang">Slang (quzë, nub…)</option>
                   <option value="loanword">Turkish loanword used in Kosovo</option>
                   <option value="turkish_slang">Turkish slang → Kosovan</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Tone">
-                <select name="register" defaultValue={e?.register ?? "neutral"} className={inputClass}>
+                <Select name="register" defaultValue={e?.register ?? "neutral"}>
                   <option value="neutral">Neutral</option>
                   <option value="casual">Casual</option>
                   <option value="vulgar">Vulgar</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Origin (optional)">
-                <select name="origin" defaultValue={e?.origin ?? ""} className={inputClass}>
+                <Select name="origin" defaultValue={e?.origin ?? ""}>
                   <option value="">—</option>
                   {["albanian", "turkish", "serbian", "german", "english", "latin"].map((o) => (
                     <option key={o} value={o}>
                       {o}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="Turkish">
                 <input name="tr" required defaultValue={e?.tr ?? prefill.tr} className={inputClass} />
@@ -142,9 +142,7 @@ export default async function WordAdmin({ params, searchParams }: PageProps<"/ad
                 <input type="checkbox" name="verified" defaultChecked={e?.verified} className="h-5 w-5 accent-[var(--accent)]" />
                 Checked by a native Prishtina speaker
               </label>
-              <Field label="Order" hint="Lower comes first in the list">
-                <input name="sort_order" type="number" defaultValue={isNew ? entries.length : index} className={inputClass} />
-              </Field>
+              <PositionField position={isNew ? undefined : index} />
             </Grid>
           </ActionForm>
         </Card>

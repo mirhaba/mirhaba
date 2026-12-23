@@ -23,6 +23,7 @@ import type { Messages } from "@/i18n/dictionaries";
 import { localizedPath } from "@/lib/site";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
 import { saveLanguage } from "@/lib/language-action";
+import { PREFERENCES_KEY } from "@/lib/preferences-boot";
 import { GUIDE_SEEN_KEY, OPEN_GUIDE_EVENT, readPreferences, storageGet, storageSet, updatePreferences, type Direction } from "@/lib/preferences";
 import { feedbackPath } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
@@ -93,8 +94,12 @@ export function FirstRunGuide({ lang, texts }: { lang: Locale; texts: Record<Loc
   /** Close and remember. Switches the site to the language the card was read in. */
   const finish = useCallback(
     (destination?: Destination) => {
+      // First visit, closed without choosing: someone reading the card in Albanian speaks Albanian, so the
+      // courses should teach them Turkish (the default is the other way round).
+      const firstVisit = !storageGet(GUIDE_SEEN_KEY) && !storageGet(PREFERENCES_KEY);
+      const chosen = direction ?? (firstVisit && cardLang === "sq" ? "sq-tr" : null);
       storageSet(GUIDE_SEEN_KEY, "1");
-      if (direction) updatePreferences({ direction });
+      if (chosen) updatePreferences({ direction: chosen });
       setOpen(false);
       const changeLang = cardLang !== lang;
       if (changeLang) {
@@ -192,16 +197,15 @@ function GuideDialog({
         if (end - start < -50 && step < LAST) go(step + 1);
         if (end - start > 50 && step > 1) go(step - 1);
       }}
-      className="sheet m-auto mb-0 max-h-[94dvh] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-[28px] bg-background p-0 text-foreground shadow-float sm:mb-auto sm:rounded-[28px]"
+      className="sheet m-auto mb-0 max-h-[calc(94dvh/var(--zoom))] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-[28px] bg-background p-0 text-foreground shadow-float sm:mb-auto sm:rounded-[28px]"
     >
-      <div className="relative flex min-h-[min(640px,94dvh)] flex-col px-5 pt-4 pb-5">
+      <div className="relative flex min-h-[min(640px,calc(94dvh/var(--zoom)))] flex-col px-5 pt-4 pb-5">
         {/* Header: language toggle (in the other language) + skip */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onToggleLang}
             lang={otherLang}
-            aria-label={other.switchLang}
             className="pressable flex h-10 items-center gap-2 rounded-full bg-surface py-1 pr-3.5 pl-1 text-[14px] font-semibold shadow-card ring-1 ring-hairline hover:bg-surface-2"
           >
             <LangBadge code={otherLang} />
@@ -226,15 +230,18 @@ function GuideDialog({
         </div>
 
         {step > 0 && step < LAST && (
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <Button variant="secondary" onClick={() => go(step - 1)} aria-label={t.back} className="h-12 w-12 shrink-0 px-0">
-              <ArrowLeft aria-hidden="true" className="h-5 w-5 shrink-0" />
-            </Button>
+          // Sticky: on a very small phone the step scrolls, "next" stays in reach.
+          <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col gap-2 bg-background px-5 pt-3 pb-5">
             <Dots t={t} step={step} go={go} />
-            <Button onClick={() => go(step + 1)} className="h-12 pr-4 pl-5">
-              {t.next}
-              <ArrowRight aria-hidden="true" className="h-5 w-5" />
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button variant="secondary" onClick={() => go(step - 1)} aria-label={t.back} className="h-12 w-12 shrink-0 px-0">
+                <ArrowLeft aria-hidden="true" className="h-5 w-5 shrink-0" />
+              </Button>
+              <Button onClick={() => go(step + 1)} className="flex-1">
+                {t.next}
+                <ArrowRight aria-hidden="true" className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -258,7 +265,7 @@ function LangBadge({ code }: { code: Locale }) {
 function Dots({ t, step, go }: { t: T; step: number; go: (to: number) => void }) {
   const total = SLIDE_ICONS.length;
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={t.step.replace("{n}", String(step)).replace("{total}", String(total))}>
+    <div className="flex items-center justify-center" role="group" aria-label={t.step.replace("{n}", String(step)).replace("{total}", String(total))}>
       {SLIDE_ICONS.map((_, i) => {
         const active = i + 1 === step;
         return (
@@ -268,7 +275,7 @@ function Dots({ t, step, go }: { t: T; step: number; go: (to: number) => void })
             onClick={() => go(i + 1)}
             aria-label={t.step.replace("{n}", String(i + 1)).replace("{total}", String(total))}
             aria-current={active ? "step" : undefined}
-            className="flex h-6 items-center"
+            className="flex h-7 w-7 items-center justify-center"
           >
             <span
               className={`block h-2 rounded-full transition-all duration-300 ${active ? "w-6 bg-accent" : i + 1 < step ? "w-2 bg-accent/40" : "w-2 bg-foreground/15"}`}
@@ -373,7 +380,7 @@ function TourStep({ t, index }: { t: T; index: number }) {
       </div>
       <p className="mt-3 text-[16px] leading-relaxed text-body">{slide.body}</p>
 
-      <div className="relative mt-5 flex min-h-[188px] flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl bg-surface-2 p-4 ring-1 ring-hairline">
+      <div className="relative mt-5 flex min-h-[188px] flex-1 flex-col items-center justify-center overflow-hidden rounded-3xl bg-surface-2 px-4 pt-11 pb-4 ring-1 ring-hairline">
         <span className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[12px] font-semibold text-accent-text shadow-card">
           <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
           {t.demoTry}

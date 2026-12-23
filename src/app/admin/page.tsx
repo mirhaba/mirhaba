@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
+import { checkMigrations } from "@/lib/admin/migrations";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { serverEnv } from "@/lib/server-env";
+import { DAILY_CAP_EUR as cap } from "@/lib/ai-budget";
 import { Card, PageHeader } from "./_ui/ui";
 
-export const metadata = { title: "Overview" };
+export const metadata = { title: { absolute: "Overview · Mirhaba admin" } };
 // Private dashboard: pages read fresh data on every visit, so navigations may wait for it.
 export const instant = false;
 
@@ -16,13 +17,13 @@ type Overview = Record<
 export default async function AdminHome() {
   await requireAdmin();
   const admin = createAdminClient();
-  const [{ data, error }, { count: waitlist }, { count: feedback }] = await Promise.all([
+  const [{ data, error }, { count: waitlist }, { count: feedback }, { missing }] = await Promise.all([
     admin.rpc("admin_overview"),
     admin.from("premium_waitlist").select("*", { count: "exact", head: true }),
     admin.from("feedback").select("*", { count: "exact", head: true }).eq("status", "new"),
+    checkMigrations(),
   ]);
   const o = (data ?? {}) as Partial<Overview>;
-  const cap = Number(serverEnv("AI_DAILY_SPEND_CAP_EUR") ?? 5) || 5;
 
   const stats: { label: string; value: string; href?: string; hint?: string }[] = [
     { label: "Users", value: String(o.users ?? 0), hint: `${o.users_7d ?? 0} new in 7 days`, href: "/admin/users" },
@@ -42,7 +43,15 @@ export default async function AdminHome() {
     <>
       <PageHeader title="Overview" description="Everything you change here shows on the site right away (on the next page load)." />
       {error && <p className="mb-4 rounded-xl bg-accent-soft px-4 py-3 text-accent-text">Could not load numbers: {error.message}</p>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {missing.length > 0 && (
+        <p role="alert" className="mb-4 rounded-xl bg-accent-soft px-4 py-3 text-[15px] text-accent-text">
+          The database is behind the site: {missing.map((m) => m.feature).join(", ")} can&apos;t work yet.{" "}
+          <Link href="/admin/system" className="font-semibold underline">
+            See how to fix it
+          </Link>
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((s) => {
           const body = (
             <>

@@ -39,6 +39,7 @@ export async function translateWithAi(input: {
   uiLang: Locale;
   /** Entries matched for this text (`findGlossaryMatches`). Always sent with the request when non-empty. */
   glossary: SlangEntry[];
+  spoken?: boolean;
 }): Promise<TranslationResult> {
   if (isMock()) {
     // Local development without an API key: TRANSLATION_MOCK=1. Never active on Vercel production.

@@ -73,7 +73,7 @@ export default async function TextsAdmin({ searchParams }: PageProps<"/admin/tex
                 <code className="text-[12px] text-muted">{key}</code>
                 {edited && <Badge tone="accent">edited</Badge>}
               </div>
-              <ActionForm action={saveUiText}>
+              <ActionForm action={saveUiText} extra={edited ? { label: "Reset to default", name: "to_default", value: "1" } : undefined}>
                 <input type="hidden" name="key" value={key} />
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="flex flex-col gap-1">
@@ -86,12 +86,6 @@ export default async function TextsAdmin({ searchParams }: PageProps<"/admin/tex
                   </label>
                 </div>
               </ActionForm>
-              {edited && (
-                <ActionForm action={saveUiText} submitLabel="Reset to default" danger inline className="mt-2">
-                  <input type="hidden" name="key" value={key} />
-                  <input type="hidden" name="reset" value="1" />
-                </ActionForm>
-              )}
             </div>
           );
         })}

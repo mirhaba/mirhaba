@@ -13,8 +13,19 @@ declare global {
   }
 }
 
-export type TurnstileHandle = { reset: () => void };
+export type TurnstileHandle = {
+  /** Tokens are single-use: call after every request that sent one. */
+  reset: () => void;
+  /**
+   * The token for one request. The check needs a moment after the page opens (and sometimes a tick from the
+   * person), so this waits for it instead of sending the form without one. "" when there is no bot check,
+   * it is blocked, or it takes too long: the server then decides.
+   */
+  token: () => Promise<string>;
+};
 
+/** Long enough to tick the box when Cloudflare asks for it. */
+const MAX_WAIT_MS = 20_000;
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -36,27 +47,34 @@ function loadScript(): Promise<void> {
  * Cloudflare Turnstile bot check. Invisible unless Cloudflare needs the person to
  * tick a box. Renders nothing when no site key is configured.
  */
-export function Turnstile({
-  lang,
-  onToken,
-  ref,
-}: {
-  lang: string;
-  onToken: (token: string) => void;
-  ref?: Ref<TurnstileHandle>;
-}) {
+export function Turnstile({ lang, ref }: { lang: string; ref?: Ref<TurnstileHandle> }) {
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
-  const onTokenRef = useRef(onToken);
+  const token = useRef("");
+  /** The script didn't load (offline, blocked): waiting would be pointless. */
+  const unavailable = useRef(false);
+  const waiting = useRef(new Set<(token: string) => void>());
 
-  useEffect(() => {
-    onTokenRef.current = onToken;
-  }, [onToken]);
+  const settle = (value: string) => {
+    token.current = value;
+    for (const resolve of waiting.current) resolve(value);
+    waiting.current.clear();
+  };
 
   useImperativeHandle(ref, () => ({
     reset: () => {
+      token.current = "";
       if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
-      onTokenRef.current("");
+    },
+    token: () => {
+      if (!SITE_KEY || token.current || unavailable.current) return Promise.resolve(token.current);
+      return new Promise((resolve) => {
+        waiting.current.add(resolve);
+        setTimeout(() => {
+          waiting.current.delete(resolve);
+          resolve(token.current);
+        }, MAX_WAIT_MS);
+      });
     },
   }));
 
@@ -71,13 +89,16 @@ export function Turnstile({
           // Turnstile has no Albanian; "auto" follows the browser instead of logging a warning.
           language: lang === "tr" ? "tr" : "auto",
           appearance: "interaction-only",
-          callback: (token: string) => onTokenRef.current(token),
-          "expired-callback": () => onTokenRef.current(""),
-          "error-callback": () => onTokenRef.current(""),
+          callback: settle,
+          // Turnstile fetches a new one by itself after these two.
+          "expired-callback": () => (token.current = ""),
+          "error-callback": () => (token.current = ""),
         });
       })
       .catch(() => {
         // Offline or blocked: the server will reject the request and the form shows an error.
+        unavailable.current = true;
+        settle("");
       });
     return () => {
       cancelled = true;

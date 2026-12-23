@@ -4,10 +4,14 @@ import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { categoryIcons } from "@/components/icons";
 import { slugs } from "@/lib/content/model";
+import { normalizeForAudio } from "@/lib/audio-key";
+import { MAX_RECORDING_BYTES, plainType, RECORDING_TYPES } from "@/lib/speech/recording";
+import { recordingPath } from "@/lib/admin/audio";
+import { placeInList, positionOf, requireImported } from "@/lib/admin/data";
 import {
   adminAction,
   check,
-  int,
+  checkSaved,
   jsonList,
   ok,
   refreshContent,
@@ -32,14 +36,17 @@ export async function saveCategory(_: ActionResult, form: FormData): Promise<Act
       name_sq: required(form, "name_sq", "Albanian name", 60),
       icon,
       basic_pack: form.get("basic") === "on",
-      sort_order: int(form, "sort_order"),
     };
     if (isNew) {
+      // "/admin/quick-talk/replies" is the page with the reply buttons.
+      if (slug === "replies") throw new UserError('"replies" is taken by the admin itself. Pick another slug.');
+      await requireImported("phrase_categories");
       check(await db.from("phrase_categories").insert({ slug, ...row }));
       created = true;
     } else {
-      check(await db.from("phrase_categories").update(row).eq("slug", slug));
+      checkSaved(await db.from("phrase_categories").update(row).eq("slug", slug).select("slug"));
     }
+    await placeInList(db, "phrase_categories", slug, positionOf(form));
     refreshContent();
     return ok(isNew ? "Category created" : "Saved");
   });
@@ -81,8 +88,21 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
     if (slots.length && (!tr.includes("{slot}") || !sq.includes("{slot}"))) {
       throw new UserError('With fill-in options, both texts must contain "{slot}" where the option goes.');
     }
+    if (!slots.length && (tr.includes("{slot}") || sq.includes("{slot}"))) {
+      throw new UserError('The text contains "{slot}", but there are no fill-in options. Add at least one, or take "{slot}" out.');
+    }
     const audio = str(form, "audio");
     if (audio && !audioPathAllowed(audio)) throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
+
+    const group = check(await db.from("phrase_categories").select("id").eq("slug", category).maybeSingle());
+    if (!group) throw new UserError("Not saved: this category isn't in the database. Import the starter content first.");
+    const before = original
+      ? check(await db.from("expressions").select("variants(lang, dialect, text, audio_path)").eq("slug", slugs.phrase(id)).maybeSingle())
+      : null;
+    if (original && !before) throw new UserError("Not saved: this phrase was deleted meanwhile.");
+    // A recording says the text it was made for. If only the text changes, "Listen" would say the old one.
+    const said = before?.variants.find((v) => v.lang === "sq" && v.dialect === "standard");
+    const oldRecording = !!audio && said?.audio_path === audio && normalizeForAudio(said.text) !== normalizeForAudio(sq);
 
     check(
       await db.rpc("admin_save_phrase", {
@@ -93,13 +113,15 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
         p_slots: slots.length ? slots : null,
         p_reply_slugs: form.getAll("replies").map((r) => slugs.reply(String(r))),
         p_audio: audio || null,
-        p_sort_order: int(form, "sort_order"),
+        p_sort_order: 0, // placed right below
       }),
     );
+    const moved = !!original && category !== str(form, "original_category"); // the position was meant for the old list
+    await placeInList(db, "phrases", slugs.phrase(id), moved ? null : positionOf(form), { column: "category_id", value: group.id });
     refreshContent();
     // New phrase, or moved to another category: go to the list it's in now.
-    if (!original || category !== str(form, "original_category")) createdIn = category;
-    return ok(original ? "Saved" : "Phrase added");
+    if (!original || moved) createdIn = category;
+    return ok(oldRecording ? "Saved. The recording still says the old Albanian text: record it again, or remove it." : "Saved");
   });
   if (createdIn) redirect(`/admin/quick-talk/${createdIn}`);
   return result;
@@ -162,18 +184,6 @@ function audioPathAllowed(audio: string) {
   return process.env.NODE_ENV !== "production" && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(audio);
 }
 
-const AUDIO_TYPES: Record<string, string> = {
-  "audio/webm": "webm",
-  "audio/ogg": "ogg",
-  "audio/mp4": "m4a",
-  "audio/x-m4a": "m4a",
-  "audio/aac": "aac",
-  "audio/mpeg": "mp3",
-  "audio/wav": "wav",
-};
-// Under the 1 MB server action body limit. Ten seconds of speech is well under 200 KB.
-const MAX_AUDIO_BYTES = 900 * 1024;
-
 export type AudioUploadResult = { ok: boolean; message: string; url?: string };
 
 /**
@@ -188,14 +198,15 @@ export async function uploadPhraseAudio(form: FormData): Promise<AudioUploadResu
   const result = await adminAction({ action: "content.phrase.audio", target: slugs.phrase(id) }, async ({ db }) => {
     if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new UserError("Unknown phrase.");
     if (!(file instanceof File) || file.size === 0) throw new UserError("The recording is empty. Try again.");
-    if (file.size > MAX_AUDIO_BYTES) throw new UserError("The recording is too long. Keep it to a few seconds.");
-    const type = file.type.split(";")[0].trim().toLowerCase();
-    const ext = AUDIO_TYPES[type];
+    if (file.size > MAX_RECORDING_BYTES) throw new UserError("The recording is too long. Keep it to a few seconds.");
+    const type = plainType(file.type);
+    const ext = RECORDING_TYPES[type];
     if (!ext) throw new UserError(`This browser recorded "${file.type || "unknown"}", which can't be saved. Try Chrome or Safari.`);
 
-    const expression = check(await db.from("expressions").select("id").eq("slug", slugs.phrase(id)).single());
+    const expression = check(await db.from("expressions").select("id, variants(lang, dialect, text)").eq("slug", slugs.phrase(id)).single());
+    const said = expression.variants.find((v) => v.lang === "sq" && v.dialect === "standard")?.text ?? "";
     // A new name each time, so phones never keep playing an old cached recording.
-    const path = `phrases/${id}-${Date.now()}.${ext}`;
+    const path = recordingPath(id, said, ext);
     const upload = await db.storage.from("audio").upload(path, file, { contentType: type, cacheControl: "31536000", upsert: false });
     if (upload.error) throw new Error(`Upload failed: ${upload.error.message}`);
     url = db.storage.from("audio").getPublicUrl(path).data.publicUrl;

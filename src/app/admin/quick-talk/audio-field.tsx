@@ -3,18 +3,14 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { CheckCircle2, CircleAlert, Loader2, Mic, Play, Square, Trash2, Upload } from "lucide-react";
 import { inputClass } from "../_ui/ui";
-import { uploadPhraseAudio } from "./actions";
+import { callAction } from "@/lib/call-action";
+import { recordingType } from "@/lib/speech/recording";
+import { uploadPhraseAudio, type AudioUploadResult } from "./actions";
 
 /** Long enough for any phrase; stops a forgotten recording. */
 const MAX_SECONDS = 20;
 const buttonClass =
   "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold disabled:opacity-60 bg-surface-2 ring-1 ring-hairline hover:bg-accent-soft";
-
-/** First type this browser can record: Chrome/Firefox give webm/ogg (Opus), Safari mp4 (AAC). */
-function recordingType(): string | undefined {
-  if (typeof MediaRecorder === "undefined") return undefined;
-  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t));
-}
 
 /**
  * The phrase's "Recorded audio" field plus a recorder: a native speaker reads the phrase, listens
@@ -135,7 +131,10 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
     form.set("id", phraseId);
     const ext = take.blob.type.includes("mp4") ? "m4a" : take.blob.type.includes("ogg") ? "ogg" : "webm";
     form.set("file", new File([take.blob], `recording.${ext}`, { type: take.blob.type.split(";")[0] }));
-    const result = await uploadPhraseAudio(form);
+    const result = await callAction<AudioUploadResult, AudioUploadResult>(() => uploadPhraseAudio(form), {
+      ok: false,
+      message: "No answer from the server. Check your connection and press “Use this recording” again.",
+    });
     setMessage({ ok: result.ok, text: result.message });
     if (result.ok && result.url) {
       setValue(result.url);
@@ -198,7 +197,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
             )}
           </div>
           {message && (
-            <p role="status" className={`flex items-center gap-1.5 text-[14px] font-medium ${message.ok ? "text-emerald-600 dark:text-emerald-400" : "text-accent-text"}`}>
+            <p role="status" className={`flex items-center gap-1.5 text-[14px] font-medium ${message.ok ? "text-emerald-700 dark:text-emerald-400" : "text-accent-text"}`}>
               {message.ok ? <CheckCircle2 aria-hidden="true" className="h-4 w-4" /> : <CircleAlert aria-hidden="true" className="h-4 w-4" />}
               {message.text}
             </p>

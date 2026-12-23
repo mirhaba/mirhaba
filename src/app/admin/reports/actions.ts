@@ -1,6 +1,6 @@
 "use server";
 
-import { adminAction, check, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { adminAction, check, checkSaved, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
 /**
  * Approve or reject a "Wrong translation?" report. When approving, the corrected text can be saved
@@ -9,10 +9,11 @@ import { adminAction, check, ok, required, str, UserError, type ActionResult } f
 export async function reviewReport(_: ActionResult, form: FormData): Promise<ActionResult> {
   const id = str(form, "id");
   const decision = str(form, "decision");
-  return adminAction({ action: `report.${decision}`, target: id }, async ({ admin, db }) => {
+  const saveFixed = decision === "approved" && form.get("save_fixed") === "on";
+  return adminAction({ action: saveFixed ? "report.fixed" : `report.${decision}`, target: id }, async ({ admin, db }) => {
     if (!/^[0-9a-f-]{36}$/.test(id) || !["approved", "rejected", "pending"].includes(decision)) throw new UserError("Unknown report.");
 
-    if (decision === "approved" && form.get("save_fixed") === "on") {
+    if (saveFixed) {
       const direction = str(form, "direction");
       if (!["tr-sq", "sq-tr"].includes(direction)) throw new UserError("Pick a direction for the fixed translation.");
       check(
@@ -29,12 +30,14 @@ export async function reviewReport(_: ActionResult, form: FormData): Promise<Act
       );
     }
 
-    check(
+    checkSaved(
       await db
         .from("corrections")
         .update({ status: decision, reviewed_by: decision === "pending" ? null : admin.id, reviewed_at: decision === "pending" ? null : new Date().toISOString() })
-        .eq("id", id),
+        .eq("id", id)
+        .select("id"),
     );
-    return ok(decision === "approved" ? "Approved" : decision === "rejected" ? "Rejected" : "Moved back to waiting");
+    if (decision === "approved") return ok(saveFixed ? "Saved as a fixed translation" : "Approved");
+    return ok(decision === "rejected" ? "Rejected" : "Moved back to waiting");
   });
 }

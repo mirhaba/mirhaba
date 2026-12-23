@@ -13,6 +13,29 @@
 }
 
 /*
+ * Narrow phones. "Large text" (Preferences) scales the whole page by 1.12, which leaves that much less room:
+ * - roomy:   at least 360px of room, as on most phones
+ * - cramped: too little even for the tight version of the header (large text on a phone under 356px)
+ */
+@custom-variant roomy {
+  @media (min-width: 360px) {
+    &:where(:root:not([data-text="large"]) *) {
+      @slot;
+    }
+  }
+  @media (min-width: 404px) {
+    @slot;
+  }
+}
+@custom-variant cramped {
+  @media (max-width: 355px) {
+    &:where([data-text="large"] *) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Brand palette (Mirhaba brand sheet). Use the semantic tokens below in components;
  * the brand-* tokens are exposed too (bg-brand-red, text-brand-ink, …) for brand artwork.
  *   brand-red   #C1272D  primary, app icon, Turkish-side bubble  (white on it: 5.8:1)
@@ -73,8 +96,8 @@
     --accent: var(--brand-red);
     --accent-pressed: #a11f25;
     --on-accent: #ffffff;
-    --accent-text: #ff6b6f;
-    --accent-soft: rgb(255 107 111 / 0.14);
+    --accent-text: #ff8286;
+    --accent-soft: rgb(255 107 111 / 0.12);
     --shadow: none;
     --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.5);
     /* Logo colours (dark): gold arc, red Turkish bubble, paper Albanian bubble */
@@ -98,8 +121,8 @@
   --accent: var(--brand-red);
   --accent-pressed: #a11f25;
   --on-accent: #ffffff;
-  --accent-text: #ff6b6f;
-  --accent-soft: rgb(255 107 111 / 0.14);
+  --accent-text: #ff8286;
+  --accent-soft: rgb(255 107 111 / 0.12);
   --shadow: none;
   --shadow-lg: 0 10px 40px rgb(0 0 0 / 0.5);
   /* Logo colours (dark): gold arc, red Turkish bubble, paper Albanian bubble */
@@ -141,6 +164,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  /* What is jumped to or focused with the keyboard must not end up behind the header or (on phones) the tab bar. */
+  scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  html {
+    scroll-padding-bottom: 1.5rem;
+  }
 }
 
 body {
@@ -249,9 +280,19 @@ body {
 
 /* ---------- Preferences (set on <html> before first paint) ---------- */
 
-/* Larger text: every size in the app is in px, so scale the whole page. */
+/*
+ * Larger text: every size in the app is in px, so scale the whole page. Screen units (dvh, vw) are scaled
+ * too, so anything as tall or wide as the screen divides by --zoom: h-[calc(100dvh/var(--zoom))].
+ * Without it a full-height sheet is 12% taller than the phone and its Close button ends up off screen.
+ */
+:root {
+  --zoom: 1;
+}
+html[data-text="large"] {
+  --zoom: 1.12;
+}
 html[data-text="large"] body {
-  zoom: 1.12;
+  zoom: var(--zoom);
 }
 
 /* "Reduce motion" chosen in the app, even if the OS doesn't ask for it. */

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { checkLimit } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Daily reminder settings, one row per browser (push subscription) in `push_subscriptions`.
 // Runs as the signed-in user (RLS: own rows only). The sender is /api/cron/reminders.
@@ -18,7 +19,25 @@ const settingsSchema = z.object({
   timeZone: z.string().min(1).max(64),
 });
 
-export type ReminderResult = { ok: true } | { ok: false; error: "signedOut" | "invalid" | "tooMany" | "generic" };
+/** "taken": this browser's push address still belongs to another account (a shared phone); it needs a new one. */
+export type ReminderResult = { ok: true } | { ok: false; error: "signedOut" | "invalid" | "tooMany" | "taken" | "generic" };
+
+/** The date and the minutes since midnight in a time zone, right now. */
+function localNow(timeZone: string): { day: string; minutes: number } {
+  const parts = (zone: string) =>
+    Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date())
+        .map((p) => [p.type, p.value]),
+    );
+  let p: Record<string, string>;
+  try {
+    p = parts(timeZone);
+  } catch {
+    p = parts("Europe/Belgrade"); // unknown zone: the database falls back to the same one
+  }
+  return { day: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
+}
 
 /** Turn reminders on for this browser, or change the time. */
 export async function saveReminder(input: unknown): Promise<ReminderResult> {
@@ -37,7 +56,20 @@ export async function saveReminder(input: unknown): Promise<ReminderResult> {
   const { error } = existing
     ? await supabase.from("push_subscriptions").update(row).eq("id", existing.id)
     : await supabase.from("push_subscriptions").insert({ ...row, user_id: auth.user.id, endpoint: subscription.endpoint });
-  return error ? { ok: false, error: "generic" } : { ok: true };
+  if (error) return { ok: false, error: error.code === "23505" ? "taken" : "generic" };
+
+  // Chosen time already over today: start tomorrow. Otherwise switching reminders on at 21:00 with the time
+  // set to 19:00 would send one a few minutes later. (Only the server may write last_sent_on.)
+  const now = localNow(timeZone);
+  if (now.minutes >= remindAt) {
+    const { error: markError } = await createAdminClient()
+      .from("push_subscriptions")
+      .update({ last_sent_on: now.day })
+      .eq("endpoint", subscription.endpoint)
+      .eq("user_id", auth.user.id);
+    if (markError) console.error("reminder: could not skip today", markError.message); // at worst one early reminder
+  }
+  return { ok: true };
 }
 
 /** Turn reminders off for this browser. */

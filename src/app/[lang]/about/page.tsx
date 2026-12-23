@@ -35,7 +35,7 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
   return (
     <div className="flex flex-col gap-12 pb-4">
       {/* Hero: one big message, one primary action. */}
-      <section className="fade-in flex flex-col items-start gap-5 pt-4">
+      <section className="flex flex-col items-start gap-5 pt-4">
         <LogoMark height={64} />
         <div>
           <p className="text-[15px] font-medium text-accent-text">{t.eyebrow}</p>

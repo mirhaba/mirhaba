@@ -4,8 +4,8 @@
 // Every function fails soft (private mode / blocked storage): learning still works,
 // it just isn't remembered.
 
-import { getDB, type ItemStatRow, type LessonProgressRow } from "@/lib/offline-db";
-import { emptySnapshot, mergeSnapshots, type Snapshot } from "./merge";
+import { forgetSync, getDB, lastSync, markSynced, type ItemStatRow, type LessonProgressRow } from "@/lib/offline-db";
+import { emptySnapshot, learnedSince, mergeSnapshots, sessionsPerDay, type Snapshot } from "./merge";
 import { syncLearning } from "./sync-action";
 
 const DAY = 86_400_000;
@@ -75,12 +75,19 @@ export async function freezeReady(): Promise<boolean> {
 
 export type Today = { day: string; sessions: number };
 
-/** Lessons and reviews finished today on this device (for the daily goal on the dashboard). */
+/** Lessons and reviews finished today on this device. */
+async function todayHere(): Promise<Today> {
+  const day = localDay();
+  const row = (await getDB().meta.get("today"))?.value as Today | undefined;
+  return row?.day === day ? row : { day, sessions: 0 };
+}
+
+/** Finished today, for the daily goal on the dashboard: here, or on another phone with the same account. */
 export async function getToday(): Promise<Today> {
   const day = localDay();
   try {
-    const row = (await getDB().meta.get("today"))?.value as Today | undefined;
-    return row?.day === day ? row : { day, sessions: 0 };
+    const [here, days] = await Promise.all([todayHere(), allSessions()]);
+    return { day, sessions: Math.max(here.sessions, days[day] ?? 0) };
   } catch {
     return { day, sessions: 0 };
   }
@@ -94,8 +101,14 @@ async function readHistory(): Promise<Record<string, number>> {
   return row?.value && typeof row.value === "object" ? (row.value as Record<string, number>) : {};
 }
 
+/** The same including lessons finished on other phones (they arrive with the account's progress). */
+async function allSessions(): Promise<Record<string, number>> {
+  const [here, lessons] = await Promise.all([readHistory(), getDB().lessonProgress.toArray()]);
+  return sessionsPerDay(here, lessons.map((l) => localDay(new Date(l.completedAt))));
+}
+
 async function bumpToday(): Promise<void> {
-  const today = await getToday();
+  const today = await todayHere();
   const db = getDB();
   await db.meta.put({ key: "today", value: { day: today.day, sessions: today.sessions + 1 } satisfies Today });
   const history = await readHistory();
@@ -116,12 +129,12 @@ export type Week = {
   previousSessions: number;
 };
 
-/** This week on this device: lessons per day, active days, words practised. */
+/** The last 7 days: lessons per day, active days, words practised. */
 export async function getWeek(course?: "sq" | "tr"): Promise<Week> {
   const today = localDay();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   try {
-    const history = await readHistory();
+    const history = await allSessions();
     const weekAgo = Date.now() - 7 * DAY;
     const words = await getDB()
       .itemStats.filter((r) => r.lastSeen >= weekAgo && (!course || (course === "tr") === r.itemId.startsWith("tr:")))
@@ -180,20 +193,22 @@ export async function getLessonProgress(): Promise<Record<string, LessonProgress
 export async function recordAnswer(itemId: string, correct: boolean, sessionId: string): Promise<void> {
   try {
     const db = getDB();
-    const now = Date.now();
-    const prev = await db.itemStats.get(itemId);
-    const stillWeak = correct && prev?.wrongSession === sessionId;
-    const intervalDays = correct && !stillWeak ? Math.min((prev?.intervalDays ?? 0) * 2 || 1, 60) : 1;
-    const row: ItemStatRow = {
-      itemId,
-      correct: (prev?.correct ?? 0) + (correct ? 1 : 0),
-      wrong: (prev?.wrong ?? 0) + (correct ? 0 : 1),
-      intervalDays,
-      dueAt: correct && !stillWeak ? now + intervalDays * DAY : now,
-      lastSeen: now,
-      wrongSession: correct ? (stillWeak ? sessionId : undefined) : sessionId,
-    };
-    await db.itemStats.put(row);
+    await db.transaction("rw", db.itemStats, async () => {
+      const now = Date.now();
+      const prev = await db.itemStats.get(itemId);
+      const stillWeak = correct && prev?.wrongSession === sessionId;
+      const intervalDays = correct && !stillWeak ? Math.min((prev?.intervalDays ?? 0) * 2 || 1, 60) : 1;
+      const row: ItemStatRow = {
+        itemId,
+        correct: (prev?.correct ?? 0) + (correct ? 1 : 0),
+        wrong: (prev?.wrong ?? 0) + (correct ? 0 : 1),
+        intervalDays,
+        dueAt: correct && !stillWeak ? now + intervalDays * DAY : now,
+        lastSeen: now,
+        wrongSession: correct ? (stillWeak ? sessionId : undefined) : sessionId,
+      };
+      await db.itemStats.put(row);
+    });
   } catch {
     /* not remembered */
   }
@@ -203,28 +218,37 @@ export async function recordAnswer(itemId: string, correct: boolean, sessionId: 
 export async function finishSession(lessonSlug: string, score: number, opts: StreakOptions = {}): Promise<Streak> {
   try {
     const db = getDB();
-    if (lessonSlug !== "review" && lessonSlug !== "tr:review") {
-      const prev = await db.lessonProgress.get(lessonSlug);
-      await db.lessonProgress.put({
-        lessonSlug,
-        bestScore: Math.max(prev?.bestScore ?? 0, score),
-        attempts: (prev?.attempts ?? 0) + 1,
-        completedAt: Date.now(),
-      });
-    }
-    await bumpToday().catch(() => {});
-    return await bumpStreak(opts);
+    // One transaction: the lesson, today's count and the streak are saved together or not at all, and a
+    // sync that finishes at the same moment can't come in between.
+    return await db.transaction("rw", db.lessonProgress, db.meta, async () => {
+      if (lessonSlug !== "review" && lessonSlug !== "tr:review") {
+        const prev = await db.lessonProgress.get(lessonSlug);
+        await db.lessonProgress.put({
+          lessonSlug,
+          bestScore: Math.max(prev?.bestScore ?? 0, score),
+          attempts: (prev?.attempts ?? 0) + 1,
+          completedAt: Date.now(),
+        });
+      }
+      await bumpToday();
+      return bumpStreak(opts);
+    });
   } catch {
     return EMPTY_STREAK;
   }
 }
 
-/** Words to review: due now, weakest first (most wrong answers relative to right ones). Per course when given. */
-export async function weakItemIds(limit = 8, course?: "sq" | "tr"): Promise<string[]> {
+/**
+ * Words to review: due now, weakest first (most wrong answers relative to right ones). Per course when given.
+ * `known`: ids the review can show. Words deleted in the admin (or no longer in a free unit) stay in the
+ * statistics, and without this they would be counted and take up places in a review that can't show them.
+ */
+export async function weakItemIds(limit = 8, course?: "sq" | "tr", known?: ReadonlySet<string>): Promise<string[]> {
   try {
     const due = await getDB().itemStats.where("dueAt").belowOrEqual(Date.now()).toArray();
     return due
       .filter((r) => !course || (course === "tr") === r.itemId.startsWith("tr:"))
+      .filter((r) => !known || known.has(r.itemId))
       .filter((r) => r.wrong > 0 || r.intervalDays <= 2)
       .sort((a, b) => b.wrong - b.correct * 0.5 - (a.wrong - a.correct * 0.5))
       .slice(0, limit)
@@ -256,37 +280,72 @@ async function localSnapshot(): Promise<Snapshot> {
   };
 }
 
+/** Call inside a transaction on the three tables. */
 async function applySnapshot(s: Snapshot): Promise<void> {
   const db = getDB();
-  await db.transaction("rw", db.lessonProgress, db.itemStats, db.meta, async () => {
-    await db.lessonProgress.bulkPut(
-      s.lessons.map((l) => ({ lessonSlug: l.slug, bestScore: l.bestScore, attempts: l.attempts, completedAt: l.completedAt })),
-    );
-    await db.itemStats.bulkPut(s.items.map((i) => ({ ...i })));
-    await db.meta.put({ key: "streak", value: s.streak });
-  });
+  await db.lessonProgress.bulkPut(
+    s.lessons.map((l) => ({ lessonSlug: l.slug, bestScore: l.bestScore, attempts: l.attempts, completedAt: l.completedAt })),
+  );
+  await db.itemStats.bulkPut(s.items.map((i) => ({ ...i })));
+  await db.meta.put({ key: "streak", value: s.streak });
 }
 
-let inFlight: Promise<boolean> | null = null;
+let running: Promise<boolean> | null = null;
+let again = false;
 
 /**
  * Merge this phone's progress with the signed-in account (both directions).
  * Returns true when something on this phone changed. Signed out or offline: does nothing.
+ * A lesson finished while a sync is running is folded into one extra round.
  */
 export function syncWithAccount(): Promise<boolean> {
-  inFlight ??= (async () => {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    let changed = false;
     try {
-      const before = await localSnapshot();
-      const result = await syncLearning(before);
-      if (!result.signedIn || !result.ok) return false;
-      if (JSON.stringify(result.snapshot) === JSON.stringify(mergeSnapshots(before, emptySnapshot()))) return false;
-      await applySnapshot(result.snapshot);
-      return true;
+      do {
+        again = false;
+        const db = getDB();
+        const at = Date.now();
+        const [before, mark] = await Promise.all([localSnapshot(), lastSync("learn")]);
+        const result = await syncLearning(before, mark?.account);
+        if (!result.signedIn) break;
+        if (!result.ok) {
+          if (!result.otherAccount || !mark) break;
+          // Someone else signed in on this phone: the previous person's progress is safe in their account.
+          // Keep only what was learned since, and sync again.
+          await db.transaction("rw", db.lessonProgress, db.itemStats, db.meta, async () => {
+            const rest = learnedSince(await localSnapshot(), mark.at, localDay(new Date(mark.at)));
+            await Promise.all([db.lessonProgress.clear(), db.itemStats.clear(), db.meta.bulkDelete(["today", "history", "freeze"])]);
+            await applySnapshot(rest);
+            await forgetSync("learn");
+          });
+          changed = true;
+          again = true;
+          continue;
+        }
+        // Merge into what is on the phone *now*: answers, a finished lesson or a streak day recorded during
+        // the request must not be rolled back to the state it was sent with.
+        const wrote = await db.transaction("rw", db.lessonProgress, db.itemStats, db.meta, async () => {
+          const now = await localSnapshot();
+          const merged = mergeSnapshots(now, result.snapshot);
+          await markSynced("learn", { account: result.account, at });
+          if (JSON.stringify(merged) === JSON.stringify(mergeSnapshots(now, emptySnapshot()))) return false;
+          await applySnapshot(merged);
+          return true;
+        });
+        changed ||= wrote;
+      } while (again);
     } catch {
-      return false; // offline, storage blocked, server error: try again next time
+      // offline, storage blocked, server error: try again next time
     } finally {
-      inFlight = null;
+      running = null;
+      again = false;
     }
+    return changed;
   })();
-  return inFlight;
+  return running;
 }

@@ -34,14 +34,14 @@
     "play": "Lexoje me zë",
     "stop": "Ndal",
     "noVoice": "Kjo pajisje nuk ka zë shqip. Trego tekstin.",
+    "noVoiceTr": "Kjo pajisje nuk ka zë turqisht. Trego tekstin.",
     "showTitle": "Tregoje këtë",
-    "replyBoard": "Butonat e përgjigjes",
     "replyHint": "Personi përballë le të prekë një përgjigje:",
     "replyHintSq": "Prekni një përgjigje:",
+    "replyHintTr": "Bir cevaba dokunun:",
     "theyAnswered": "Përgjigja",
     "chooseOption": "Zgjidh",
     "reading": "Shqiptimi",
-    "offlineReady": "Gati për përdorim pa internet",
     "searchPlaceholder": "p.sh. derë, mjek, qira",
     "noResults": "Asnjë rezultat. Provo një fjalë tjetër.",
     "favoritesEmptyTitle": "Ende nuk ka fjali të fiksuara",
@@ -83,7 +83,7 @@
   },
   "offline": {
     "title": "Nuk ka internet",
-    "body": "Biseda e shpejtë vazhdon të punojë pa internet. Për përkthim dhe mësime duhet lidhje.",
+    "body": "Biseda e shpejtë dhe mësimet që i ke hapur më parë punojnë pa internet. Për këtë faqe dhe për përkthim duhet lidhje.",
     "cta": "Shko te Biseda e shpejtë"
   },
   "notFound": {
@@ -129,15 +129,16 @@
       "title": "Politika e privatësisë",
       "body": [
         "Mirhaba nuk kërkon llogari për Bisedën e shpejtë dhe nuk mbledh të dhëna personale. Fjalitë e preferuara ruhen në pajisjen tënde; nëse ke hyrë në llogari, sinkronizohen me llogarinë që të shfaqen edhe në pajisjet e tjera.",
-        "Bisedat dhe përkthimet nuk i ruajmë si parazgjedhje; mbahen vetëm numra anonimë të përdorimit.",
-        "Rezultatet e përkthimit ruhen 30 ditë në memorie që i njëjti tekst të përkthehet më shpejt. Vetë teksti yt nuk ruhet (vetëm një përmbledhje e pakthyeshme), as kush e përktheu. Për përkthim, teksti dërgohet te inteligjenca artificiale OpenAI gpt-oss, që punon në Groq.",
+        "Përmbajtjen e bisedave dhe përkthimeve nuk e ruajmë; numërojmë vetëm sa përkthime bën në ditë.",
+        "Rezultatet e përkthimit ruhen 30 ditë në memorie që i njëjti tekst të përkthehet më shpejt. Vetë teksti yt nuk ruhet (vetëm një përmbledhje e pakthyeshme), as kush e përktheu. Për përkthim, teksti dërgohet te inteligjenca artificiale OpenAI gpt-oss, që punon në Groq (SHBA). Groq zakonisht nuk i ruan të dhënat e dërguara; vetëm për të shqyrtuar defekte ose keqpërdorime mund t'i mbajë deri në 30 ditë.",
         "Që t'i rregullojmë gabimet, kur aplikacioni prishet, një regjistër teknik i gabimit dërgohet te Sentry (serverë në BE). Ky regjistër nuk përmban adresë IP, cookies, email apo tekstin që shkruan.",
         "Pagesat me kartelë kryhen përmes RaiAccept, sistemit të pagesave të Raiffeisen Bank; të dhënat e kartelës nuk vijnë kurrë te ne. Për pagesën i dërgojmë RaiAccept-it adresën email, adresën IP dhe ID-në e llogarisë (nëse dëshiron ta ruash kartelën për pagesën e radhës). Ne ruajmë vetëm shumën, planin, datën dhe rezultatin e pagesës, për aq kohë sa e kërkon ligji tatimor.",
         "Fjalitë e Bisedës së shpejtë që shton vetë ruhen në pajisjen tënde; nëse ke hyrë në llogari, sinkronizohen me të që të duken edhe në pajisjet e tjera. Preferencat e llogarisë (tema, qëllimi ditor, nofka etj.) gjithashtu sinkronizohen me llogarinë.",
-        "Kërkimi me zë përdor njohjen e të folurit të vetë shfletuesit. Disa shfletues (p.sh. Chrome) e dërgojnë zërin në serverët e tyre për njohje; Mirhaba nuk e merr dhe nuk e ruan zërin tënd. Kërkimi me zë punon vetëm kur prek butonin e mikrofonit.",
+        "Kërkimi me zë, diktimi te Përkthimi dhe biseda e drejtpërdrejtë përdorin njohjen e të folurit të vetë shfletuesit. Disa shfletues (p.sh. Chrome) e dërgojnë zërin në serverët e tyre për njohje. Nëse telefoni yt nuk e bën dot këtë, incizimi nga biseda e drejtpërdrejtë dërgohet te Groq (inteligjenca artificiale OpenAI Whisper) që të kthehet në tekst. Mirhaba nuk e ruan as incizimin, as bisedën. Mikrofoni punon vetëm kur prek butonin e tij.",
         "Nëse aktivizon kujtesën ditore, ruajmë adresën e njoftimeve të shfletuesit, orën e zgjedhur dhe zonën kohore që të mund të dërgojmë njoftimin. Kur e çaktivizon kujtesën, ky regjistrim fshihet.",
         "Për llogaritë që vijnë me lidhje ftese ruajmë kush e ftoi kë (për dhuratën Premium). Emaili i atij që fton nuk i shfaqet të ftuarit, as anasjelltas.",
-        "Kur të shtohen llogaritë, pagesat dhe analitika, kjo faqe do të listojë në detaje të dhënat që mblidhen, qëllimin, kohëzgjatjen e ruajtjes, palët e treta dhe të drejtat e tua.",
+        "Statistikat e vizitave: në bazën tonë të të dhënave numërojmë cilat faqe hapen: adresën e faqes, kohën, shtetin, llojin e pajisjes, shfletuesin, sistemin operativ dhe nga cila faqe erdhe. Adresën IP nuk e ruajmë. Nëse nuk i ke pranuar cookies analitike, përdorim një identifikues që ndryshon çdo ditë dhe nuk mund të lidhet me ty. Nëse ke hyrë në llogari, faqet që hap lidhen me llogarinë tënde. Këto të dhëna fshihen pas 13 muajsh.",
+        "Llogaria jote: ruajmë adresën e emailit, gjuhën e ndërfaqes, pëlqimet, numrin e përkthimeve në ditë dhe gjendjen e Premium-it. Nga faqja e llogarisë mund t'i shkarkosh të gjitha të dhënat ose ta fshish llogarinë; atëherë fshihen edhe këto të dhëna (të dhënat e pagesave mbeten, të ndara nga llogaria, për aq kohë sa e kërkon ligji). Nëse regjistrohesh për njoftimin e Premium-it, ruajmë vetëm emailin dhe gjuhën.",
         "Për pyetje rreth privatësisë: privacy@mirhaba.app",
         "Mendimet e tua: nëse na shkruan nga faqja “Na thuaj mendimin” ose poshtë një fjalie, ruajmë mesazhin, temën, gjuhët që flet (nëse i ke shënuar) dhe adresën e emailit (nëse e ke shkruar). Bashkë me mesazhin nuk ruajmë emrin, llogarinë apo adresën tënde IP. Këto i përdorim vetëm për ta përmirësuar Mirhaba-n dhe, nëse dëshiron, për të të kthyer përgjigje. Nëse do që të fshihen, shkruaj në privacy@mirhaba.app."
       ]
@@ -171,6 +172,7 @@
         "MIRHABA_REF: nëse erdhe me lidhje ftese, e mban mend kodin e ftesës deri në regjistrim (për dhuratën Premium për të dy). Nuk lexohet nga JavaScript. Kohëzgjatja: 30 ditë ose deri në regjistrim.",
         "Cookies analitike (vetëm nëse zgjedh \"Prano\"):",
         "ph_…_posthog: statistika anonime përdorimi nga PostHog (serverë në BE). Teksti i ekranit dhe ajo që shkruan nuk dërgohen. Kohëzgjatja: 1 vit.",
+        "mirhaba_vid dhe mirhaba_sid: identifikues të rastësishëm për të numëruar vizitat dhe vizitorët që kthehen (statistikat tona). Kohëzgjatja: mirhaba_vid derisa ta tërheqësh pëlqimin, mirhaba_sid derisa të mbyllet skeda.",
         "Në pajisjen tënde ruhen edhe fjalitë e preferuara dhe përparimi në mësime (IndexedDB), si dhe gjendja e këshillës për ekranin kryesor (localStorage). Nëse ke hyrë në llogari, fjalitë e preferuara dhe përparimi sinkronizohen me llogarinë; përndryshe nuk largohen kurrë nga pajisja.",
         "Mund ta ndryshosh zgjedhjen kurdo nga lidhja \"Cilësimet e cookies\" në fund të faqes."
       ]
@@ -199,10 +201,10 @@
     "changeEmail": "Ndrysho emailin",
     "errors": {
       "invalidEmail": "Shkruaj një adresë emaili të vlefshme.",
-      "wrongCode": "Kodi është i gabuar ose ka skaduar.",
+      "wrongCode": "Lidhja është e pavlefshme ose ka skaduar. Kërko një të re.",
       "tooMany": "Shumë përpjekje. Prit pak dhe provo përsëri.",
       "captcha": "Kontrolli i sigurisë nuk u krye. Provo përsëri.",
-      "oauth": "Hyrja me Google nuk u krye. Provo me kod në email.",
+      "oauth": "Hyrja me Google nuk u krye. Provo përsëri ose hyr me email.",
       "generic": "Diçka shkoi keq. Provo përsëri.",
       "link": "Lidhja është e pavlefshme ose ka skaduar. Kërko një të re.",
       "wrongPassword": "Emaili ose fjalëkalimi është i gabuar. Nëse nuk ke vendosur fjalëkalim, kërko një lidhje hyrjeje në email.",
@@ -211,7 +213,8 @@
       "tooShort": "Fjalëkalimi duhet të ketë të paktën 8 karaktere.",
       "tooLong": "Fjalëkalimi është shumë i gjatë (maksimumi 72 karaktere).",
       "tooCommon": "Ky fjalëkalim është shumë i zakonshëm dhe merret me mend lehtë. Zgjidh një tjetër.",
-      "sameAsEmail": "Fjalëkalimi nuk mund të jetë i njëjtë me email-in."
+      "sameAsEmail": "Fjalëkalimi nuk mund të jetë i njëjtë me email-in.",
+      "network": "Lidhja nuk u realizua. Kontrollo internetin dhe provo përsëri."
     },
     "signUpTitle": "Krijo llogari",
     "signUpSubtitle": "Hap një llogari falas me email dhe fjalëkalim. Për Bisedën e shpejtë nuk duhet llogari.",
@@ -241,6 +244,8 @@
   "consent": {
     "title": "Para se të fillosh",
     "body": "Për ta përdorur llogarinë duhet të japësh pëlqimin një herë.",
+    "updatedTitle": "Kushtet tona kanë ndryshuar",
+    "updatedBody": "Kushtet e përdorimit ose Politika e privatësisë kanë ndryshuar që kur dhe pëlqimin. Jepe edhe një herë për të vazhduar.",
     "ageTerms": "Jam mbi 16 vjeç dhe pranoj Kushtet e përdorimit dhe Politikën e privatësisë.",
     "marketing": "Dua të marr email me të reja dhe këshilla (opsionale).",
     "required": "Shëno këtë kuti për të vazhduar.",
@@ -320,7 +325,6 @@
     "direction": "Drejtimi i përkthimit",
     "trToSq": "Turqisht → Shqip",
     "sqToTr": "Shqip → Turqisht",
-    "swap": "Ndrysho drejtimin",
     "style": "Lloji i shqipes",
     "kosovan": "Kosovë",
     "standard": "Standarde",
@@ -345,20 +349,65 @@
     "wrongPlaceholder": "Shkruaj përkthimin e saktë ose problemin",
     "wrongSend": "Dërgo",
     "wrongThanks": "Faleminderit! Do ta shqyrtojmë korrigjimin.",
+    "wrongFailed": "Nuk u dërgua. Provo përsëri.",
     "offline": "Nuk ka internet. Përkthimi kërkon lidhje; Biseda e shpejtë punon pa internet.",
     "disclaimer": "Përkthimet janë ndihmë; për gjëra të rëndësishme (shëndet, ligj) pyet një përkthyes.",
     "errors": {
       "empty": "Shkruaj një tekst për ta përkthyer.",
       "tooLong": "Teksti mund të ketë deri në {max} shkronja.",
-      "limit": "Përkthimet falas për sot mbaruan. Rifillojnë nesër.",
+      "limit": "Përkthimet për sot mbaruan. Rifillojnë nesër.",
       "busy": "Shërbimi i përkthimit është i ngarkuar. Provo pak më vonë.",
       "refused": "Ky tekst nuk mund të përkthehej.",
       "generic": "Diçka shkoi keq. Provo përsëri.",
       "auth": "Duhet të hysh për të përkthyer.",
       "consent": "Para se të vazhdosh duhet të pranosh kushtet.",
-      "slowDown": "Po shkon shumë shpejt. Prit pak sekonda dhe provo përsëri."
+      "slowDown": "Po shkon shumë shpejt. Prit pak sekonda dhe provo përsëri.",
+      "network": "Lidhja u ndërpre. Teksti yt është ende këtu: provo përsëri."
     },
-    "consentCta": "Shko te pëlqimi"
+    "consentCta": "Shko te pëlqimi",
+    "limitCta": "Me Premium: {n} përkthime në ditë",
+    "dictate": "Dikto",
+    "listen": "Dëgjo",
+    "stop": "Ndal",
+    "savePhrase": "Shto te fjalitë e mia",
+    "savedPhrase": "U shtua te Biseda e shpejtë"
+  },
+  "live": {
+    "title": "Bisedë e drejtpërdrejtë",
+    "metaTitle": "Bisedë e drejtpërdrejtë: përkthim me zë shqip–turqisht",
+    "metaDescription": "Përkthim i menjëhershëm kur flisni ballë për ballë në Kosovë: ti flet shqip, tjetri përgjigjet turqisht. Përkthyes me zë shqip–turqisht, në të dy drejtimet.",
+    "subtitle": "Flisni me radhë, secili në gjuhën e vet. Përkthimi del menjëherë në ekran.",
+    "ctaHint": "Ballë për ballë: flisni me radhë, përkthimi del menjëherë.",
+    "back": "Përkthim",
+    "howTitle": "Si funksionon?",
+    "how": [
+      "Prek butonin tënd dhe fol shqip.",
+      "Përkthimi del me shkronja të mëdha; nëse telefoni e ka zërin e asaj gjuhe, edhe lexohet.",
+      "Tjetri prek butonin e vet dhe përgjigjet turqisht: ti e sheh në shqip."
+    ],
+    "privacy": "Biseda nuk ruhet; fshihet kur e mbyll këtë faqe. Shqipja e folur ndonjëherë mund të dëgjohet gabim: hidhi një sy fjalisë së dëgjuar, mbi përkthim.",
+    "mine": {
+      "speak": "Fol shqip",
+      "opening": "Po hapet mikrofoni…",
+      "listening": "Po dëgjoj…",
+      "finish": "Prek kur të mbarosh",
+      "thinking": "Po kthehet në tekst…",
+      "type": "Shkruaj",
+      "typeLabel": "Shkruaj shqip",
+      "placeholder": "p.sh. Sa është qiraja?",
+      "send": "Përkthe",
+      "cancel": "Anulo",
+      "nothing": "Nuk u dëgjua asgjë. Fol afër telefonit dhe provo përsëri.",
+      "unsupported": "Ky telefon nuk e kthen dot shqipen e folur në tekst. Mund të vazhdosh duke shkruar."
+    },
+    "denied": "Leja për mikrofonin nuk u dha. Mund ta lejosh te cilësimet e shfletuesit ose të vazhdosh duke shkruar.",
+    "noMic": "Mikrofoni nuk u gjet ose po e përdor një aplikacion tjetër. Mund të vazhdosh duke shkruar.",
+    "translating": "Po përkthehet…",
+    "fix": "Ndrysho",
+    "fixHint": "U kuptua gabim? Ndryshoje",
+    "retry": "Provo përsëri",
+    "aloud": "Lexoje përkthimin me zë",
+    "clear": "Pastro"
   },
   "moderation": {
     "title": "Moderimi",
@@ -426,6 +475,9 @@
     "turkish": "Turqisht",
     "standard": "Shqip standarde",
     "kosovo": "Në Kosovë",
+    "listen": "Dëgjo",
+    "stop": "Ndal",
+    "listenPremium": "Dëgjimi i fjalëve është pjesë e Premium-it",
     "meaning": "Kuptimi",
     "example": "Shembull",
     "sources": "Burimet",
@@ -434,7 +486,7 @@
     "verified": "E kontrolluar nga një folës vendas.",
     "related": "Fjalë të ngjashme",
     "back": "Kthehu te fjalori",
-    "tryTranslate": "Përkthe një fjali",
+    "tryTranslate": "Provoje te Përkthimi",
     "tryQuickTalk": "Hap Bisedën e shpejtë",
     "titleSq": "{term}: kuptimi dhe në turqisht",
     "titleTr": "{term}: si thuhet në shqip?",
@@ -483,13 +535,14 @@
     "how": [
       "Prek një fjali.",
       "Tregoja ekranin personit përballë ose lexoje me zë.",
-      "Personi përballë prek një buton përgjigjeje; ti e sheh përgjigjen në turqisht."
+      "Personi përballë prek një buton përgjigjeje; ti e sheh përgjigjen në gjuhën tënde."
     ],
     "honestyTitle": "Të jemi të sinqertë",
     "honesty": "Përkthimet janë ndihmë dhe jo gjithmonë të përsosura. Fjalitë dhe fjalët po kontrollohen nga folës vendas të Prishtinës. Për gjëra të rëndësishme si shëndeti dhe ligji, pyet një përkthyes.",
     "comingTitle": "Së shpejti",
     "coming": [
-      "Bisedë e drejtpërdrejtë: përkthim me zë, në të dy drejtimet"
+      "Dëgjimi i fjalëve te Fjalori i Kosovës",
+      "Kurse të reja mësimesh për Premium"
     ]
   },
   "pricing": {
@@ -500,7 +553,7 @@
     "free": "Falas",
     "freeTagline": "Te dera dhe në jetën e përditshme",
     "premium": "Premium",
-    "premiumTagline": "Përkthim pa kufi dhe së shpejti bisedë e drejtpërdrejtë",
+    "premiumTagline": "Përkthim dhe bisedë e drejtpërdrejtë pa kufi",
     "monthly": "Mujore",
     "yearly": "Vjetore",
     "perMonth": "/ muaj",
@@ -523,12 +576,12 @@
       {
         "label": "Përkthim teksti",
         "free": "{freeTranslations} në ditë",
-        "premium": "Pa kufi (përdorim i arsyeshëm)"
+        "premium": "Pa kufi (përdorim i arsye­shëm)"
       },
       {
-        "label": "Bisedë e drejtpërdrejtë",
-        "free": "Disa në ditë (së shpejti)",
-        "premium": "Pa kufi (së shpejti)"
+        "label": "Bisedë e drejtpër­drejtë",
+        "free": "{freeTranslations} fjali në ditë, bashkë me përkthimin e tekstit",
+        "premium": "Pa kufi (përdorim i arsye­shëm)"
       },
       {
         "label": "Mësime shqipe",
@@ -537,8 +590,8 @@
       },
       {
         "label": "Biseda e shpejtë pa internet",
-        "free": "Të gjitha kategoritë, me zë",
-        "premium": "Të gjitha kategoritë, me zë"
+        "free": "Të gjitha kategori­të, me zë",
+        "premium": "Të gjitha kategori­të, me zë"
       }
     ],
     "startFree": "Fillo falas",
@@ -588,11 +641,11 @@
       },
       {
         "q": "A punon pa internet?",
-        "a": "Po. Biseda e shpejtë punon pa internet pasi ta hapësh një herë. Për përkthim duhet lidhje."
+        "a": "Po. Biseda e shpejtë punon pa internet pasi ta hapësh një herë; po ashtu mësimet dhe faqet e fjalorit që i ke hapur më parë. Për përkthim duhet lidhje."
       },
       {
         "q": "A duhet të hap llogari?",
-        "a": "Për Bisedën e shpejtë dhe fjalorin, jo. Për përkthim duhet një llogari falas; hyn me kodin që të vjen në email ose me Google."
+        "a": "Për Bisedën e shpejtë, mësimet dhe fjalorin, jo. Për përkthim duhet një llogari falas: hyn me email e fjalëkalim, me lidhjen që të vjen në email ose me Google."
       },
       {
         "q": "A është falas?",
@@ -608,7 +661,7 @@
       },
       {
         "q": "A ruhet ajo që shkruaj?",
-        "a": "Jo. Teksti që shkruan për përkthim nuk ruhet; mbahen vetëm numra anonimë të përdorimit. Korrigjimet dhe mendimet që na i dërgon i ruajmë që t'i lexojmë. Hollësitë janë te politika e privatësisë."
+        "a": "Jo. Teksti që shkruan për përkthim nuk ruhet; numërohet vetëm sa përkthime bën në ditë. Korrigjimet dhe mendimet që na i dërgon i ruajmë që t'i lexojmë. Hollësitë janë te politika e privatësisë."
       },
       {
         "q": "Si ta shtoj në telefon?",
@@ -640,6 +693,7 @@
     "longest": "Seria më e gjatë: {n} ditë",
     "review": "Përsërit fjalët e dobëta",
     "reviewCount": "{n} fjalë të presin",
+    "reviewCountOne": "1 fjalë të pret",
     "reviewEmpty": "Tani për tani s'ka fjalë për përsëritje.",
     "start": "Fillo",
     "continue": "Vazhdo",
@@ -648,6 +702,7 @@
     "best": "Më e mira: {n}%",
     "locked": "Premium",
     "lessons": "{n} mësime",
+    "lessonsOne": "1 mësim",
     "minutes": "~5 min",
     "deviceNote": "Progresi ruhet në këtë pajisje dhe punon edhe pa internet.",
     "player": {
@@ -661,6 +716,7 @@
       "chooseAlbanian": "Zgjidh fjalën shqip",
       "matchTitle": "Gjej çiftet",
       "matchHint": "Prek së pari një fjalë shqip, pastaj përkthimin turqisht.",
+      "matchMistakes": "U krye! Ato që i ngatërrove do të dalin përsëri te përsëritja.",
       "orderTitle": "Ndërto fjalinë",
       "orderHint": "Prek fjalët me radhë.",
       "answer": "Përgjigja jote",
@@ -676,12 +732,12 @@
       "finishTitle": "Mësimi përfundoi!",
       "reviewFinishTitle": "Përsëritja përfundoi!",
       "score": "Saktë në provën e parë",
+      "percent": "{n}%",
       "again": "Provo përsëri",
       "backToLessons": "Kthehu te mësimet",
       "nextLesson": "Mësimi tjetër"
     },
     "reviewTitle": "Përsëritje",
-    "reviewSubtitle": "Fjalët që të kanë vështirësuar, në një raund të shkurtër.",
     "reviewEmptyTitle": "S'ka fjalë për përsëritje",
     "reviewEmptyBody": "Sa më shumë mësime të përfundosh, fjalët e vështira mblidhen këtu.",
     "loading": "Duke u ngarkuar…",
@@ -759,7 +815,7 @@
       },
       {
         "title": "Përkthim i zgjuar",
-        "body": "Shkruaj ose ngjit tekstin. Zhargoni dhe e folmja e Kosovës përkthehen sipas kuptimit; ti zgjedh mes të folmes së Kosovës dhe shqipes standarde.",
+        "body": "Shkruaj ose ngjit: zhargoni dhe e folmja e Kosovës përkthehen sipas kuptimit. Ballë për ballë, hap Bisedën e drejtpërdrejtë dhe flisni me radhë.",
         "tip": "Me llogari falas ke përkthime çdo ditë."
       },
       {
@@ -825,14 +881,15 @@
   },
   "welcome": {
     "dialogLabel": "Llogaria jote është gati",
-    "title": "Mirë se erdhe mes nesh! 🎉",
+    "close": "Mbyll",
+    "title": "Mirë se erdhe mes nesh!",
     "body": "Llogaria jote është gati. Le ta përshtatim Mirhaba-n për ty në pak sekonda.",
     "nameLabel": "Si të të thërrasim?",
     "namePlaceholder": "Emri yt (opsional)",
     "goalLabel": "Qëllimi yt ditor",
     "perksTitle": "Çfarë hapet me llogarinë",
     "perks": [
-      "Përkthime falas çdo ditë",
+      "Përkthim dhe bisedë e drejtpërdrejtë, falas çdo ditë",
       "Të preferuarat dhe progresi në çdo pajisje",
       "Seri ditore, qëllime dhe distinktivë"
     ],
@@ -872,8 +929,10 @@
     "statFavorites": "Fjali të preferuara",
     "goalTitle": "Qëllimi ditor",
     "goalProgress": "{done} / {goal} mësime",
+    "goalProgressOne": "{done} / 1 mësim",
     "goalDone": "E arrite qëllimin e sotëm! 🔥",
     "goalTodo": "Edhe {n} mësime deri te qëllimi.",
+    "goalTodoOne": "Edhe 1 mësim deri te qëllimi.",
     "goalCta": "Fillo mësimin",
     "goalReview": "Përsërit",
     "goalEdit": "Ndrysho qëllimin",
@@ -918,8 +977,10 @@
     "weekActiveDays": "ditë aktive",
     "weekWords": "fjalë",
     "weekBetter": "{n} mësime më shumë se java e kaluar. Po shkon shkëlqyeshëm! 🎉",
+    "weekBetterOne": "1 mësim më shumë se java e kaluar. Po shkon shkëlqyeshëm! 🎉",
     "weekSame": "I njëjti ritëm si java e kaluar. Vazhdo!",
     "weekLess": "Java e kaluar kishte {n} mësime më shumë. Një mësim sot?",
+    "weekLessOne": "Java e kaluar kishte 1 mësim më shumë. Një mësim sot?",
     "weekEmpty": "Këtë javë ende s'ka mësime. A ke 5 minuta?",
     "freezeTitle": "Mbrojtja e serisë",
     "freezeReady": "Gati: nëse humb një ditë, seria nuk prishet.",
@@ -972,6 +1033,7 @@
       "5": "Pa ndalur"
     },
     "lessonsN": "{n} mësime",
+    "lessonsNOne": "1 mësim",
     "soundTitle": "Zëri dhe shqiptimi",
     "speechLabel": "Shpejtësia e zërit",
     "speechSlow": "Ngadalë",
@@ -1063,10 +1125,10 @@
         "steps": [
           "Zgjidh një kategori (Përshëndetje, Dërgesa, Shtëpia dhe pronari, Mjeku dhe barnatorja, Taksi…) ose shkruaj një fjalë në kërkim.",
           "Mund të kërkosh edhe me zë duke prekur ikonën e mikrofonit. Herën e parë kërkohet leja për mikrofonin.",
-          "Prek një fjali. Hapet shqip me shkronja të mëdha dhe turqisht poshtë saj.",
+          "Prek një fjali. Hapet turqisht me shkronja të mëdha, që t'ia tregosh tjetrit, dhe shqip poshtë saj.",
           "Disa fjali kanë zgjedhje (p.sh. cila hyrje, cila ditë). Prek zgjedhjen e duhur dhe fjalia ndryshon vetë.",
-          "Me “Lexoje me zë” telefoni e lexon fjalinë. Me “Ekran i plotë” shkronjat zmadhohen shumë; nëse e kthen telefonin anash, edhe më shumë. Prek ekranin për ta mbyllur.",
-          "Jepja telefonin tjetrit: ai prek butonat e përgjigjes poshtë (Po, Jo, Prit pak, Kati i dytë…) dhe ti e sheh përgjigjen në gjuhën tënde.",
+          "Me “Lexoje me zë” telefoni e lexon fjalinë turqisht. Me “Ekran i plotë” shkronjat zmadhohen shumë; nëse e kthen telefonin anash, edhe më shumë. Prek ekranin për ta mbyllur.",
+          "Jepja telefonin tjetrit: ai prek butonat e përgjigjes poshtë, të shkruar turqisht (Evet, Hayır, Biraz bekle, 2. kat…), dhe ti e sheh përgjigjen shqip.",
           "Prek yllin e fjalisë: shtohet te “Të preferuarat” lart (deri në 6)."
         ],
         "tip": "Rreshti gri poshtë turqishtes është shqiptimi i saj me shkronja shqipe. Mund ta fikësh te Preferencat.",
@@ -1078,10 +1140,10 @@
         "steps": [
           "Te Biseda e shpejtë shko te “Fjalitë e mia” dhe prek “Shto fjali”.",
           "Shkruaj njërën gjuhë. Nëse e di edhe tjetrën, shkruaje vetë; përndryshe prek “Përkthe automatikisht”.",
-          "Prek “Ruaj”. Fjalia shfaqet me etiketën “Jotja” dhe mund ta tregosh, ta dëgjosh dhe ta fiksosh si çdo fjali tjetër.",
-          "Për ta ndryshuar ose fshirë, hape dhe prek “Ndrysho”."
+          "Prek “Ruaj”. Fjalia qëndron te “Fjalitë e mia” dhe në kërkim del me etiketën “Jotja”; mund ta tregosh ose ta dëgjosh si çdo fjali tjetër.",
+          "Për ta ndryshuar ose fshirë, prek lapsin pranë saj ose hape dhe prek “Ndrysho”."
         ],
-        "tip": "Deri në 50 fjali. Përkthimi automatik kërkon hyrje në llogari dhe llogaritet në përkthimet ditore.",
+        "tip": "Deri në 50 fjali. Përkthimi automatik kërkon hyrje në llogari dhe llogaritet në përkthimet ditore. Kur del nga llogaria, fjalitë e tua fshihen nga telefoni; mbeten në llogari dhe kthehen kur hyn përsëri.",
         "cta": "Shto fjali"
       },
       "translate": {
@@ -1089,14 +1151,26 @@
         "intro": "Për të kuptuar një mesazh, një shpallje ose atë që të shkroi dikush. Zhargoni dhe e folmja e Kosovës përkthehen sipas kuptimit.",
         "steps": [
           "Hyr në llogari (mjafton llogaria falas) dhe hap Përkthimin.",
-          "Zgjidh drejtimin: turqisht → shqip ose shqip → turqisht. Butoni me shigjeta e ndërron drejtimin.",
+          "Zgjidh drejtimin: turqisht → shqip ose shqip → turqisht. Kur e ndërron drejtimin, përkthimi i fundit bëhet teksti i ri.",
           "Kur përkthen nga turqishtja, zgjidh llojin e shqipes: “Kosovë” (e folur) ose “Standarde” (zyrtare).",
-          "Shkruaj ose ngjit tekstin (deri në {maxChars} shenja) dhe prek “Përkthe”.",
-          "Merre rezultatin me “Kopjo”. Nëse teksti ka zhargon, poshtë shfaqen shënimet “Kuptimi”.",
+          "Shkruaje ose ngjite tekstin, ose prek mikrofonin dhe thuaje (deri në {maxChars} shenja), pastaj prek “Përkthe”.",
+          "Kopjoje rezultatin, tregoja tjetrit në ekran të plotë ose ruaje me “Shto te fjalitë e mia”: pastaj e ke edhe pa internet. Nëse teksti ka zhargon, poshtë shfaqen shënimet “Kuptimi”.",
           "Nëse përkthimi është gabim, prek “Përkthim i gabuar?” dhe shkruaj të saktin. Ekipi ynë e shqyrton."
         ],
         "tip": "Me llogari falas ke {freeTranslations} përkthime në ditë; rinovohen çdo ditë. Për shëndet ose çështje ligjore pyet një përkthyes.",
         "cta": "Hap Përkthimin"
+      },
+      "live": {
+        "title": "Bisedë e drejtpërdrejtë",
+        "intro": "Kur flet ballë për ballë me dikë: secili flet në gjuhën e vet dhe përkthimi del menjëherë në ekran.",
+        "steps": [
+          "Hap Përkthimin dhe prek “Bisedë e drejtpërdrejtë” lart. Duhet të kesh hyrë në llogari (mjafton llogaria falas).",
+          "Prek “Fol shqip”, thuaje dhe preke përsëri kur të mbarosh. Turqishtja del me shkronja të mëdha: ktheja ekranin tjetrit.",
+          "Tjetri prek “Türkçe konuş” dhe përgjigjet turqisht. Ti e sheh menjëherë në shqip.",
+          "Nëse diçka u kuptua gabim, prek “Ndrysho” dhe korrigjoje fjalinë. Ku ka zhurmë, në vend që të flisni, prekni “Shkruaj”."
+        ],
+        "tip": "Çdo fjali llogaritet te përkthimet e ditës (me llogari falas {freeTranslations} në ditë). Shqipja e folur nuk njihet aq mirë sa turqishtja: shikoje fjalinë e dëgjuar, mbi përkthim.",
+        "cta": "Hap bisedën e drejtpërdrejtë"
       },
       "learn": {
         "title": "Mësimet",
@@ -1119,7 +1193,7 @@
           "Hap Fjalorin dhe kërko fjalën. E gjen edhe me gabime shkronjash (p.sh. c në vend të ç).",
           "Ngushto me filtrat sipas llojit të fjalës.",
           "Prek një fjalë: hapet kuptimi, një shembull, prejardhja dhe burimet.",
-          "Nga fundi i faqes mund ta provosh fjalën te Përkthimi ose te Biseda e shpejtë."
+          "Butoni “Provoje te Përkthimi” në fund të faqes e çon fjalën drejt te Përkthimi."
         ],
         "tip": "Fjalët me shënimin “Ende pa u kontrolluar nga një folës vendas” po i shqyrtojnë folës vendas të Prishtinës.",
         "cta": "Hap fjalorin"
@@ -1168,7 +1242,7 @@
         "intro": "Te skeda “Llogaria” e panelit janë plani yt, mënyra e hyrjes dhe të dhënat e tua.",
         "steps": [
           "Fjalëkalimi: vendose ose ndryshoje. Nëse e ke harruar, te ekrani i hyrjes prek “Kam harruar fjalëkalimin”; lidhja në email të çon te fjalëkalimi i ri.",
-          "Gjuha e ndërfaqes dhe emailet e marketingut: ndryshoji kurdo.",
+          "Emailet e marketingut: aktivizoji ose çaktivizoji kurdo. Gjuha e ndërfaqes është te skeda “Preferencat”.",
           "“Shkarko të dhënat e mia”: gjithçka nga llogaria në një skedar.",
           "“Dil nga të gjitha pajisjet”: nëse e ke humbur telefonin.",
           "“Fshi llogarinë”: profili, progresi dhe të preferuarat fshihen përgjithmonë."
@@ -1217,7 +1291,7 @@
     "trouble": [
       {
         "q": "“Lexoje me zë” nuk punon ose thotë që nuk ka zë.",
-        "a": "Disa telefona nuk kanë zërin e duhur të instaluar. Shiko gjuhët e “Tekst në të folur” (TTS) te cilësimet e telefonit. Deri atëherë trego tekstin me “Ekran i plotë”: funksionon."
+        "a": "Zëri i fjalive të gatshme vjen me aplikacionin. Fjalitë që i shton vetë i lexon zëri i telefonit, dhe disa telefona nuk e kanë zërin e duhur: shiko gjuhët e “Tekst në të folur” (TTS) te cilësimet e telefonit. Deri atëherë trego tekstin me “Ekran i plotë”: funksionon."
       },
       {
         "q": "Nuk më erdhi emaili i konfirmimit ose i hyrjes.",

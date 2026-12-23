@@ -2,7 +2,7 @@
 // Deterministic for a given seed, so server and client render the same first exercise.
 
 import type { Item } from "@/lib/content/model";
-import { normalizeForSearch } from "@/lib/text";
+import { normalizeForSearch } from "../text.ts";
 
 export type Exercise =
   | { kind: "learn"; item: Item }
@@ -43,24 +43,54 @@ function shuffle<T>(list: readonly T[], random: () => number): T[] {
   return out;
 }
 
-const words = (s: string) => s.replace(/[.,!?;:…]/g, "").split(/\s+/).filter(Boolean);
+/** Notes in brackets are for reading, not part of the answer: "bir (1)" → "bir". */
+const bare = (text: string) => text.replace(/\s*\([^)]*\)/g, "").trim() || text;
+const words = (s: string) => bare(s).replace(/[.,!?;:…]/g, "").split(/\s+/).filter(Boolean);
 const isPhrase = (item: Item) => words(item.sq).length >= 2;
+/** "A / B" are two ways to say it, not one sentence to put in order. */
+const canOrder = (item: Item) => isPhrase(item) && !words(item.sq).includes("/");
+const canType = (item: Item) => !isPhrase(item) && bare(item.sq).length <= 14;
+/** Small letters by Turkish rules, each text once: comparing every word with every other asks for the same ones thousands of times. */
+const folded = new Map<string, string>();
+const fold = (text: string) => {
+  let small = folded.get(text);
+  if (small === undefined) folded.set(text, (small = text.toLocaleLowerCase("tr")));
+  return small;
+};
+const sameText = (a: string, b: string) => fold(a) === fold(b);
 
 /**
  * 3 wrong options. Same-lesson items first (similar topic = a real choice), then items
  * of the same shape (word vs sentence) from other lessons, so the answer isn't obvious.
+ * Never another word with the same meaning ("si" next to "qysh"): it would be right too.
  */
 function options(item: Item, lessonItems: Item[], extraPool: Item[], field: "sq" | "tr", random: () => number): string[] {
-  const usable = (p: Item) => p.id !== item.id && p[field] !== item[field];
+  const usable = (p: Item) => p.id !== item.id && !sameText(p.sq, item.sq) && !sameText(p.tr, item.tr);
   const sameShape = (p: Item) => isPhrase(p) === isPhrase(item);
-  const candidates = [
-    ...shuffle(lessonItems.filter(usable), random),
-    ...shuffle(extraPool.filter((p) => usable(p) && sameShape(p)), random),
-  ]
-    .map((p) => p[field])
-    .filter((v, i, all) => all.indexOf(v) === i && v !== item[field])
-    .slice(0, 3);
-  return shuffle([item[field], ...candidates], random);
+  const wrong: string[] = [];
+  for (const p of [...shuffle(lessonItems.filter(usable), random), ...shuffle(extraPool.filter((p) => usable(p) && sameShape(p)), random)]) {
+    if (!wrong.some((other) => sameText(other, p[field]))) wrong.push(p[field]);
+    if (wrong.length === 3) break;
+  }
+  return shuffle([item[field], ...wrong], random);
+}
+
+/** Four words for "match pairs", all different on both sides, so every pair has exactly one partner. */
+function pairs(items: Item[], random: () => number): Item[] {
+  const out: Item[] = [];
+  for (const item of shuffle(items, random)) {
+    if (out.length < 4 && !out.some((o) => sameText(o.sq, item.sq) || sameText(o.tr, item.tr))) out.push(item);
+  }
+  return out;
+}
+
+/**
+ * The right-hand column of "match pairs": properly mixed (it used to be the left one moved up by one, so the
+ * answers could be read off). Always the same for the same words, so server and browser agree.
+ */
+export function matchOrder(items: Item[]): Item[] {
+  const mixed = shuffle(items, rng(seedFrom(items.map((i) => i.id).join("|"))));
+  return mixed.every((item, i) => item === items[i]) ? [...items.slice(1), items[0]] : mixed;
 }
 
 /**
@@ -80,13 +110,14 @@ export function buildLesson(items: Item[], seed: number, extraPool: Item[] = [])
     }
   }
 
-  if (items.length >= 4) out.push({ kind: "match", items: shuffle(items, random).slice(0, 4) });
+  const matching = pairs(items, random);
+  if (matching.length === 4) out.push({ kind: "match", items: matching });
 
-  for (const item of shuffle(items.filter(isPhrase), random).slice(0, 2)) {
+  for (const item of shuffle(items.filter(canOrder), random).slice(0, 2)) {
     out.push({ kind: "order", item, tiles: shuffle(words(item.sq), random) });
   }
 
-  for (const item of shuffle(items.filter((i) => !isPhrase(i) && i.sq.length <= 14), random).slice(0, 2)) {
+  for (const item of shuffle(items.filter(canType), random).slice(0, 2)) {
     out.push({ kind: "type", item });
   }
 
@@ -100,8 +131,8 @@ export function buildLesson(items: Item[], seed: number, extraPool: Item[] = [])
 export function buildReview(items: Item[], seed: number, extraPool: Item[] = []): Exercise[] {
   const random = rng(seed);
   const out: Exercise[] = shuffle(items, random).map((item, i) => {
-    if (i % 3 === 1 && !isPhrase(item) && item.sq.length <= 14) return { kind: "type", item } as const;
-    if (i % 3 === 2 && isPhrase(item)) return { kind: "order", item, tiles: shuffle(words(item.sq), random) } as const;
+    if (i % 3 === 1 && canType(item)) return { kind: "type", item } as const;
+    if (i % 3 === 2 && canOrder(item)) return { kind: "order", item, tiles: shuffle(words(item.sq), random) } as const;
     return {
       kind: "choose",
       item,
@@ -109,7 +140,8 @@ export function buildReview(items: Item[], seed: number, extraPool: Item[] = [])
       options: options(item, items, extraPool, i % 2 ? "sq" : "tr", random),
     } as const;
   });
-  if (items.length >= 4) out.push({ kind: "match", items: shuffle(items, random).slice(0, 4) });
+  const matching = pairs(items, random);
+  if (matching.length === 4) out.push({ kind: "match", items: matching });
   return out;
 }
 
@@ -133,13 +165,16 @@ export type TypedResult = "exact" | "accents" | "wrong";
 /**
  * Typed answers: accents and punctuation don't make an answer wrong (people on Turkish
  * keyboards can't easily type ë), but we say when the spelling should have ë/ç.
+ * For "A / B" either one is right; notes in brackets don't have to be typed.
  */
 export function checkTyped(input: string, expected: string, locale: "sq" | "tr" = "sq"): TypedResult {
-  if (strict(input, locale) === strict(expected, locale)) return "exact";
-  if (loose(input) === loose(expected)) return "accents";
+  const typed = bare(input);
+  const accepted = [bare(expected), ...bare(expected).split(/\s+\/\s+/)];
+  if (accepted.some((answer) => strict(typed, locale) === strict(answer, locale))) return "exact";
+  if (accepted.some((answer) => loose(typed) === loose(answer))) return "accents";
   return "wrong";
 }
 
 export function checkOrder(tiles: string[], expected: string, locale: "sq" | "tr" = "sq"): boolean {
-  return strict(tiles.join(" "), locale) === strict(expected, locale);
+  return strict(tiles.join(" "), locale) === strict(bare(expected), locale);
 }

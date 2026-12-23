@@ -19,7 +19,7 @@ export type Preferences = {
   showReading: boolean;
   /** Lessons per day the person wants to finish. */
   dailyGoal: number;
-  /** Optional first name for the greeting. Never leaves the device. */
+  /** Optional first name for the greeting. Synced with the account, shown to nobody else. */
   nickname: string;
 };
 

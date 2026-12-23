@@ -30,12 +30,14 @@ import {
 } from "lucide-react";
 import { intlLocale, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
+import { counted } from "@/lib/format";
 import { sectionHref } from "@/lib/site";
 import { OPEN_GUIDE_EVENT, usePreferences } from "@/lib/preferences";
-import { getDB, listFavorites } from "@/lib/offline-db";
+import { getDB, lastSync, listFavorites } from "@/lib/offline-db";
 import { freezeReady, getLessonProgress, getStreak, getToday, getWeek, syncWithAccount, weakItemIds, type Week } from "@/lib/learn/progress";
-import { courseOf, TURKISH_PREFIX, type Course } from "@/lib/learn/course";
+import { courseOf, statIds, TURKISH_PREFIX, type Course } from "@/lib/learn/course";
 import { speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
+import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { Confetti } from "@/components/confetti";
 import { Toast } from "@/components/toast";
 import { getInviteInfo, type InviteInfo } from "./actions";
@@ -47,6 +49,8 @@ type Stats = {
   streak: number;
   longest: number;
   lessons: number;
+  /** Lessons finished in all, repeats included: the Turkish course has only six different ones. */
+  finished: number;
   words: number;
   favorites: number;
   today: number;
@@ -56,17 +60,17 @@ type Stats = {
   freezeReady: boolean;
   week: Week | null;
 };
-const EMPTY: Stats = { streak: 0, longest: 0, lessons: 0, words: 0, favorites: 0, today: 0, review: 0, frozen: false, freezeReady: false, week: null };
+const EMPTY: Stats = { streak: 0, longest: 0, lessons: 0, finished: 0, words: 0, favorites: 0, today: 0, review: 0, frozen: false, freezeReady: false, week: null };
 
 /** Numbers for the course being learned (Albanian or Turkish progress are counted apart). */
-async function loadStats(course: Course, premium: boolean): Promise<Stats> {
+async function loadStats(course: Course, premium: boolean, wordIds: string[]): Promise<Stats> {
   const inCourse = (key: string) => (course === "tr") === key.startsWith(TURKISH_PREFIX);
   const [streak, lessons, favorites, today, review, words, ready, week] = await Promise.all([
     getStreak({ premium }),
     getLessonProgress(),
     listFavorites().catch(() => []),
     getToday(),
-    weakItemIds(50, course),
+    weakItemIds(50, course, premium ? undefined : statIds(wordIds, course)),
     getDB()
       .itemStats.filter((r) => r.correct > 0 && inCourse(r.itemId))
       .count()
@@ -74,10 +78,12 @@ async function loadStats(course: Course, premium: boolean): Promise<Stats> {
     freezeReady(),
     getWeek(course),
   ]);
+  const done = Object.values(lessons).filter((row) => inCourse(row.lessonSlug));
   return {
     streak: streak.current,
     longest: streak.longest,
-    lessons: Object.keys(lessons).filter((slug) => inCourse(slug) && !slug.endsWith("review")).length,
+    lessons: done.length,
+    finished: done.reduce((sum, row) => sum + row.attempts, 0),
     words,
     favorites: favorites.length,
     today: today.sessions,
@@ -94,9 +100,11 @@ export function Dashboard({
   t,
   nav,
   initialTab,
+  userId,
   email,
   premium,
   phrase,
+  wordIds,
   preferences,
   account,
 }: {
@@ -104,9 +112,12 @@ export function Dashboard({
   t: Messages["dashboard"];
   nav: Messages["nav"];
   initialTab: Tab;
+  userId: string;
   email: string;
   premium: boolean;
   phrase: { tr: string; sq: string; audio?: string } | null;
+  /** Words the review can show (see LearnHome). */
+  wordIds: string[];
   preferences: ReactNode;
   account: ReactNode;
 }) {
@@ -162,7 +173,7 @@ export function Dashboard({
               aria-controls={`${baseId}-panel-${key}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => select(key)}
-              className={`pressable relative z-10 flex h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold min-[380px]:text-[15px] ${
+              className={`pressable relative z-10 flex h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[14px] font-semibold min-[380px]:text-[15px] cramped:text-[12px] ${
                 selected ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
@@ -185,7 +196,7 @@ export function Dashboard({
         >
           {key === tab &&
             (key === "overview" ? (
-              <Overview lang={lang} t={t} nav={nav} email={email} premium={premium} phrase={phrase} onPreferences={() => select("preferences")} />
+              <Overview lang={lang} t={t} nav={nav} userId={userId} email={email} premium={premium} phrase={phrase} wordIds={wordIds} onPreferences={() => select("preferences")} />
             ) : key === "preferences" ? (
               preferences
             ) : (
@@ -211,17 +222,21 @@ function Overview({
   lang,
   t,
   nav,
+  userId,
   email,
   premium,
   phrase,
+  wordIds,
   onPreferences,
 }: {
   lang: Locale;
   t: Messages["dashboard"];
   nav: Messages["nav"];
+  userId: string;
   email: string;
   premium: boolean;
   phrase: { tr: string; sq: string; audio?: string } | null;
+  wordIds: string[];
   onPreferences: () => void;
 }) {
   const prefs = usePreferences();
@@ -234,17 +249,29 @@ function Overview({
     let alive = true;
     // The greeting depends on the local clock, so it's set in the browser only.
     const timer = setTimeout(() => setHello(greeting(t)), 0);
-    loadStats(course, premium).then((s) => alive && setStats(s));
-    // Signed in: merge progress from other devices, then refresh the numbers.
-    syncWithAccount()
-      .then((changed) => (changed ? loadStats(course, premium) : null))
-      .then((s) => s && alive && setStats(s))
-      .catch(() => {});
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const show = async () => {
+      const numbers = await loadStats(course, premium, wordIds);
+      if (alive) setStats(numbers);
+    };
+    void (async () => {
+      // What is on this phone shows at once, if it is this account's. On a new phone (nothing there yet) or a shared
+      // one (somebody else's numbers) the tiles wait for the account, but not forever.
+      const mine = (await lastSync("learn").catch(() => null))?.account === userId;
+      if (mine) await show();
+      else late = setTimeout(show, 6000);
+      // Merge progress and favourites from other devices, then refresh the numbers.
+      const favorites = import("@/lib/favorites/sync").then((m) => m.syncFavoritesWithAccount()).catch(() => false);
+      const changed = await Promise.all([syncWithAccount(), favorites]);
+      clearTimeout(late);
+      if (!mine || changed.includes(true)) await show();
+    })().catch(() => {});
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearTimeout(late);
     };
-  }, [t, course, premium]);
+  }, [t, course, premium, wordIds, userId]);
 
   const name = prefs.nickname || email.split("@")[0];
   const s = stats ?? EMPTY;
@@ -286,10 +313,10 @@ function Overview({
 
       {/* Stats */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-busy={!stats}>
-        <StatTile i={0} Icon={Flame} value={s.streak} label={t.statStreak} tone="text-orange-500" hot={s.streak > 0} />
-        <StatTile i={1} Icon={GraduationCap} value={s.lessons} label={t.statLessons} tone="text-accent-text" />
-        <StatTile i={2} Icon={BookOpen} value={s.words} label={t.statWords} tone="text-emerald-600 dark:text-emerald-400" />
-        <StatTile i={3} Icon={Star} value={s.favorites} label={t.statFavorites} tone="text-brand-gold" />
+        <StatTile i={0} Icon={Flame} value={stats?.streak} label={t.statStreak} tone="text-orange-500" hot={s.streak > 0} />
+        <StatTile i={1} Icon={GraduationCap} value={stats?.lessons} label={t.statLessons} tone="text-accent-text" />
+        <StatTile i={2} Icon={BookOpen} value={stats?.words} label={t.statWords} tone="text-emerald-600 dark:text-emerald-400" />
+        <StatTile i={3} Icon={Star} value={stats?.favorites} label={t.statFavorites} tone="text-brand-gold" />
       </section>
 
       <GoalCard lang={lang} t={t} goal={prefs.dailyGoal} done={s.today} review={s.review} ready={!!stats} onEdit={onPreferences} />
@@ -301,7 +328,7 @@ function Overview({
       {/* Quick access */}
       <section>
         <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">{t.quickTitle}</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 cramped:grid-cols-1">
           {(
             [
               { key: "quickTalk", Icon: MessageCircle },
@@ -320,7 +347,8 @@ function Overview({
                 <Icon aria-hidden="true" className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1 text-[15px] leading-tight font-semibold">{nav[key]}</span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted/60 transition-transform group-hover:translate-x-0.5" />
+              {/* No room for it on phones: "Bisedë e shpejtë" would take three lines. */}
+              <ChevronRight aria-hidden="true" className="hidden h-4 w-4 text-muted/60 transition-transform group-hover:translate-x-0.5 sm:block" />
             </Link>
           ))}
         </div>
@@ -363,10 +391,10 @@ function WeekCard({ lang, t, stats, premium }: { lang: Locale; t: Messages["dash
     : week.sessions === 0
       ? t.weekEmpty
       : diff > 0
-        ? t.weekBetter.replace("{n}", String(diff))
+        ? counted(t, "weekBetter", diff)
         : diff === 0
           ? t.weekSame
-          : t.weekLess.replace("{n}", String(-diff));
+          : counted(t, "weekLess", -diff);
 
   return (
     <section className="fade-in rounded-3xl bg-surface p-5 shadow-card ring-1 ring-hairline">
@@ -399,7 +427,9 @@ function WeekCard({ lang, t, stats, premium }: { lang: Locale; t: Messages["dash
           ] as const
         ).map(([value, label]) => (
           <div key={label} className="rounded-2xl bg-surface-2 px-2 py-2.5">
-            <dd className="text-[22px] leading-none font-bold tabular-nums">{value}</dd>
+            <dd className="text-[22px] leading-none font-bold tabular-nums">
+              {week ? value : <span aria-hidden="true" className="skeleton mx-auto block h-[22px] w-8 rounded" />}
+            </dd>
             <dt className="mt-1 text-[12px] text-muted">{label}</dt>
           </div>
         ))}
@@ -585,12 +615,17 @@ function useCountUp(value: number) {
   return shown;
 }
 
-function StatTile({ i, Icon, value, label, tone, hot }: { i: number; Icon: LucideIcon; value: number; label: string; tone: string; hot?: boolean }) {
-  const shown = useCountUp(value);
+/** `value` undefined: not known yet. Showing 0 until then would look as if everything was lost. */
+function StatTile({ i, Icon, value, label, tone, hot }: { i: number; Icon: LucideIcon; value: number | undefined; label: string; tone: string; hot?: boolean }) {
+  const shown = useCountUp(value ?? 0);
   return (
     <div style={{ "--i": i } as CSSProperties} className="fade-in rounded-2xl bg-surface p-3.5 shadow-card ring-1 ring-hairline">
       <Icon aria-hidden="true" className={`h-6 w-6 ${tone} ${hot ? "float" : ""}`} fill={hot ? "currentColor" : "none"} />
-      <p className="mt-2 text-[28px] leading-none font-bold tabular-nums">{shown}</p>
+      {value === undefined ? (
+        <div aria-hidden="true" className="skeleton mt-2 h-7 w-10 rounded" />
+      ) : (
+        <p className="mt-2 text-[28px] leading-none font-bold tabular-nums">{shown}</p>
+      )}
       <p className="mt-1 text-[13px] leading-tight text-muted">{label}</p>
     </div>
   );
@@ -654,17 +689,17 @@ function GoalCard({
         <div className="min-w-0 flex-1">
           <h2 className="text-[13px] font-medium text-muted">{t.goalTitle}</h2>
           <p className="text-[22px] font-bold tabular-nums">
-            {t.goalProgress.replace("{done}", String(Math.min(done, goal))).replace("{goal}", String(goal))}
+            {counted(t, "goalProgress", goal, { done: Math.min(done, goal), goal })}
           </p>
           <p aria-live="polite" className="text-[14px] text-muted">
-            {ready ? (complete ? t.goalDone : t.goalTodo.replace("{n}", String(goal - done))) : " "}
+            {ready ? (complete ? t.goalDone : counted(t, "goalTodo", goal - done)) : " "}
           </p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={review > 0 && complete ? `/${lang}/learn/review` : sectionHref("learn", lang)}
-          className="pressable inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-4 text-[15px] font-semibold text-on-accent hover:bg-accent-pressed"
+          className="pressable inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-3 text-[15px] font-semibold whitespace-nowrap text-on-accent hover:bg-accent-pressed"
         >
           <GraduationCap aria-hidden="true" className="h-[18px] w-[18px]" />
           {review > 0 && complete ? t.goalReview : t.goalCta}
@@ -672,7 +707,7 @@ function GoalCard({
         <button
           type="button"
           onClick={onEdit}
-          className="pressable inline-flex h-11 items-center justify-center rounded-full px-4 text-[15px] font-semibold text-accent-text hover:bg-accent-soft"
+          className="pressable inline-flex h-11 items-center justify-center rounded-full px-2.5 text-[15px] font-semibold whitespace-nowrap text-accent-text hover:bg-accent-soft"
         >
           {t.goalEdit}
         </button>
@@ -692,20 +727,23 @@ function PhraseOfTheDay({
 }) {
   const [flipped, setFlipped] = useState(false);
   // Front = the language being learned.
-  const front = direction === "tr-sq" ? { text: phrase.sq, lang: "sq" } : { text: phrase.tr, lang: "tr" };
+  const front: { text: string; lang: "sq" | "tr" } = direction === "tr-sq" ? { text: phrase.sq, lang: "sq" } : { text: phrase.tr, lang: "tr" };
   const back = direction === "tr-sq" ? { text: phrase.tr, lang: "tr" } : { text: phrase.sq, lang: "sq" };
+  const canPlay = useCanPlay(front.text, front.lang, { recorded: front.lang === "sq" && !!phrase.audio });
   return (
     <section className="fade-in">
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="text-[13px] font-medium text-muted">{t.phraseTitle}</h2>
-        <button
-          type="button"
-          onClick={() => (front.lang === "sq" ? speakAlbanian(phrase.sq, phrase.audio) : speakTurkish(phrase.tr))}
-          className="pressable flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-accent-text hover:bg-accent-soft"
-        >
-          <Volume2 aria-hidden="true" className="h-4 w-4" />
-          {t.listen}
-        </button>
+        <h2 className="flex h-9 items-center text-[13px] font-medium text-muted">{t.phraseTitle}</h2>
+        {canPlay && (
+          <button
+            type="button"
+            onClick={() => (front.lang === "sq" ? speakAlbanian(phrase.sq, phrase.audio) : speakTurkish(phrase.tr))}
+            className="pressable flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <Volume2 aria-hidden="true" className="h-4 w-4" />
+            {t.listen}
+          </button>
+        )}
       </div>
       <button type="button" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped} data-flipped={flipped} className="flip block w-full text-left">
         <span className="flip-inner">
@@ -722,7 +760,7 @@ function PhraseOfTheDay({
             <span lang={back.lang} className="text-[24px] leading-tight font-bold">
               {back.text}
             </span>
-            <span lang={front.lang} className="mt-2 text-[14px] text-on-accent/80">
+            <span lang={front.lang} className="mt-2 text-[14px] text-on-accent/90">
               {front.text}
             </span>
           </span>
@@ -756,7 +794,7 @@ function Badges({
     { key: "streak7", Icon: Trophy, unlocked: stats.longest >= 7 },
     { key: "words25", Icon: BookOpen, unlocked: stats.words >= 25 },
     { key: "favorites3", Icon: Star, unlocked: stats.favorites >= 3 },
-    { key: "lessons10", Icon: Award, unlocked: stats.lessons >= 10 },
+    { key: "lessons10", Icon: Award, unlocked: stats.finished >= 10 },
   ];
   const count = list.filter((b) => b.unlocked).length;
   const active = list.find((b) => b.key === selected);

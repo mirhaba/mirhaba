@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { hasLocale, intlLocale, type Locale } from "@/i18n/config";
+import { hasLocale, intlLocale, KOSOVO_TIME, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
+import { Outage } from "@/lib/supabase/outage";
 import { createClient } from "@/lib/supabase/server";
 import { getEntitlement } from "@/lib/billing/entitlement";
 import { getAdmin } from "@/lib/admin/auth";
 import { syncRecentPendingPayments } from "@/lib/payments/service";
+import { TERMS_VERSION } from "@/lib/consent";
 import { checkLimit } from "@/lib/rate-limit";
-import { getQuickTalk } from "@/lib/content/queries";
+import { freeWordIds } from "@/lib/content/model";
+import { getQuickTalk, getTracks } from "@/lib/content/queries";
 import { AccountSettings } from "./account-settings";
 import { Dashboard, type Tab } from "./dashboard";
 import { PreferencesPanel } from "./preferences-panel";
@@ -46,19 +49,26 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
   // Premium status below is current. No request is made when there is nothing pending.
   if (await checkLimit("paymentCheckUser", auth.user.id)) await syncRecentPendingPayments(auth.user.id).catch(() => {});
 
-  const [{ data: profile }, entitlement, { data: isModerator }, admin, query, quickTalk] = await Promise.all([
-    supabase.from("profiles").select("ui_lang, marketing_opt_in, age_confirmed_at").eq("id", auth.user.id).single(),
+  const [{ data: profile, error: unknown }, { data: agreed }, entitlement, { data: isModerator }, admin, query, quickTalk, tracks] = await Promise.all([
+    supabase.from("profiles").select("ui_lang, marketing_opt_in, age_confirmed_at").eq("id", auth.user.id).maybeSingle(),
+    supabase.from("consents").select("version").eq("user_id", auth.user.id).eq("type", "terms").order("at", { ascending: false }).limit(1).maybeSingle(),
     getEntitlement(),
     supabase.rpc("is_moderator"),
     getAdmin(),
     searchParams,
     getQuickTalk().catch(() => null),
+    getTracks(),
   ]);
 
+  if (unknown) throw new Outage(unknown.message); // not known isn't "hasn't accepted the terms yet"
   if (!profile?.age_confirmed_at) return <ConsentForm lang={lang} t={t.consent} />;
+  // The terms changed since they agreed. (Nothing found = the question itself failed: don't bother them then.)
+  if (agreed && agreed.version !== TERMS_VERSION) {
+    return <ConsentForm lang={lang} t={t.consent} again={{ marketing: profile.marketing_opt_in }} />;
+  }
 
   const activeUntil = entitlement.activeUntil
-    ? new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "long" }).format(new Date(entitlement.activeUntil))
+    ? new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "long", timeZone: KOSOVO_TIME }).format(new Date(entitlement.activeUntil))
     : null;
 
   const tab: Tab = query.password === "1" ? "account" : query.tab === "preferences" || query.tab === "account" ? query.tab : "overview";
@@ -69,9 +79,11 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
       t={t.dashboard}
       nav={t.nav}
       initialTab={tab}
+      userId={auth.user.id}
       email={auth.user.email ?? ""}
       premium={!!activeUntil}
       phrase={phraseOfTheDay(quickTalk)}
+      wordIds={freeWordIds(tracks)}
       preferences={
         <PreferencesPanel
           lang={lang}

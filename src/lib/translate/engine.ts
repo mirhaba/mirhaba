@@ -132,19 +132,25 @@ export type TranslationRequest = {
   uiLang: ReaderLang;
   /** Entries that apply to this text: pass `matchGlossary(text, allEntries)`. */
   glossary: SlangEntry[];
+  /** The text was said, not typed (live conversation): it may contain words the speech recognition misheard. */
+  spoken?: boolean;
 };
+
+/** Only sent with spoken text, so typed translations (and the regression run) stay exactly as they were. */
+const SPOKEN_NOTE = `The text was spoken and written down by speech recognition: words may be misheard, joined or misspelled, and punctuation may be missing. Read it aloud, work out what the person most likely said in a face-to-face conversation, and translate that. In Albanian the question word "A" is often glued to the next word: "Abon me…" is "A bon me…" (may I…?), "Aflet kush…" is "A flet kush…" (does anyone speak…?), "Akeni…" is "A keni…" (do you have…?). If a word makes no sense, go by its sound, never invent facts, numbers or names, and never mention the recognition.`;
 
 export function targetName(direction: Direction, variant: AlbanianVariant) {
   return direction === "sq-tr" ? "Turkish" : variant === "kosovan" ? "Kosovan Albanian" : "standard Albanian";
 }
 
 /** The user message: request settings, the matched glossary, then the text. */
-export function buildUserMessage({ text, direction, variant, uiLang, glossary }: TranslationRequest): string {
+export function buildUserMessage({ text, direction, variant, uiLang, glossary, spoken }: TranslationRequest): string {
   const source = direction === "sq-tr" ? "Albanian (standard, Gheg or Prishtina slang)" : "Turkish (may include slang)";
   return [
     `Translate from ${source} into ${targetName(direction, variant)}.`,
     `Reader's language for notes: ${LANGUAGE_NAME[uiLang]}.`,
     glossary.length ? `Glossary (use these words):\n${glossaryForPrompt(glossary)}` : "",
+    spoken ? SPOKEN_NOTE : "",
     `<text>\n${text}\n</text>`,
   ]
     .filter(Boolean)

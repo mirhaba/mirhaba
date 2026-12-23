@@ -17,7 +17,7 @@ mini demos. Anyone can reopen it from the footer ("Nasıl kullanılır?").
 | Section | What it does | Account? |
 | --- | --- | --- |
 | **Hızlı Konuş** (Quick Talk), the home page | Ready-made Albanian phrases in 11 categories (greetings, delivery, landlord, work, doctor, bank, municipality, school, shopping, taxi…). Tap one to show it big on screen, read it aloud, or go full screen. Below it are **reply buttons** (Yes / No / Wait / 2nd floor…) the Kosovan taps to answer, and you see the answer in Turkish. Search by typing or by voice. | No |
-| **Çeviri** (Translate) | AI translation Turkish ⇄ Albanian, with a "Kosovan" or "Standard" Albanian option. Understands slang and adds "meaning" notes. "Wrong translation?" sends a correction to you. | Yes (free) |
+| **Çeviri** (Translate) | AI translation Turkish ⇄ Albanian, with a "Kosovan" or "Standard" Albanian option. Understands slang and adds "meaning" notes. You can speak instead of typing (microphone), listen to the result, show it full screen, and save it to "my phrases". "Wrong translation?" sends a correction to you. **Live conversation** (the card at the top): two people share one phone, each taps their own button and speaks, and the other reads and hears the translation. | Yes (free) |
 | **Öğren** (Learn) | 5-minute lessons: word cards, multiple choice, matching, sentence building, typing. Daily streak, review of weak words. Switch at the top to learn **Turkish** instead (for Albanian speakers). | No |
 | **Kosova Sözlüğü / Fjalori i Kosovës** (Kosovo dictionary) | Kosovo dialect forms (qysh, çka, bon…), regional words (kerr, gepek…), genuine slang, Turkish loanwords, Turkish slang → Kosovan, each on its own page with meaning, example and sources. | No |
 
@@ -54,16 +54,20 @@ Sign-up is email + password (with a confirmation link) or Google if you've turne
 
 ## Free vs Premium
 
-- Free: Quick Talk, dictionary, the current lessons, **5 translations a day**.
-- Premium: €5.99/month or €57.50/year, up to 300 translations a day, and "streak freeze" (missing one day a week doesn't
-  break the streak). Prices live in `src/lib/plans.ts`.
+- Free: Quick Talk, dictionary, the current lessons, **5 translations a day** (each line of a live conversation counts as one).
+- Premium: €5.99/month or €57.50/year, up to 300 translations a day, listening to dictionary words (once their sound is made, see
+  "Good to know before launch"), and "streak freeze" (missing one day a week doesn't break the streak). Prices live in `src/lib/plans.ts`.
 - **No auto-renewal.** People pay once by card on Raiffeisen's RaiAccept page; paying again adds time. While
   `RAIACCEPT_MODE=sandbox`, only admins can check out and everyone else sees "Premium coming soon".
 
 ## What works offline
 
-After one visit with internet: Quick Talk (including pinned and own phrases), lesson progress, and pages already opened.
-Translation, sign-in and payment need internet. Progress syncs to the account when the connection comes back.
+After one visit with internet: the start page (also from the home-screen icon), Quick Talk with its sounds, pinned and own phrases,
+lesson progress, and every lesson or dictionary page already opened. Translation, the account page, sign-in and payment need internet.
+Progress syncs to the account when the connection comes back.
+
+**Two people on one phone:** signing out removes the person's own phrases from the phone (they stay in the account), and when someone
+else signs in, they don't get the first person's favourites, phrases or progress.
 
 ## Your admin dashboard (`/admin`)
 
@@ -72,22 +76,33 @@ with that email, then go to `/admin` or Account → "Yönetim paneli". What you 
 
 | Page | Use it to |
 | --- | --- |
-| **Overview** | See users, Premium count, translations and AI cost today. |
-| **Quick Talk** | Edit categories, phrases, fill-in options and reply buttons. |
+| **Overview** | See users, Premium count, translations and AI cost today. Warns you when the database is behind the site. |
+| **Analytics** | See visitors, pages, countries and devices, counted in your own database. |
+| **Quick Talk** | Edit categories, phrases, fill-in options and reply buttons (and their order). Record a native speaker with your microphone. "No sound" and "old recording" labels show what needs attention. |
 | **Dictionary** (+ Sources) | Add/edit slang words; mark them verified once a native speaker checked them. |
 | **Lessons** | Edit tracks, units (free or Premium), lessons and words. |
 | **UI text** | Change any text on the site in either language without code, **including the whole help page** (keys starting with `help.`). |
 | **Fixed translations** | Force your own translation for a specific sentence. |
 | **Feedback** | Read messages and phrase corrections from the beta labels. Filter to people who speak both languages, jump straight to the phrase or word to fix, mark as done or delete. |
 | **Reports** | Approve/reject "Wrong translation?" reports (approving can create a fixed translation). |
-| **Users & Premium** | Find a user by email, give or end Premium by hand. |
+| **Users & Premium** | Find a user by email, give or end Premium by hand, make someone a **moderator** (they can review reports from their own account page, nothing else). |
 | **Payments** | See payments, re-check a stuck one, refund. |
+| **Premium waitlist** | Emails of people who want to know when Premium launches. Remove someone who asks for it. |
 | **Import starter content** | One-time copy of the bundled content into the database (after a fresh database). |
-| **System check** | Shows which environment variables / services are set up correctly. |
+| **System check** | Shows which settings and services work, whether the database is up to date, and which phrases have no sound. |
 | **Activity log** | Every admin change, who and when. |
+
+**Changing the order of things:** "Position in the list" on every category, phrase, word, track, unit and lesson. 1 = first; the others move along.
+
+**If a save fails,** the message under the button says why, and everything you typed stays.
 
 ## Good to know before launch
 
 - All Albanian content must be checked by native Prishtina speakers; dictionary words show "not checked yet" until marked verified.
 - Legal pages are drafts; company details (`src/lib/business.ts`) and contact emails are placeholders.
 - Reminders need the VAPID keys and the GitHub Actions cron secrets (see README → Engagement).
+- **Translation limit:** Groq's free plan allows about 100 translations a day for the whole site together. Before you invite many people, switch
+  your Groq account to pay-as-you-go (console.groq.com → Settings → Billing). **Admin → System check** shows your current limit.
+- **Privacy at Groq:** switch on "Zero Data Retention" (console.groq.com → Settings → Data Controls), so texts and recordings are never kept there.
+- **Sound for dictionary words:** needs a free Azure Speech key once, then `npm run audio:generate` makes all missing sounds (see README → Albanian audio).
+  Afterwards remove "(yakında)" / "(së shpejti)" from the Premium list in Admin → UI text.

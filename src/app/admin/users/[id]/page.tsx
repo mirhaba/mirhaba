@@ -2,14 +2,13 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm } from "../../_ui/form";
-import { Badge, Card, Field, Grid, inputClass, PageHeader } from "../../_ui/ui";
-import { endPremium, grantPremium } from "../actions";
+import { dateTime as date } from "../../_ui/time";
+import { Badge, Card, Field, Grid, inputClass, PageHeader, Select } from "../../_ui/ui";
+import { endPremium, grantPremium, setModerator } from "../actions";
 
 export const metadata = { title: "User" };
 // Private dashboard: pages read fresh data on every visit, so navigations may wait for it.
 export const instant = false;
-
-const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]">) {
   await requireAdmin();
@@ -49,16 +48,16 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
             <input type="hidden" name="user_id" value={id} />
             <Grid cols={3}>
               <Field label="Plan">
-                <select name="plan" defaultValue="monthly" className={inputClass}>
+                <Select name="plan" defaultValue="monthly">
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Length">
-                <select name="length" defaultValue="period" className={inputClass}>
+                <Select name="length" defaultValue="period">
                   <option value="period">One billing period</option>
                   <option value="days">Number of days →</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Days (if chosen)">
                 <input name="days" type="number" min={1} max={3660} defaultValue={30} className={inputClass} />
@@ -74,6 +73,25 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
             </ActionForm>
           </Card>
         )}
+
+        <Card
+          title="Moderator"
+          description="A moderator can approve or reject “Wrong translation?” reports from their own account page. They can't open this admin or see other people's accounts."
+        >
+          {profile?.role === "admin" ? (
+            <p className="text-[15px] text-muted">This account has the database role “admin”, which includes moderating.</p>
+          ) : (
+            <ActionForm
+              action={setModerator}
+              submitLabel={profile?.role === "moderator" ? "Remove as moderator" : "Make moderator"}
+              danger={profile?.role === "moderator"}
+              inline
+            >
+              <input type="hidden" name="user_id" value={id} />
+              <input type="hidden" name="role" value={profile?.role === "moderator" ? "user" : "moderator"} />
+            </ActionForm>
+          )}
+        </Card>
 
         <Card title="Subscription history">
           {(subs ?? []).length ? (

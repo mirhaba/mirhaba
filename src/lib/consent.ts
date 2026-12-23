@@ -5,6 +5,11 @@
 export const CONSENT_COOKIE = "MIRHABA_CONSENT";
 /** Bump when the cookie policy changes in a way that needs fresh consent: everyone is asked again. */
 export const COOKIE_POLICY_VERSION = "2026-11";
+/**
+ * Terms and privacy policy, stored with every member's consent. Bump when either changes in a way people
+ * must agree to: members are asked again the next time they open their account page.
+ */
+export const TERMS_VERSION = "2026-12";
 /** Ask again after 6 months, even without a policy change. */
 export const CONSENT_MAX_AGE = 60 * 60 * 24 * 180;
 

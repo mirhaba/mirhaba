@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { paymentsConfig } from "@/lib/payments/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm } from "../_ui/form";
+import { dateTime as when } from "../_ui/time";
 import { Badge, Card, inputClass, PageHeader } from "../_ui/ui";
 import { recheckPayment, refund } from "./actions";
 
@@ -31,7 +32,6 @@ type Row = {
 };
 
 const FILTERS = ["all", "succeeded", "pending", "failed", "refunded"] as const;
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
 const tone = { succeeded: "good", pending: "warn", failed: "neutral", refunded: "accent" } as const;
 
 export default async function PaymentsAdmin({ searchParams }: PageProps<"/admin/payments">) {
@@ -82,7 +82,7 @@ export default async function PaymentsAdmin({ searchParams }: PageProps<"/admin/
                     <p className="text-[16px] font-semibold">
                       {Number(p.amount).toFixed(2)} {p.currency} · {p.plan_id}
                     </p>
-                    <p className="truncate text-[14px] text-muted">
+                    <p className="text-[14px] text-muted [overflow-wrap:anywhere]">
                       {p.user_id ? (
                         <Link href={`/admin/users/${p.user_id}`} className="hover:text-foreground">
                           {p.email ?? p.user_id}
@@ -98,15 +98,15 @@ export default async function PaymentsAdmin({ searchParams }: PageProps<"/admin/
                     <Badge tone={tone[p.status]}>{p.status}</Badge>
                   </div>
                 </div>
-                <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13px] text-muted sm:grid-cols-2">
-                  <div>RaiAccept: {p.raiaccept_status ?? "—"}{p.status_code ? ` (code ${p.status_code})` : ""}</div>
-                  <div>Paid: {when(p.paid_at)}</div>
-                  <div className="break-all">Order: {p.raiaccept_order_id ?? "—"}</div>
-                  <div className="break-all">Reference: {p.reference ?? "—"}</div>
-                  <div>Last checked: {when(p.checked_at)}</div>
-                  {p.refund_requested_at && <div>Refund requested: {when(p.refund_requested_at)}</div>}
-                  {p.premium_revoked_at && <div>Premium taken back: {when(p.premium_revoked_at)}</div>}
-                </dl>
+                <ul className="mt-3 grid gap-x-6 gap-y-1 text-[13px] text-muted sm:grid-cols-2">
+                  <li>RaiAccept: {p.raiaccept_status ?? "—"}{p.status_code ? ` (code ${p.status_code})` : ""}</li>
+                  <li>Paid: {when(p.paid_at)}</li>
+                  <li className="break-all">Order: {p.raiaccept_order_id ?? "—"}</li>
+                  <li className="break-all">Reference: {p.reference ?? "—"}</li>
+                  <li>Last checked: {when(p.checked_at)}</li>
+                  {p.refund_requested_at && <li>Refund requested: {when(p.refund_requested_at)}</li>}
+                  {p.premium_revoked_at && <li>Premium taken back: {when(p.premium_revoked_at)}</li>}
+                </ul>
                 <div className="mt-3 flex flex-col gap-3 border-t border-hairline pt-3">
                   {p.raiaccept_order_id && p.status !== "refunded" && (
                     <ActionForm action={recheckPayment} submitLabel="Re-check with RaiAccept" inline>

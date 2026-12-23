@@ -2,10 +2,15 @@
 
 import { useEffect } from "react";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
-import { adoptPreferences, preferencesUpdatedAt, PREFERENCES_CHANGED_EVENT, readPreferences, storageGet, storageSet } from "@/lib/preferences";
-
-/** The account this phone last synced its preferences with. */
-const ACCOUNT_KEY = "mirhaba.prefsAccount";
+import {
+  adoptPreferences,
+  PREFERENCES_CHANGED_EVENT,
+  preferencesUpdatedAt,
+  PREFS_ACCOUNT_KEY,
+  readPreferences,
+  storageGet,
+  storageSet,
+} from "@/lib/preferences";
 
 const looksSignedIn = () => document.cookie.split("; ").includes(`${SIGNED_IN_HINT}=1`);
 
@@ -18,25 +23,32 @@ export function PreferencesSync() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let running = false;
+    let again = false;
 
     const sync = async () => {
-      if (running || !looksSignedIn()) return;
+      if (running) {
+        again = true; // changed while a sync is running: one more round when it's done
+        return;
+      }
       running = true;
       try {
-        const { syncPreferences } = await import("@/lib/preferences-sync-action");
-        const result = await syncPreferences({
-          prefs: readPreferences(),
-          updatedAt: preferencesUpdatedAt(),
-          account: storageGet(ACCOUNT_KEY),
-        });
-        if (result.signedIn && result.ok) {
-          if (result.prefs) adoptPreferences(result.prefs, result.updatedAt);
-          storageSet(ACCOUNT_KEY, result.account);
-        }
+        do {
+          again = false;
+          if (!looksSignedIn()) break;
+          const { syncPreferences } = await import("@/lib/preferences-sync-action");
+          const sentAt = preferencesUpdatedAt();
+          const result = await syncPreferences({ prefs: readPreferences(), updatedAt: sentAt, account: storageGet(PREFS_ACCOUNT_KEY) });
+          if (!result.signedIn || !result.ok) break;
+          storageSet(PREFS_ACCOUNT_KEY, result.account);
+          // Something was changed on this phone during the request: that choice is the newest one, send it.
+          if (preferencesUpdatedAt() !== sentAt) again = true;
+          else if (result.prefs) adoptPreferences(result.prefs, result.updatedAt);
+        } while (again);
       } catch {
         /* offline: try again next time */
       } finally {
         running = false;
+        again = false;
       }
     };
 

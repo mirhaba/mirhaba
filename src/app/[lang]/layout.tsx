@@ -18,6 +18,7 @@ import { AuthLinkHandler } from "@/components/auth-link-handler";
 import { FirstRunGuide } from "@/components/first-run-guide";
 import { SignupWelcome } from "@/components/signup-welcome";
 import { PreferencesSync } from "@/components/preferences-sync";
+import { PageTextsProvider } from "@/components/page-texts";
 import { PREFERENCES_BOOT_SCRIPT } from "@/lib/preferences-boot";
 
 const dmSans = DM_Sans({
@@ -33,22 +34,19 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
-  if (!hasLocale(lang)) return {};
+  if (!hasLocale(lang)) return { metadataBase: new URL(siteUrl) }; // e.g. /favicon.png: a 404
   const t = await getDictionary(lang);
   return {
     metadataBase: new URL(siteUrl),
     title: { default: t.meta.title, template: "%s · Mirhaba" },
     description: t.meta.description,
     applicationName: "Mirhaba",
-    alternates: {
-      canonical: `/${lang}`,
-      languages: { tr: "/tr", sq: "/sq", "x-default": "/tr" },
-    },
+    // No canonical and no share title here: every page below would inherit them, telling search engines that
+    // it is a copy of the start page and showing the start page's title in WhatsApp. Without them, Next uses
+    // each page's own title and description for sharing; canonicals are set page by page.
     openGraph: {
       type: "website",
       siteName: "Mirhaba",
-      title: t.meta.title,
-      description: t.meta.description,
       locale: lang === "tr" ? "tr_TR" : "sq_XK",
     },
     twitter: { card: "summary_large_image" },
@@ -87,7 +85,16 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <AuthLinkHandler lang={lang} />
         <SiteHeader lang={lang} t={t} />
         <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-10">
-          {children}
+          {/* The error and 404 screens run in the browser: they get their few texts here instead of loading all of them. */}
+          <PageTextsProvider
+            texts={{
+              error: t.error,
+              contact: t.beta.cta,
+              notFound: lang === "tr" ? { tr: t.notFound, sq: other.notFound } : { tr: other.notFound, sq: t.notFound },
+            }}
+          >
+            {children}
+          </PageTextsProvider>
         </main>
         <SiteFooter lang={lang} t={t} />
         <BottomNav lang={lang} t={t} />
@@ -96,13 +103,15 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </Suspense>
         <CookieConsent lang={lang} t={t.cookies} />
         <FirstRunGuide lang={lang} texts={guideTexts} />
-        <SignupWelcome lang={lang} t={t.welcome} prefs={{ goalNames: t.prefs.goalNames, lessonsN: t.prefs.lessonsN }} />
+        <SignupWelcome lang={lang} t={t.welcome} prefs={{ goalNames: t.prefs.goalNames, lessonsN: t.prefs.lessonsN, lessonsNOne: t.prefs.lessonsNOne }} />
         <PreferencesSync />
         <Analytics />
         <Suspense>
           <PageViewTracker />
         </Suspense>
-        <ServiceWorker />
+        <Suspense>
+          <ServiceWorker />
+        </Suspense>
       </body>
     </html>
   );

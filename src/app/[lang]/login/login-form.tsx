@@ -5,10 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { Gift, MailCheck } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
+import { callAction } from "@/lib/call-action";
 import { createClient } from "@/lib/supabase/client";
 import { SIGNED_IN_HINT } from "@/lib/supabase/cookies";
+import { pageShownAgain } from "@/lib/page-shown-again";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { passwordProblem } from "@/lib/password";
+import { useEarlyInput } from "@/lib/use-early-input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
@@ -24,7 +27,9 @@ type T = Messages["auth"];
 type Mode = "signin" | "signup";
 /** Sign in with a password, or with a link sent by email (also the "forgot password" path). */
 type Method = "password" | "link";
-type Problem = AuthError | "oauth" | "link";
+type Problem = AuthError | "oauth" | "link" | "network";
+/** The connection dropped: say so and keep the form as it is. */
+const OFFLINE = { ok: false, error: "network" } as const;
 
 const PASSWORD_ERRORS = new Set<Problem>(["wrongPassword", "tooShort", "tooLong", "tooCommon", "sameAsEmail"]);
 const signedIn = () => document.cookie.split("; ").includes(`${SIGNED_IN_HINT}=1`);
@@ -43,7 +48,6 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
   const [password, setPassword] = useState("");
   const initialError = params.get("error");
   const [error, setError] = useState<Problem | null>(initialError === "oauth" || initialError === "link" ? initialError : null);
-  const [captchaToken, setCaptchaToken] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [toast, setToast] = useState("");
   const [pending, startTransition] = useTransition();
@@ -51,6 +55,12 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
   const turnstile = useRef<TurnstileHandle>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
+
+  useEarlyInput(() => {
+    if (emailInput.current?.value) setEmail(emailInput.current.value);
+    if (passwordInput.current?.value) setPassword(passwordInput.current.value);
+  });
+  const captcha = async () => (await turnstile.current?.token()) ?? "";
 
   // Where the email link should land: "forgot password" opens "set a new password" on the account page.
   const linkNext = forgot ? `/${lang}/app?password=1` : next;
@@ -92,7 +102,8 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
     setError(null);
     startTransition(async () => {
       const send = linkPurpose === "signup" ? resendConfirmation : sendCode;
-      const result = await send({ lang, email, captchaToken, next: linkNext });
+      const captchaToken = await captcha();
+      const result = await callAction(() => send({ lang, email, captchaToken, next: linkNext }), OFFLINE);
       turnstile.current?.reset(); // tokens are single-use
       if (!result.ok) {
         setError(result.error);
@@ -109,7 +120,8 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
   const submitPassword = () => {
     setError(null);
     startTransition(async () => {
-      const result = await signInWithPassword({ lang, email, password, captchaToken, next });
+      const captchaToken = await captcha();
+      const result = await callAction(() => signInWithPassword({ lang, email, password, captchaToken, next }), OFFLINE);
       turnstile.current?.reset();
       if (result && !result.ok) {
         setError(result.error); // on success the server redirects
@@ -127,7 +139,8 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
     }
     setError(null);
     startTransition(async () => {
-      const result = await signUp({ lang, email, password, captchaToken, next });
+      const captchaToken = await captcha();
+      const result = await callAction(() => signUp({ lang, email, password, captchaToken, next }), OFFLINE);
       turnstile.current?.reset();
       if (!result) return; // signed in directly (server redirected)
       if (!result.ok) {
@@ -153,10 +166,9 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
       provider: "google",
       options: { redirectTo, queryParams: { prompt: "select_account" } },
     });
-    if (oauthError) {
-      setGooglePending(false);
-      setError("oauth");
-    }
+    if (oauthError) setError("oauth");
+    else await pageShownAgain(); // on the way to Google; back here only with the Back button
+    setGooglePending(false);
   };
 
   const message = (e: Problem | null) => (e ? t.errors[e] : undefined);
@@ -178,7 +190,7 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
         </div>
         {formError && <FormError message={formError} />}
         {/* A fresh bot-check token for "Resend" (the one from the first step was used up). */}
-        <Turnstile ref={turnstile} lang={lang} onToken={setCaptchaToken} />
+        <Turnstile ref={turnstile} lang={lang} />
         <div className="flex flex-col items-center gap-1">
           {cooldown > 0 ? (
             <p className="flex h-11 items-center text-[15px] text-muted" aria-live="polite">
@@ -295,7 +307,7 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
               hideLabel={t.hidePassword}
             />
           )}
-          <Turnstile ref={turnstile} lang={lang} onToken={setCaptchaToken} />
+          <Turnstile ref={turnstile} lang={lang} />
           {formError && <FormError message={formError} />}
           {error === "unconfirmed" && (
             <Button variant="secondary" onClick={() => requestLink(false, "signup")} disabled={pending}>

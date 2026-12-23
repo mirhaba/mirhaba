@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckCheck, Inbox, ShieldX } from "lucide-react";
-import { hasLocale, intlLocale, type Locale } from "@/i18n/config";
+import { hasLocale, intlLocale, KOSOVO_TIME, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { StateView } from "@/components/state-view";
@@ -75,7 +75,7 @@ async function Queue({
   ]);
   if (error) throw error; // shows the route's error screen with a retry button
 
-  const date = new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "medium", timeStyle: "short", timeZone: KOSOVO_TIME });
 
   return (
     <div className="flex flex-col gap-4">
@@ -115,11 +115,12 @@ async function Queue({
               <div className="space-y-3 p-4">
                 <div>
                   <p className="text-[13px] font-medium text-muted">{t.moderation.source}</p>
+                  {item.source_text && (
+                    <p className="text-[13px] text-muted">{item.direction === "sq-tr" ? t.translate.sqToTr : t.translate.trToSq}</p>
+                  )}
                   {/* Plain text rendering: user content is never injected as HTML. */}
                   <p className="mt-0.5 text-[15px] whitespace-pre-wrap break-words">
-                    {item.source_text
-                      ? `[${item.direction}] ${item.source_text}\n→ ${item.output_text ?? ""}`
-                      : item.free_text}
+                    {item.source_text ? `${item.source_text}\n→ ${item.output_text ?? ""}` : item.free_text}
                   </p>
                 </div>
                 <div>

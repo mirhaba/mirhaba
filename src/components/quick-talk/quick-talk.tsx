@@ -11,7 +11,7 @@ import { CategoryIcon } from "@/components/icons";
 import { StateView } from "@/components/state-view";
 import { Toast } from "@/components/toast";
 import { PhraseSheet } from "./phrase-sheet";
-import { MyPhrases } from "./my-phrases";
+import { MyPhrases, PhraseEditor } from "./my-phrases";
 import { VoiceSearchButton } from "./voice-search";
 import { listCustomPhrases, OWN_PREFIX, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
 import type { CustomPhraseRow } from "@/lib/offline-db";
@@ -80,6 +80,7 @@ export function QuickTalk({
   const [open, setOpen] = useState<Phrase | null>(null);
   const [toast, setToast] = useState("");
   const [own, setOwn] = useState<CustomPhraseRow[] | null>(null); // null = still loading
+  const [editing, setEditing] = useState<CustomPhraseRow | "new" | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const refreshOwn = useCallback(() => {
@@ -102,6 +103,8 @@ export function QuickTalk({
   }, [refreshOwn]);
 
   const ownAsPhrase = (row: CustomPhraseRow): Phrase => ({ id: `${OWN_PREFIX}${row.id}`, tr: row.tr, sq: row.sq });
+  /** The stored row behind an opened own phrase, to edit it. */
+  const ownRow = (phrase: Phrase) => own?.find((r) => `${OWN_PREFIX}${r.id}` === phrase.id);
 
   const refreshFavorites = useCallback(() => {
     void listFavorites().then(setFavorites);
@@ -249,7 +252,7 @@ export function QuickTalk({
             )}
           </section>
 
-          <MyPhrases lang={lang} t={t} phrases={own} onOpen={(row) => setOpen(ownAsPhrase(row))} onChanged={onOwnChanged} onMessage={setToast} />
+          <MyPhrases lang={lang} t={t} phrases={own} onOpen={(row) => setOpen(ownAsPhrase(row))} onEdit={setEditing} />
 
           <section aria-labelledby="cat-heading" className="min-w-0">
             <h2 id="cat-heading" className="mb-2 text-[20px] font-semibold">
@@ -296,6 +299,27 @@ export function QuickTalk({
           fixTexts={open.id.startsWith(OWN_PREFIX) ? undefined : fixTexts}
           closeLabel={closeLabel}
           onClose={() => setOpen(null)}
+          onEdit={
+            open.id.startsWith(OWN_PREFIX)
+              ? () => {
+                  setEditing(ownRow(open) ?? null);
+                  setOpen(null);
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {editing && (
+        <PhraseEditor
+          lang={lang}
+          t={t}
+          initial={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            onOwnChanged();
+            setToast(message);
+          }}
         />
       )}
     </div>
@@ -335,7 +359,14 @@ function PhraseRow({
         className="group flex min-h-[60px] flex-1 items-center gap-3 py-2.5 pl-4 text-left transition-colors duration-150 active:bg-surface-2"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] leading-snug font-medium">{fillSlot(primary)}</span>
+          <span className="block text-[17px] leading-snug font-medium">
+            {fillSlot(primary)}
+            {phrase.id.startsWith(OWN_PREFIX) && (
+              <span className="ml-2 inline-block rounded-full bg-accent-soft px-2 py-0.5 align-middle text-[12px] font-semibold text-accent-text">
+                {t.ownBadge}
+              </span>
+            )}
+          </span>
           <span lang={lang === "tr" ? "sq" : "tr"} className="block text-[15px] leading-snug text-muted">
             {fillSlot(secondary)}
           </span>
@@ -348,7 +379,7 @@ function PhraseRow({
           onClick={onToggleFavorite}
           aria-pressed={pinned}
           aria-label={pinned ? t.unpin : t.pin}
-          className={`pressable flex w-14 shrink-0 items-center justify-center ${pinned ? "text-accent-text" : "text-muted/70 hover:text-muted"}`}
+          className={`pressable flex w-14 shrink-0 items-center justify-center ${pinned ? "text-accent-text" : "text-muted/80 hover:text-muted"}`}
         >
           <Star aria-hidden="true" className="h-[22px] w-[22px]" fill={pinned ? "currentColor" : "none"} strokeWidth={1.75} />
         </button>

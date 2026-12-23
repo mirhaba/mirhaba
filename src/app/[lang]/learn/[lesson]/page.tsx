@@ -7,6 +7,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { indexLessons, type Item, type LessonRef } from "@/lib/content/model";
 import { getTracks } from "@/lib/content/queries";
+import { isAlbanianOnly, tracksFor, type Course } from "@/lib/learn/course";
 import { getEntitlement } from "@/lib/billing/entitlement";
 import { StateView } from "@/components/state-view";
 import { LessonPlayer } from "../player/lesson-player";
@@ -43,11 +44,18 @@ export default function LessonPage({ params }: PageProps<"/[lang]/learn/[lesson]
 
 async function Lesson({ params }: { params: PageProps<"/[lang]/learn/[lesson]">["params"] }) {
   const { lang, lesson } = await params;
-  const { lessonList, lessonBySlug } = await lessons();
+  const tracks = await getTracks();
+  const { lessonList, lessonBySlug } = indexLessons(tracks);
   const ref = lessonBySlug[lesson];
   if (!hasLocale(lang) || !ref) notFound();
   const t = await getDictionary(lang);
-  const next = lessonList[ref.index + 1]?.lesson.slug;
+  // The Turkish course leaves the Kosovan-speech track out, so "next lesson" depends on the course.
+  const nextIn = (course: Course) => {
+    const list = indexLessons(tracksFor(tracks, course)).lessonList;
+    const index = list.findIndex((r) => r.lesson.slug === lesson);
+    return index === -1 ? undefined : list[index + 1]?.lesson.slug;
+  };
+  const next = { sq: nextIn("sq"), tr: nextIn("tr") };
   // Wrong-answer options: words from free units plus this lesson (Premium words never reach free lessons).
   const allItems = [...new Map(lessonList.filter((r) => r.unit.isFree || r === ref).flatMap((r) => r.lesson.items).map((i) => [i.id, i])).values()];
   const heading = <h1 className="sr-only">{ref.lesson.title[lang]}</h1>; // the player itself has no page title
@@ -89,7 +97,7 @@ async function Lesson({ params }: { params: PageProps<"/[lang]/learn/[lesson]">[
   );
 }
 
-type PlayerProps = { lang: Locale; lessonRef: LessonRef; allItems: Item[]; next?: string };
+type PlayerProps = { lang: Locale; lessonRef: LessonRef; allItems: Item[]; next: Partial<Record<Course, string>> };
 
 // `next`: the following lesson. If it's Premium and the learner isn't, that page explains how to unlock it.
 function Player({ lang, t, lessonRef, allItems, next }: PlayerProps & { t: Messages["learn"] }) {
@@ -101,7 +109,8 @@ function Player({ lang, t, lessonRef, allItems, next }: PlayerProps & { t: Messa
       lessonSlug={lessonRef.lesson.slug}
       items={lessonRef.lesson.items}
       allItems={allItems}
-      nextLessonSlug={next}
+      nextLesson={next}
+      albanianOnly={isAlbanianOnly(lessonRef.track)}
     />
   );
 }
@@ -115,6 +124,7 @@ async function PremiumLesson({ t, ...props }: PlayerProps & { t: Messages }) {
   return (
     <StateView
       Icon={Crown}
+      headingLevel={2} // the lesson's own title is the h1
       title={t.learn.lockedTitle}
       body={signedIn ? t.learn.lockedBody : `${t.learn.lockedBody} ${t.learn.lockedSignInHint}`}
       action={

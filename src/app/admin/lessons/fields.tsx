@@ -1,7 +1,7 @@
 import type { Track } from "@/lib/content/model";
-import { Field, Grid, inputClass, textareaClass } from "../_ui/ui";
+import { Field, Grid, inputClass, PositionField, Select, textareaClass } from "../_ui/ui";
 
-export function TrackFields({ track, sort }: { track?: Track; sort: number }) {
+export function TrackFields({ track, position }: { track?: Track; position?: number }) {
   return (
     <>
       {track && <input type="hidden" name="original" value={track.slug} />}
@@ -12,7 +12,7 @@ export function TrackFields({ track, sort }: { track?: Track; sort: number }) {
         <Field label="Albanian title">
           <input name="title_sq" required defaultValue={track?.title.sq} className={inputClass} />
         </Field>
-        <Field label="Description, Turkish">
+        <Field label="Description, Turkish" hint="Shown in both courses (learn Albanian, learn Turkish), so don't name one language.">
           <textarea name="description_tr" defaultValue={track?.description.tr} className={textareaClass} />
         </Field>
         <Field label="Description, Albanian">
@@ -20,19 +20,17 @@ export function TrackFields({ track, sort }: { track?: Track; sort: number }) {
         </Field>
         {!track && (
           <Field label="Slug (can't change later)" hint="a-z, 0-9, -">
-            <input name="slug" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+            <input name="slug" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
           </Field>
         )}
         <Field label="Icon">
-          <select name="icon" defaultValue={track?.icon ?? "message"} className={inputClass}>
+          <Select name="icon" defaultValue={track?.icon ?? "message"}>
             <option value="plane">plane</option>
             <option value="map">map</option>
             <option value="message">message</option>
-          </select>
+          </Select>
         </Field>
-        <Field label="Order" hint="Lower comes first">
-          <input name="sort_order" type="number" defaultValue={sort} className={inputClass} />
-        </Field>
+        <PositionField position={position} />
       </Grid>
     </>
   );
@@ -42,16 +40,17 @@ export function UnitFields({
   tracks,
   trackSlug,
   unit,
-  sort,
+  position,
 }: {
   tracks: Track[];
   trackSlug: string;
   unit?: Track["units"][number];
-  sort: number;
+  position?: number;
 }) {
   return (
     <>
       {unit && <input type="hidden" name="original" value={unit.slug} />}
+      {unit && <input type="hidden" name="original_track" value={trackSlug} />}
       <Grid cols={2}>
         <Field label="Turkish title">
           <input name="title_tr" required defaultValue={unit?.title.tr} className={inputClass} />
@@ -61,21 +60,19 @@ export function UnitFields({
         </Field>
         {!unit && (
           <Field label="Slug (can't change later)" hint="a-z, 0-9, -">
-            <input name="slug" required pattern="[a-z0-9-]{1,80}" className={inputClass} />
+            <input name="slug" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
           </Field>
         )}
         <Field label="Track">
-          <select name="track" defaultValue={trackSlug} className={inputClass}>
+          <Select name="track" defaultValue={trackSlug}>
             {tracks.map((t) => (
               <option key={t.slug} value={t.slug}>
                 {t.title.tr}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
-        <Field label="Order" hint="Lower comes first">
-          <input name="sort_order" type="number" defaultValue={sort} className={inputClass} />
-        </Field>
+        <PositionField position={position} hint={unit && "1 = first. The others move along. In a new track it goes to the end."} />
         <label className="flex items-center gap-2 self-end pb-2 text-[15px]">
           <input type="checkbox" name="is_free" defaultChecked={unit?.isFree ?? true} className="h-5 w-5 accent-[var(--accent)]" />
           Free (unticked = Premium only)

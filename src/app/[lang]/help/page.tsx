@@ -18,6 +18,7 @@ import {
   Mail,
   MessageCircle,
   MessageSquareHeart,
+  MessagesSquare,
   PencilLine,
   ShieldCheck,
   SlidersHorizontal,
@@ -47,6 +48,7 @@ const SECTIONS: { key: SectionKey; icon: LucideIcon; account: boolean; href?: (l
   { key: "quickTalk", icon: MessageCircle, account: false, href: (l) => `/${l}` },
   { key: "myPhrases", icon: PencilLine, account: false, href: (l) => `/${l}` },
   { key: "translate", icon: Languages, account: true, href: (l) => `/${l}/translate` },
+  { key: "live", icon: MessagesSquare, account: true, href: (l) => `/${l}/translate/live` },
   { key: "learn", icon: GraduationCap, account: false, href: (l) => `/${l}/learn` },
   { key: "dictionary", icon: BookOpen, account: false, href: (l) => dictionaryPath(l) },
   { key: "offline", icon: WifiOff, account: false },
@@ -94,9 +96,9 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
   const f = (text: string) => fill(text, values);
 
   return (
-    <div id="top" className="mx-auto flex max-w-2xl scroll-mt-20 flex-col gap-8">
+    <div id="top" className="mx-auto flex max-w-2xl flex-col gap-8">
       {/* Hero + the 1-minute tour for people who'd rather click through than read. */}
-      <header className="fade-in flex flex-col gap-4">
+      <header className="flex flex-col gap-4">
         <div>
           <p className="flex items-center gap-1.5 text-[15px] font-medium text-accent-text">
             <LifeBuoy aria-hidden="true" className="h-4 w-4" />
@@ -178,7 +180,7 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
             key={key}
             id={key}
             aria-labelledby={`${key}-title`}
-            className="scroll-mt-20 rounded-3xl bg-surface p-5 shadow-card ring-1 ring-hairline sm:p-6"
+            className="rounded-3xl bg-surface p-5 shadow-card ring-1 ring-hairline sm:p-6"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
@@ -248,7 +250,7 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
       })}
 
       {/* Troubleshooting: the questions people actually get stuck on. */}
-      <section id="trouble" aria-labelledby="trouble-title" className="scroll-mt-20">
+      <section id="trouble" aria-labelledby="trouble-title">
         <h2 id="trouble-title" className="flex items-center gap-2 text-[24px] font-bold">
           <LifeBuoy aria-hidden="true" className="h-6 w-6 text-accent-text" />
           {t.troubleTitle}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type CSSProperties, type ReactNode } from "react";
+import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpenText, ChevronRight, CircleHelp, Compass, MessageSquareHeart, Monitor, Moon, RotateCcw, Sun, Volume2 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
@@ -15,7 +15,10 @@ import {
   type SpeechSpeed,
   type Theme,
 } from "@/lib/preferences";
-import { audioReady, canSpeakAlbanian, speakAlbanian } from "@/components/quick-talk/speak";
+import { speakAlbanian } from "@/components/quick-talk/speak";
+import { useCanPlay } from "@/components/quick-talk/use-can-play";
+import { callAction } from "@/lib/call-action";
+import { counted } from "@/lib/format";
 import { Switch } from "@/components/ui/switch";
 import { Toast } from "@/components/toast";
 import { setLanguage } from "./actions";
@@ -53,18 +56,7 @@ export function PreferencesPanel({
   const [draft, setDraft] = useState<string | null>(null);
   const nickname = draft ?? prefs.nickname;
   const [pending, startTransition] = useTransition();
-  const [voice, setVoice] = useState(true);
-
-  useEffect(() => {
-    const check = () => setVoice(canSpeakAlbanian(VOICE_SAMPLE));
-    const timer = setTimeout(check, 0);
-    void audioReady().then(check);
-    if (typeof speechSynthesis !== "undefined") speechSynthesis.addEventListener?.("voiceschanged", check);
-    return () => {
-      clearTimeout(timer);
-      if (typeof speechSynthesis !== "undefined") speechSynthesis.removeEventListener?.("voiceschanged", check);
-    };
-  }, []);
+  const voice = useCanPlay(VOICE_SAMPLE, "sq", { initial: true });
 
   const save = (patch: Parameters<typeof updatePreferences>[0]) => {
     updatePreferences(patch);
@@ -74,7 +66,7 @@ export function PreferencesPanel({
   const changeLanguage = (code: Locale) => {
     if (code === lang) return;
     startTransition(async () => {
-      const result = await setLanguage(code);
+      const result = await callAction(() => setLanguage(code), { ok: false });
       if (result && !result.ok) setToast(saveError); // success redirects
     });
   };
@@ -137,7 +129,7 @@ export function PreferencesPanel({
                   <span className="flex items-center gap-1 text-[12px] font-bold tracking-wide">
                     <span className="rounded-md bg-brand-red px-1.5 py-0.5 text-white">{o.from}</span>
                     <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 text-muted" />
-                    <span className="rounded-md bg-brand-ink px-1.5 py-0.5 text-brand-paper">{o.to}</span>
+                    <span className="rounded-md bg-brand-ink px-1.5 py-0.5 text-brand-paper dark:ring-1 dark:ring-brand-gold/60">{o.to}</span>
                   </span>
                   <span className="mt-2 text-[15px] leading-tight font-semibold">{o.title}</span>
                   <span className="text-[12px] text-muted">{o.hint}</span>
@@ -162,7 +154,7 @@ export function PreferencesPanel({
             {t.goalLabel}
           </p>
           <p className="text-[13px] text-muted">{t.goalHint}</p>
-          <div role="radiogroup" aria-labelledby="pref-goal" className="mt-3 grid grid-cols-4 gap-2">
+          <div role="radiogroup" aria-labelledby="pref-goal" className="mt-3 grid grid-cols-4 gap-2 cramped:grid-cols-2">
             {DAILY_GOALS.map((g) => {
               const selected = prefs.dailyGoal === g;
               return (
@@ -171,7 +163,7 @@ export function PreferencesPanel({
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={`${t.lessonsN.replace("{n}", String(g))} · ${t.goalNames[String(g) as keyof T["goalNames"]]}`}
+                  aria-label={`${counted(t, "lessonsN", g)} · ${t.goalNames[String(g) as keyof T["goalNames"]]}`}
                   onClick={() => !selected && save({ dailyGoal: g })}
                   className={`pressable flex flex-col items-center rounded-2xl py-2.5 ${
                     selected ? "bg-accent text-on-accent shadow-float" : "bg-surface-2 text-foreground"

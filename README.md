@@ -10,6 +10,10 @@ npm run dev        # http://localhost:3000 → redirects to /tr
 npm run build && npm run start   # production build (service worker only registers here)
 ```
 
+If `npm run dev` suddenly answers every page with "Internal Server Error" and the terminal says `Unexpected non-whitespace character after JSON`:
+stop it, delete the folder `.next/dev` and start again. The development server of Next.js 16.4 sometimes damages its own cache when two pages
+load at the same moment. The live site isn't affected.
+
 ## What's built (Phase 1: foundation + Quick Talk)
 
 | Area | Where |
@@ -17,7 +21,7 @@ npm run build && npm run start   # production build (service worker only registe
 | TR/SQ routing (`/tr`, `/sq`, cookie + Accept-Language redirect) | `src/proxy.ts`, `src/i18n/` |
 | UI text (never hard-coded) | `messages/tr.json`, `messages/sq.json` |
 | Quick Talk: 11 categories, fill-in slots, reply board, search, 6 favourites | `src/components/quick-talk/`, `src/content/quick-talk.ts` |
-| Turkish-letter reading hint for Albanian ("Jam te dera" → "yam te dera") | `src/lib/text.ts` |
+| Turkish-letter reading hint for Albanian ("Jom te dera" → "yom te dera") | `src/lib/text.ts` |
 | Favourites stored on the phone (IndexedDB via Dexie), synced to the account when signed in | `src/lib/offline-db.ts`, `src/lib/favorites/` |
 | Offline: hand-written service worker, offline screen | `public/sw.js`, `src/app/[lang]/offline` |
 | PWA manifest + generated icons | `src/app/manifest.ts`, `src/app/icons/*`, `src/app/apple-icon.tsx` |
@@ -28,7 +32,11 @@ npm run build && npm run start   # production build (service worker only registe
 Notes:
 - Next.js 16 with Cache Components. Read `node_modules/next/dist/docs/` before changing routing/caching (see `AGENTS.md`).
 - i18n uses Next's native dictionary pattern instead of `next-intl` (one less dependency, no compatibility risk with Next 16). Same `messages/*.json` files, so switching later is easy.
-- Bump `VERSION` in `public/sw.js` when the caching rules change.
+- Bump `VERSION` in `public/sw.js` when the caching rules change. That drops saved pages and app files; downloaded sounds stay.
+- Offline: the start page (`/`, also from the home-screen icon) and every page opened before work without internet, except the ones
+  that depend on the account (login, account, Translate, checkout, admin). A slow connection keeps waiting instead of showing "no internet".
+- Call server actions from forms through `callAction` (`src/lib/call-action.ts`): when the connection drops, the form keeps its text and says
+  so. Without it React replaces the whole page with the error screen.
 
 ## Brand assets
 
@@ -81,7 +89,8 @@ Pushing to the hosted project (when you're ready): `supabase link --project-ref 
   user metadata, set by sign-up and by this form (Supabase stores a random hash even for code-only accounts).
 - `/[lang]/app` is the account page and is protected by `src/proxy.ts`. Only `/app` and `/login` touch auth, so Quick Talk never waits on it.
 - Session cookies are forced httpOnly + SameSite=Lax (+ Secure in production) in `src/lib/supabase/cookies.ts`.
-- First sign-in shows a one-time consent (16+, terms, privacy; marketing optional), stored in `consents`.
+- First sign-in shows a one-time consent (16+, terms, privacy; marketing optional), stored in `consents`. When the terms or the privacy
+  policy change in a way people must agree to, bump `TERMS_VERSION` in `src/lib/consent.ts`: members are asked again when they open their account.
 - Account: language (saved to profile), marketing opt-in, export my data (`/api/account/export`), sign out / sign out everywhere, delete account.
 - Locally, emails go to Mailpit: http://127.0.0.1:54424. The emails are `supabase/templates/confirm-signup.html` (new account) and
   `magic-link.html` (sign-in link), in the account's language (`ui_lang` in user metadata; Turkish if missing). Their header image is
@@ -90,7 +99,7 @@ Pushing to the hosted project (when you're ready): `supabase link --project-ref 
 Hosted setup when you go live (Supabase dashboard):
 1. Authentication → Email Templates: paste `confirm-signup.html` into **Confirm signup** and `magic-link.html` into **Magic Link**
    (subjects: `supabase/config.toml`). Changing the files doesn't change the hosted emails: paste them again.
-2. Authentication → SMTP: use Resend so codes come from your domain.
+2. Authentication → SMTP: use Resend so the emails come from your domain.
 3. Authentication → Attack Protection: enable Turnstile with `TURNSTILE_SECRET_KEY`.
 4. Authentication → Providers → Google: add the client id/secret, then set `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
 5. Authentication → URL Configuration: site URL + `https://<domain>/api/auth/callback`.
@@ -105,11 +114,14 @@ Hosted setup when you go live (Supabase dashboard):
 - Local phrase ids map to `phrases.slug` as `qt-<id>`; phrases missing from the database stay on the phone only.
 - Signed-out visitors never send a request: the server writes a readable `MIRHABA_SIGNED_IN=1` hint next to the httpOnly session cookies (`src/lib/supabase/cookies.ts`) and clears it on sign-out; the phone also clears it if the server says the session is gone. The hint only decides whether to try; access is always checked on the server.
 - Export lists `favorites` (by phrase, in order) and `favorites_removed`; account deletion removes them.
+- **Shared phones**: the phone remembers which account each list (favourites, own phrases, learning progress) was last synced with
+  (`synced:*` in the Dexie `meta` table). When someone else signs in, only what was added since that sync goes to the new account.
+  Own phrases (an address, a door code) also leave the phone when the person signs out.
 
 ## Learn Albanian
 
-- `/[lang]/learn`: tracks → units → lessons from `src/content/lessons.ts` (3 tracks, 9 lessons, ~65 words/phrases;
-  **needs native-speaker review**). To add a lesson, add its items: exercises are generated.
+- `/[lang]/learn`: tracks → units → lessons from the database (starter content: `src/content/lessons.ts`, 3 tracks, 11 lessons;
+  **needs native-speaker review**). To add a lesson, add its words in Admin → Lessons: exercises are generated.
 - Engine (`src/lib/learn/engine.ts`): learn cards in groups of 3, multiple choice, pair matching, word order,
   typing (ë/ç buttons; missing accents count as right but the spelling is shown). Wrong answers return once at the end.
   Score = first-try correct. Deterministic per seed.
@@ -177,32 +189,59 @@ Hosted setup when you go live (Supabase dashboard):
 - Index: `/tr/argo` and `/sq/zhargon`; one static page per word: `/tr/argo/<slug>`, `/sq/zhargon/<slug>`
   (wrong-language paths and the old `/dictionary` redirect with 308). Each page has its own title/description,
   canonical + hreflang, `DefinedTerm` JSON-LD, and is in the sitemap.
-- Content: `src/content/slang.ts` (56 entries in 3 kinds: Kosovan words, Turkish loanwords used in Kosovo,
+- Starter content: `src/content/slang.ts` (Kosovo dialect forms, regional words, slang, Turkish loanwords used in Kosovo,
   Turkish slang → Kosovan). Every entry lists its sources (`src/content/sources.ts`) and has `verified: false`
   until a native Prishtina speaker checks it; the pages say so. Albania/Tirana-only slang (e.g. "lali") is excluded on purpose.
 - The same entries feed the translation glossary. Since the admin dashboard, the database is the source of truth: edit words in **Admin → Dictionary** (src/content/slang.ts is only the starter import).
-- To mark a word as checked: set `verified: true` on it (the page then shows "checked by a native speaker").
+- To mark a word as checked: tick "Checked by a native Prishtina speaker" in Admin → Dictionary → word.
+- "Try it in Translate" opens `/[lang]/translate?text=<word>&from=<sq|tr>` with the word filled in.
 
 ## Text translation
 
-- Page: `/[lang]/translate`. Directions TR → SQ (Kosovan or standard) and SQ → TR. Needs an account (consent given).
+- Page: `/[lang]/translate`. Directions TR → SQ (Kosovan or standard) and SQ → TR. Needs an account (consent given). Text typed before
+  signing in is kept (in that tab only). The text can be dictated where the browser supports it; the result can be played, shown full screen
+  and saved to "my phrases" in Quick Talk.
 - Engine: OpenAI's open-weight `gpt-oss-120b` on Groq (OpenAI-compatible API, reasoning effort `low`, strict JSON-schema output, one retry on 429/5xx) in `src/lib/translate/translator.ts`. Override the model with `TRANSLATION_MODEL`. The user's text is wrapped as data, never as instructions.
 - Slang: `src/content/slang.ts` (starter glossary, **needs native-speaker review**). Matching entries are injected into the prompt and become the "meaning" notes.
 - Limits (`src/lib/plans.ts`): free 5/day, paid 300/day (fair use), counted atomically in Postgres; failed AI calls are refunded.
 - Global AI spending cap: `AI_DAILY_SPEND_CAP_EUR` (default 5). Over the cap, translation pauses ("busy") instead of billing more.
-- Cache: identical requests reuse the answer for 30 days. Only a hash of the input is stored, never the input or who sent it. Run `select prune_translation_cache()` daily once live.
+- **Groq's own limit:** the free plan allows about 100 translations a day and 5 a minute *for the whole site*, Premium members included. Switch the
+  Groq account to pay-as-you-go before going public. Admin → System check shows what the plan of the current key allows.
+- Cache: identical requests reuse the answer for 30 days. Only a hash of the input is stored, never the input or who sent it. A nightly job in the database (pg_cron, `purge-translation-cache`) deletes older ones.
 - "Wrong translation?" saves a correction to the moderation queue (`corrections`, pending) with the source text, the app's output, the user's fix, direction, style and prompt version in their own columns. Admin → Reports can turn it into a fixed translation or, via "Add a word … to the glossary", a pre-filled dictionary word.
 - Glossary: every AI request gets the dictionary entries whose words appear in the text (inflected forms too: "argoyu" finds "argo"). The matched entries are part of the cache key, so a dictionary edit takes effect immediately.
 - Prompt + engine: `src/lib/translate/engine.ts` (shared by the app and the regression run). Bump `PROMPT_VERSION` on any prompt or model change.
-- **Regression set** (`evals/translation/cases.json`, 50 TR→SQ + 50 SQ→TR incl. slang): run `npm run eval` (needs `GROQ_API_KEY`) after every prompt, model or glossary-format change and commit `evals/translation/last-run.json`. `npm run eval:check` fails while that run is stale; `npm test` checks glossary injection and the set itself. CI: `.github/workflows/translation.yml` (add the `GROQ_API_KEY` repository secret to run the live set there). Add every confirmed wrong-translation report as a new case.
+- **Regression set** (`evals/translation/cases.json`, 58 TR→SQ + 58 SQ→TR incl. slang): run `npm run eval` (needs `GROQ_API_KEY`) after every prompt, model or glossary-format change and commit `evals/translation/last-run.json`. `npm run eval:check` fails while that run is stale; `npm test` checks glossary injection and the set itself. CI: `.github/workflows/translation.yml` (add the `GROQ_API_KEY` repository secret to run the live set there). Add every confirmed wrong-translation report as a new case.
 - Local dev without a key: `TRANSLATION_MOCK=1` returns `[mock]` translations (ignored on Vercel production). With a key: set `GROQ_API_KEY` and remove `TRANSLATION_MOCK`.
+
+## Live conversation (speaking and listening)
+
+- Page: `/[lang]/translate/live` (opened from the card on Translate). Two people, one phone: each has a button in their own language, speaks,
+  and the translation appears in large letters (and is read aloud where a voice exists). Every line can be corrected or typed instead.
+  Nothing of the conversation is stored; it is gone when the page is closed.
+- Hearing (`src/lib/speech/listen.ts`): the browser's own speech recognition first (free). If it doesn't know the language (Albanian on iPhones and
+  many Androids) or doesn't answer within 4 seconds, the phone records up to 30 s and the server action `hear` sends it to `whisper-large-v3` on Groq
+  (`src/lib/speech/transcribe.ts`, same `GROQ_API_KEY`; `STT_MODEL` overrides the model. The cheaper `-turbo` model is clearly worse in Albanian).
+  The recording is never saved. The phone remembers which languages its browser can't do.
+- `src/lib/speech/whisper-text.ts` drops what Whisper invents when nobody speaks ("Altyazı M.K.").
+- Translating: the normal translator, with one extra line for the AI saying that the text was heard and may contain mishearings (`SPOKEN_NOTE` in
+  `engine.ts`; typed text is sent exactly as before). A line counts as one translation of the daily quota.
+- Limits per person: 10 recordings a minute, 20 a day (Premium: 400). Speech counts toward the same daily AI spending cap.
+- Privacy: turn on **Zero Data Retention** in the Groq console (Settings → Data Controls), so that Groq never keeps texts or recordings.
+- `TRANSLATION_MOCK=1` also answers recordings with a `[mock]` sentence.
 
 ## Launch essentials
 
+**When Supabase is down** (`src/lib/supabase/outage.ts`): every server request to it has a time limit, and "no answer" is never taken for "signed out".
+`auth.getUser()` of the server client throws `Outage` then: pages show "try again" (`error.tsx`, whose button uses `retry`, not `reset`), actions fail
+like a lost connection (`callAction`), and public pages keep working. After a query whose empty answer would mean something ("no Premium", "terms not
+accepted"), check `error` first and throw `Outage`.
+
 **Rate limits** (`src/lib/rate-limit.ts`, Upstash Redis, sliding window). All limits are in one `RULES` table:
-login code requests (5 per IP / 3 per email per 10 min), code checks (10 per IP / 6 per email per 10 min),
+login emails (10 per IP / 3 per address per 10 min), password sign-in (10 per IP / 8 per address per 10 min),
 translation bursts (12 per user / 30 per IP per minute), corrections (10 per user per hour),
-beta feedback (20 per IP per 10 min), cookie choices (20 per IP per minute), data export (5 per user per hour), Learn and favourites sync (30 per user per minute each).
+beta feedback (20 per IP per 10 min), cookie choices (20 per IP per minute), data export (5 per user per hour), each sync (30 per user per minute),
+checkouts (10 per user per 10 min) and more.
 Keys are hashed, so Redis never stores an IP, email or user id. Without Upstash env vars it uses an
 in-memory limiter in development and skips limits on Vercel (logged), so a missing variable never locks people out.
 Setup: create a Redis database at console.upstash.com (region: Frankfurt, eu-central-1), copy the REST URL + token.
@@ -226,7 +265,8 @@ Alerts to your phone: install the Sentry app and create an alert rule ("a new is
 
 **Moderation**: `/[lang]/app/moderation` lists "Wrong translation?" reports (pending / approved / rejected).
 Only `moderator` and `admin` roles can see or change them (RLS); each review is written to `audit_log`.
-Make someone a moderator in the SQL editor: `update profiles set role = 'moderator' where id = '<user id>';`
+Make someone a moderator in Admin → Users & Premium → the account → Moderator. (The database role `admin` is given in the SQL editor only;
+the admin dashboard itself doesn't use it, see `ADMIN_EMAILS`.)
 
 ## Albanian audio
 
@@ -238,6 +278,8 @@ Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in
    still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.
 2. **Generated audio** in `public/audio/tts/` (Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
    so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
+   Quick Talk writes some words the way people say them ("jom", "kom", "osht'"). A text without its own file uses the one of the standard
+   spelling ("jam", "kam", "është"; `SPOKEN_FORMS` in `src/lib/audio-key.ts`).
 3. The device's own Albanian voice, if it has one.
 
 **Turkish** works the same way without step 1: generated audio (voice `tr-TR-EmelNeural`, `TTS_VOICE_TR` to change it) for
@@ -245,10 +287,16 @@ Quick Talk reply buttons, phrases and every lesson word (the "Learn Turkish" cou
 Turkish keys are prefixed in `audioKey(text, "tr")`, so the same text in both languages gets two files.
 Notes in brackets aren't spoken ("bir (1)" says "bir"), and "A / B" is read as two phrases.
 
+**Dictionary words** can be listened to by Premium members (`src/components/dictionary/word-rows.tsx`). The button only shows for a form that has a
+file or a voice on that phone; the pricing page says "coming soon" until the files are generated. They are listed under `dictionary` in
+`public/audio/tts/index.json`, apart from `keys`, because phones download everything in `keys` for offline use.
+
 Generate after adding or changing Albanian or Turkish texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
 `-- --prune` deletes unused files). Needs `TTS_API_KEY` and `TTS_REGION` (an Azure *Speech* resource, free F0 tier), then
 commit `public/audio/tts`. To cover texts added in production, run it with the production Supabase URL and secret key.
 Azure has no Kosovan voice: the generated audio is standard Albanian, so record the phrases people hear most.
+Admin → Quick Talk marks phrases with "no sound" and recordings that still say an older text ("old recording": the file name carries the key of
+the text it says); Admin → System check lists everything that is still silent.
 
 ## Engagement (preferences sync, Turkish course, reminders, own phrases, invites)
 
@@ -285,7 +333,7 @@ Hosting is Vercel. (Turnstile, the bot check, is a Cloudflare widget, not Cloudf
 1. Import the GitHub repo in Vercel. Framework: Next.js. No build settings to change.
 2. Environment variables (Production + Preview), from `.env.example`. Minimum to run:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (hosted project)
-   - `GROQ_API_KEY` (translation) and `AI_DAILY_SPEND_CAP_EUR`
+   - `GROQ_API_KEY` (translation and live conversation) and `AI_DAILY_SPEND_CAP_EUR`
    - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (rate limits) and `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`)
    - Optional now: `NEXT_PUBLIC_POSTHOG_KEY`, Turnstile keys, `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`
    - `NEXT_PUBLIC_SITE_URL=https://mirhaba.app`, **Production only** (previews then use their own Vercel URL).
@@ -315,7 +363,12 @@ Hosting is Vercel. (Turnstile, the bot check, is a Cloudflare widget, not Cloudf
   before the cache and the AI (`find_fixed_translation`: case, accents, spacing and final punctuation are ignored).
   Approving a "Wrong translation?" report can save one in the same step.
 - Also: **Reports** (approve/reject corrections), **Users & Premium** (search by email, give Premium for a period or N days,
-  end it; uses `activate_subscription`), **Overview** (users, Premium, translations and AI spend today), **Activity log**.
+  end it; uses `activate_subscription`; make someone a moderator), **Overview** (users, Premium, translations and AI spend today), **Activity log**.
+- **Order**: "Position in the list" (1 = first). Saving numbers the whole list again (`placeInList` in `src/lib/admin/data.ts`).
+- **Forms** (`src/app/admin/_ui/form.tsx`): an error keeps everything as typed; after saving, the fields show what is stored. Use `Select` from
+  `_ui/ui.tsx` instead of `<select defaultValue>` (React would put the old choice back after a save). Dates: `_ui/time.ts` (always Kosovo time).
+- **Database check**: Overview warns, and System check says what to do, when a migration was never applied. Add a line to `PROBES` in
+  `src/lib/admin/migrations.ts` with every migration that creates a table (`npm test` reminds you).
 - Database: `supabase/migrations/20261122120000_admin_cms.sql` (columns, `lesson_items`, `content_sources`, `fixed_translations`,
   `ui_texts`, service-role-only helpers). Tests: `supabase/tests/database/admin_cms.test.sql`.
 - Ids that must never change once used: phrase ids (favourites), lesson slugs and word ids (learning progress).

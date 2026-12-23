@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -41,8 +42,15 @@ const items: { href: string; label: string; Icon: LucideIcon }[] = [
 
 export function AdminNav() {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the menu is one long row: bring the open page's item into view.
+  useEffect(() => {
+    const item = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav.current && item) nav.current.scrollLeft = item.offsetLeft - (nav.current.clientWidth - item.offsetWidth) / 2;
+  }, [pathname]);
+
   return (
-    <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
+    <nav ref={nav} aria-label="Admin" className="no-scrollbar relative flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
       {items.map(({ href, label, Icon }) => {
         const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
         return (

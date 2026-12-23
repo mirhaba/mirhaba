@@ -2,7 +2,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm } from "../_ui/form";
-import { Badge, Field, Grid, inputClass, PageHeader, textareaClass } from "../_ui/ui";
+import { dateTime } from "../_ui/time";
+import { Badge, Field, Grid, inputClass, PageHeader, Select, textareaClass } from "../_ui/ui";
 import { reviewReport } from "./actions";
 
 export const metadata = { title: "Reports" };
@@ -89,7 +90,7 @@ export default async function ReportsAdmin({ searchParams }: PageProps<"/admin/r
               <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                 <Badge>{p.direction === "tr-sq" ? "TR → SQ" : "SQ → TR"}</Badge>
                 {p.direction === "tr-sq" && <Badge>{p.variant === "standard" ? "Standard" : "Kosovan"}</Badge>}
-                {new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                {dateTime(r.created_at)}
               </div>
               <dl className="mb-4 grid gap-3 text-[15px] md:grid-cols-3">
                 <div>
@@ -106,16 +107,26 @@ export default async function ReportsAdmin({ searchParams }: PageProps<"/admin/r
                 </div>
               </dl>
 
-              {status === "pending" ? (
+              {status !== "rejected" ? (
                 <div className="flex flex-col gap-3">
-                  <ActionForm action={reviewReport} submitLabel="Approve">
+                  <ActionForm action={reviewReport} submitLabel={status === "pending" ? "Approve" : "Save as fixed translation"}>
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="decision" value="approved" />
                     <input type="hidden" name="direction" value={p.direction} />
-                    <label className="flex items-center gap-2 text-[15px]">
-                      <input type="checkbox" name="save_fixed" defaultChecked className="h-5 w-5 accent-[var(--accent)]" />
-                      Also save as a fixed translation
-                    </label>
+                    {status === "pending" ? (
+                      <label className="flex items-center gap-2 text-[15px]">
+                        <input type="checkbox" name="save_fixed" defaultChecked className="h-5 w-5 accent-[var(--accent)]" />
+                        Also save as a fixed translation
+                      </label>
+                    ) : (
+                      <>
+                        <input type="hidden" name="save_fixed" value="on" />
+                        <p className="text-[14px] text-muted">
+                          Approved. A moderator&apos;s approval changes nothing on the site by itself: save it here if the Translate page should
+                          answer with it. Saving the same text again replaces the earlier one.
+                        </p>
+                      </>
+                    )}
                     <Grid cols={2}>
                       <Field label="Original text">
                         <textarea name="source" defaultValue={p.source} className={textareaClass} />
@@ -126,19 +137,19 @@ export default async function ReportsAdmin({ searchParams }: PageProps<"/admin/r
                     </Grid>
                     {p.direction === "tr-sq" && (
                       <Field label="Albanian style">
-                        <select name="variant" defaultValue={p.variant} className={`${inputClass} max-w-xs`}>
+                        <Select name="variant" defaultValue={p.variant} className={`${inputClass} max-w-xs`}>
                           <option value="kosovan">Kosovan</option>
                           <option value="standard">Standard</option>
-                        </select>
+                        </Select>
                       </Field>
                     )}
                   </ActionForm>
                   <Link href={glossaryLink(p, r.suggestion)} className="self-start text-[14px] font-medium text-accent-text">
                     Add a word from this report to the glossary →
                   </Link>
-                  <ActionForm action={reviewReport} submitLabel="Reject" danger inline>
+                  <ActionForm action={reviewReport} submitLabel={status === "pending" ? "Reject" : "Move back to waiting"} danger inline>
                     <input type="hidden" name="id" value={r.id} />
-                    <input type="hidden" name="decision" value="rejected" />
+                    <input type="hidden" name="decision" value={status === "pending" ? "rejected" : "pending"} />
                   </ActionForm>
                 </div>
               ) : (

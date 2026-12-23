@@ -1,7 +1,7 @@
 // Small server-safe building blocks for admin pages (layout, fields, tables).
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
 export const inputClass =
@@ -36,13 +36,38 @@ export function Card({ title, description, children, className = "" }: { title?:
   );
 }
 
-export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: ReactNode; className?: string }) {
-  return (
-    <label className={`flex flex-col gap-1.5 ${className}`}>
+/** `group`: for several controls together. In a <label>, a click on the text would press the first button inside. */
+export function Field({ label, hint, children, className = "", group = false }: { label: string; hint?: string; children: ReactNode; className?: string; group?: boolean }) {
+  const content = (
+    <>
       <span className="text-[13px] font-medium text-muted">{label}</span>
       {children}
       {hint && <span className="text-[12px] text-muted">{hint}</span>}
-    </label>
+    </>
+  );
+  const classes = `flex flex-col gap-1.5 ${className}`;
+  if (!group) return <label className={classes}>{content}</label>;
+  return (
+    <div role="group" aria-label={label} className={classes}>
+      {content}
+    </div>
+  );
+}
+
+/**
+ * Drop-down with the stored value chosen. React only looks at a <select>'s `defaultValue` once: without
+ * the key it would jump back to the old choice after a save, and the next save would undo the change.
+ */
+export function Select({ defaultValue, className = inputClass, ...props }: ComponentProps<"select">) {
+  return <select key={String(defaultValue ?? "")} defaultValue={defaultValue} className={className} {...props} />;
+}
+
+/** Where an item stands in its list. `position` counts from 0; leave it out for a new item. */
+export function PositionField({ position, hint }: { position?: number; hint?: string }) {
+  return (
+    <Field label="Position in the list" hint={hint ?? (position === undefined ? "1 = first. Empty = last." : "1 = first. The others move along.")}>
+      <input name="position" type="number" min={1} defaultValue={position === undefined ? "" : position + 1} placeholder="last" className={inputClass} />
+    </Field>
   );
 }
 
@@ -55,7 +80,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
   const t = {
     neutral: "bg-surface-2 text-muted",
     good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    warn: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+    warn: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
     accent: "bg-accent-soft text-accent-text",
   }[tone];
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold ${t}`}>{children}</span>;
@@ -69,11 +94,14 @@ export function LinkList({ items, empty }: { items: { href: string; title: React
       {items.map((item, i) => (
         <li key={i} className="border-b border-hairline last:border-b-0">
           <Link href={item.href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-semibold">{item.title}</span>
-              {item.subtitle && <span className="block truncate text-[14px] text-muted">{item.subtitle}</span>}
+            {/* On phones the labels go under the text: next to it they would leave room for only a few letters. */}
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+              <span className="w-full min-w-0 sm:flex-1">
+                <span className="block text-[16px] leading-snug font-semibold [overflow-wrap:anywhere] sm:truncate">{item.title}</span>
+                {item.subtitle && <span className="block text-[14px] leading-snug text-muted [overflow-wrap:anywhere] sm:truncate">{item.subtitle}</span>}
+              </span>
+              {item.meta}
             </span>
-            {item.meta}
             <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted/60" />
           </Link>
         </li>
@@ -85,7 +113,7 @@ export function LinkList({ items, empty }: { items: { href: string; title: React
 export function SearchForm({ placeholder, defaultValue, children }: { placeholder: string; defaultValue?: string; children?: ReactNode }) {
   return (
     <form className="mb-4 flex flex-wrap gap-2" role="search">
-      <input name="q" defaultValue={defaultValue} placeholder={placeholder} aria-label={placeholder} className={`${inputClass} max-w-md flex-1`} />
+      <input name="q" defaultValue={defaultValue} placeholder={placeholder} aria-label={placeholder} className={`${inputClass} max-w-md flex-1 ${children ? "max-sm:basis-full" : ""}`} />
       {children}
       <button className="h-10 rounded-full bg-surface-2 px-4 text-[15px] font-semibold ring-1 ring-hairline hover:bg-hairline">Search</button>
     </form>

@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { Outage } from "@/lib/supabase/outage";
 import { createClient } from "@/lib/supabase/server";
 
 export type Entitlement = {
@@ -24,7 +25,7 @@ export const getEntitlement = cache(async (): Promise<Entitlement> => {
   if (!auth.user) return NONE;
 
   // RLS: users can only read their own subscriptions.
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("subscriptions")
     .select("current_period_end")
     .eq("status", "active")
@@ -32,6 +33,7 @@ export const getEntitlement = cache(async (): Promise<Entitlement> => {
     .order("current_period_end", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (error) throw new Outage(error.message); // a paying member must not look like a free one
 
   return { signedIn: true, premium: !!data, activeUntil: data?.current_period_end ?? null };
 });

@@ -13,6 +13,7 @@ import { dictionaryPath, siteUrl } from "@/lib/site";
 import { BetaNote } from "@/components/feedback/beta";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
 import { DictionaryList } from "./dictionary-list";
+import { WordRows } from "./word-rows";
 
 type T = Messages["dictionary"];
 
@@ -107,7 +108,8 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
   ];
 
   return (
-    <article className="fade-in mx-auto flex max-w-xl flex-col gap-6">
+    // No fade-in here: text that starts invisible counts as "not there yet" in Google's loading speed (LCP).
+    <article className="mx-auto flex max-w-xl flex-col gap-6">
       <Link
         href={dictionaryPath(lang)}
         className="pressable -ml-2 inline-flex h-11 w-fit items-center gap-1.5 rounded-full px-2 text-[15px] font-medium text-accent-text"
@@ -134,16 +136,7 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
         </div>
       </header>
 
-      <dl className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-hairline">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between gap-4 border-b border-hairline px-4 py-3.5 last:border-b-0">
-            <dt className="shrink-0 text-[15px] text-muted">{row.label}</dt>
-            <dd lang={row.lang} className="text-right text-[17px] font-semibold">
-              {row.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <WordRows rows={rows} t={{ listen: t.listen, stop: t.stop, listenPremium: t.listenPremium }} pricingHref={`/${lang}/pricing`} />
 
       <section>
         <h2 className="text-[20px] font-semibold">{t.meaning}</h2>
@@ -220,7 +213,7 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
                   <span lang={r.term.lang} className="font-semibold">
                     {r.term.text}
                   </span>
-                  <span className="truncate text-[13px] text-muted">{r.term.lang === "sq" ? r.tr : (r.sqKosovo ?? r.sqStandard)}</span>
+                  <span className="text-[13px] leading-snug text-muted">{r.term.lang === "sq" ? r.tr : (r.sqKosovo ?? r.sqStandard)}</span>
                 </Link>
               </li>
             ))}
@@ -229,8 +222,11 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
+        {/* Opens Translate with this word filled in. No prefetch: that page depends on the session. */}
         <Link
-          href={`/${lang}/translate`}
+          href={`/${lang}/translate?text=${encodeURIComponent(entry.term.text)}&from=${entry.term.lang}`}
+          prefetch={false}
+          rel="nofollow"
           className="pressable inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 font-semibold text-on-accent hover:bg-accent-pressed sm:flex-1"
         >
           {t.tryTranslate}

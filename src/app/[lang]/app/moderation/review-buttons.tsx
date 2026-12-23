@@ -6,6 +6,7 @@ import { Check, X } from "lucide-react";
 import type { Messages } from "@/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/toast";
+import { callAction } from "@/lib/call-action";
 import { reviewCorrection } from "./actions";
 
 /** Reject (secondary) and Approve (primary) for one correction. */
@@ -18,7 +19,7 @@ export function ReviewButtons({ id, t }: { id: string; t: Messages["moderation"]
   const review = (status: "approved" | "rejected") => {
     setBusy(status);
     startTransition(async () => {
-      const result = await reviewCorrection({ id, status });
+      const result = await callAction(() => reviewCorrection({ id, status }), { ok: false });
       setBusy(null);
       if (result.ok) {
         setToast(t.saved);

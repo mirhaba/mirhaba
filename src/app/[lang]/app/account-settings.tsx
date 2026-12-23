@@ -7,12 +7,20 @@ import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/password-field";
+import { callAction } from "@/lib/call-action";
+import { removeSyncedPhrases, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
+import { clearDeviceData } from "@/lib/offline-db";
 import { passwordProblem } from "@/lib/password";
+import { forgetPerson } from "@/lib/preferences";
+import { stopRemindersHere } from "@/lib/reminders/client";
 import { Switch } from "@/components/ui/switch";
 import { Toast } from "@/components/toast";
 import { deleteAccount, setMarketing, setPassword, signOut, type PasswordResult } from "./actions";
 
 type T = Messages["account"];
+const FAILED = { ok: false } as const;
+/** A real page load, not a router navigation: the router keeps pages in memory, and "back" would show the account again. */
+const leaveTo = (lang: Locale) => window.location.replace(`/${lang}`);
 
 /** Apple-style inset grouped settings. One accent; destructive actions sit last and ask first. */
 export function AccountSettings({
@@ -48,19 +56,27 @@ export function AccountSettings({
   const [busy, setBusy] = useState<"signOut" | "signOutAll" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const run = (key: typeof busy, action: () => Promise<unknown>) => {
+  const leave = (key: "signOut" | "signOutAll") => {
     setBusy(key);
     startTransition(async () => {
-      const result = (await action()) as { ok: boolean } | undefined;
-      if (result && !result.ok) setToast(t.saveError); // success redirects
-      setBusy(null);
+      // Bring the account up to date first: own phrases leave this phone below.
+      await Promise.all([stopRemindersHere(), syncCustomPhrasesWithAccount()]);
+      const result = await callAction(() => signOut({ everywhere: key === "signOutAll" }), FAILED);
+      if (!result.ok) {
+        setBusy(null);
+        setToast(t.saveError);
+        return;
+      }
+      forgetPerson();
+      await removeSyncedPhrases();
+      leaveTo(lang);
     });
   };
 
   return (
     <div className="fade-in flex flex-col gap-7">
       <Group>
-        <Row label={t.email} value={<span className="truncate">{email}</span>} />
+        <Row label={t.email} value={<span className="[overflow-wrap:anywhere]">{email}</span>} />
         <Row
           label={t.plan}
           value={
@@ -102,7 +118,7 @@ export function AccountSettings({
             onChange={(next) => {
               setMarketingOn(next);
               startTransition(async () => {
-                const result = await setMarketing(next);
+                const result = await callAction(() => setMarketing(next), FAILED);
                 if (result.ok) setToast(t.saved);
                 else {
                   setMarketingOn(!next);
@@ -166,13 +182,13 @@ export function AccountSettings({
           Icon={LogOut}
           label={t.signOut}
           loading={busy === "signOut"}
-          onClick={() => run("signOut", () => signOut({ lang, everywhere: false }))}
+          onClick={() => leave("signOut")}
         />
         <ActionRow
           Icon={MonitorSmartphone}
           label={t.signOutAll}
           loading={busy === "signOutAll"}
-          onClick={() => run("signOutAll", () => signOut({ lang, everywhere: true }))}
+          onClick={() => leave("signOutAll")}
         />
       </Group>
 
@@ -201,7 +217,7 @@ function Group({ title, footer, children }: { title?: string; footer?: string; c
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
-      {/* The label never wraps ("E-/posta"); a long value (email) truncates instead. */}
+      {/* The label never wraps ("E-/posta"); a long value (email) does. */}
       <span className="shrink-0 text-[17px] whitespace-nowrap">{label}</span>
       <span className="flex min-w-0 justify-end text-right text-[15px] text-muted">{value}</span>
     </div>
@@ -239,7 +255,7 @@ function DeleteDialog({ lang, t, onClose, onError }: { lang: Locale; t: T; onClo
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    ref.current?.showModal();
+    if (ref.current && !ref.current.open) ref.current.showModal();
     cancelRef.current?.focus(); // the safe choice gets focus, never the destructive one
   }, []);
 
@@ -265,11 +281,16 @@ function DeleteDialog({ lang, t, onClose, onError }: { lang: Locale; t: T; onClo
           loading={pending}
           onClick={() =>
             startTransition(async () => {
-              const result = await deleteAccount({ lang });
-              if (result && !result.ok) {
+              const result = await callAction(() => deleteAccount(), FAILED);
+              if (!result.ok) {
                 ref.current?.close();
                 onError();
+                return;
               }
+              // "Permanently deleted" includes the copy on this phone.
+              await clearDeviceData().catch(() => {});
+              forgetPerson();
+              leaveTo(lang);
             })
           }
         >
@@ -321,7 +342,7 @@ function PasswordSection({
     }
     setError(null);
     startTransition(async () => {
-      const result = await setPassword(value);
+      const result = await callAction(() => setPassword(value), { ok: false, error: "generic" } as const);
       if (result.ok) {
         setSaved(true);
         setOpen(false);

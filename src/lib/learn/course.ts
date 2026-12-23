@@ -22,6 +22,16 @@ export function tracksFor(tracks: Track[], course: Course): Track[] {
   return course === "sq" ? tracks : tracks.filter((t) => !ALBANIAN_ONLY_TRACKS.has(t.slug));
 }
 
+/** Lessons of these tracks are always taught as Albanian, whatever course the learner has chosen. */
+export function isAlbanianOnly(track: Track): boolean {
+  return ALBANIAN_ONLY_TRACKS.has(track.slug);
+}
+
+/** Ids as the learner's statistics know them, from the plain word ids of the lessons. */
+export function statIds(wordIds: string[], course: Course): Set<string> {
+  return new Set(course === "sq" ? wordIds : wordIds.map((id) => `${TURKISH_PREFIX}${id}`));
+}
+
 /** The item as the player should see it in this course. Notes explain Albanian words, so the Turkish course drops them. */
 export function itemFor(item: Item, course: Course): Item {
   if (course === "sq") return item;

@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
+import { phraseIsSilent, recordingIsOld } from "@/lib/admin/audio";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getQuickTalk } from "@/lib/content/queries";
-import { ActionForm, RowsEditor } from "../../../_ui/form";
-import { Card, Field, Grid, inputClass, PageHeader, textareaClass } from "../../../_ui/ui";
+import { ActionForm, OrderedPicker, RowsEditor } from "../../../_ui/form";
+import { Card, Field, Grid, PageHeader, PositionField, Select, textareaClass } from "../../../_ui/ui";
 import { deletePhrase, savePhrase } from "../../actions";
 import { AudioField } from "../../audio-field";
 
@@ -41,27 +42,40 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
                 <textarea name="sq" required maxLength={500} defaultValue={phrase?.sq} lang="sq" className={textareaClass} />
               </Field>
               <Field label="Category">
-                <select name="category" defaultValue={slug} className={inputClass}>
+                <Select name="category" defaultValue={slug}>
                   {categories.map((c) => (
                     <option key={c.slug} value={c.slug}>
                       {c.name.tr} · {c.name.sq}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
-              <Field label="Order" hint="Lower comes first">
-                <input name="sort_order" type="number" defaultValue={isNew ? category.phrases.length : index} className={inputClass} />
-              </Field>
+              <PositionField
+                position={isNew ? undefined : index}
+                hint={isNew ? undefined : "1 = first. The others move along. In a new category it goes to the end."}
+              />
             </Grid>
+            {phrase && recordingIsOld(phrase) && (
+              <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-[14px] text-amber-800 dark:text-amber-200">
+                The recording says an older version of the Albanian text. Record it again, or remove it to use the generated voice.
+              </p>
+            )}
+            {phrase && phraseIsSilent(phrase) && (
+              <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-[14px] text-amber-800 dark:text-amber-200">
+                No sound yet: most phones show this phrase without &ldquo;Listen&rdquo;.{" "}
+                {phrase.slot?.length ? "Have the voice generated" : "Record it below, or have the voice generated"} (<code>npm run audio:generate</code>).
+              </p>
+            )}
 
             <Field
+              group
               label="Native speaker recording (optional)"
               hint="Record a Prishtina speaker reading the Albanian text, or paste an https:// link. Played instead of the generated voice. Press Save after removing one."
             >
               <AudioField phraseId={isNew ? undefined : id} sq={phrase?.sq} initial={phrase?.audio} hasSlots={!!phrase?.slot?.length} />
             </Field>
 
-            <Field label="Fill-in options (optional)" hint='Put "{slot}" in both texts where the option goes, e.g. "Kat {slot}" / "Kati {slot}".'>
+            <Field group label="Fill-in options (optional)" hint='Put "{slot}" in both texts where the option goes, e.g. "Kat {slot}" / "Kati {slot}".'>
               <RowsEditor
                 name="slots"
                 addLabel="Add option"
@@ -73,19 +87,16 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
               />
             </Field>
 
-            <fieldset>
-              <legend className="mb-2 text-[13px] font-medium text-muted">Reply buttons the other person can tap</legend>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {Object.values(replies).map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[15px]">
-                    <input type="checkbox" name="replies" value={r.id} defaultChecked={phrase?.replies?.includes(r.id)} className="h-4 w-4 accent-[var(--accent)]" />
-                    <span>
-                      {r.sq} <span className="text-muted">· {r.tr}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <Field group label="Reply buttons the other person can tap, in this order">
+              <OrderedPicker
+                name="replies"
+                initial={phrase?.replies ?? []}
+                empty="None yet. Tap the answers that fit:"
+                options={Object.values(replies)
+                  .map((r) => ({ id: r.id, label: r.sq, hint: r.tr }))
+                  .sort((a, b) => a.label.localeCompare(b.label, "sq"))}
+              />
+            </Field>
           </ActionForm>
         </Card>
 

@@ -23,6 +23,11 @@ export function indexLessons(tracks: Track[]) {
   return { lessonList, lessonBySlug, itemById };
 }
 
+/** Ids of every word in a free unit: what the public review page can ask. */
+export function freeWordIds(tracks: Track[]): string[] {
+  return tracks.flatMap((track) => track.units.filter((u) => u.isFree).flatMap((u) => u.lessons.flatMap((l) => l.items.map((i) => i.id))));
+}
+
 export function indexPhrases(categories: Category[]) {
   return Object.fromEntries(
     categories.flatMap((category) => category.phrases.map((phrase) => [phrase.id, { phrase, category }])),

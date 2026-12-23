@@ -25,7 +25,7 @@ export default async function UnitAdmin({ params }: PageProps<"/admin/lessons/un
       <div className="flex flex-col gap-6">
         <Card>
           <ActionForm action={saveUnit}>
-            <UnitFields tracks={tracks} trackSlug={track.slug} unit={unit} sort={index} />
+            <UnitFields tracks={tracks} trackSlug={track.slug} unit={unit} position={index} />
           </ActionForm>
         </Card>
         <Card title="Delete unit" description="Only possible when it has no lessons.">
