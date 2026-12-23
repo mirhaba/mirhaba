@@ -13,7 +13,7 @@ import { RaiAcceptError, testCredentials } from "@/lib/payments/raiaccept";
 import { envNeedsCleanup, serverEnv } from "@/lib/server-env";
 import { parseOrigins } from "@/lib/cors";
 import { siteUrl } from "@/lib/site";
-import { DEFAULT_MODEL, ENDPOINT } from "@/lib/translate/engine";
+import { cloudflare, groq as groqProvider, type Provider } from "@/lib/translate/engine";
 import { Badge, Card, PageHeader } from "../_ui/ui";
 
 export const metadata = { title: "System check" };
@@ -42,33 +42,63 @@ async function checkSupabaseSecret(): Promise<[Status, string]> {
   }
 }
 
+const cloudflareSet = () => set("CLOUDFLARE_ACCOUNT_ID") && set("CLOUDFLARE_AI_TOKEN");
+
+/** The shortest possible question: proves that the key and the model work. */
+const askOneWord = ({ endpoint, apiKey, model }: Provider, limit: "max_completion_tokens" | "max_tokens") =>
+  fetch(endpoint, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, messages: [{ role: "user", content: "Hi" }], [limit]: 1 }),
+    signal: AbortSignal.timeout(TIMEOUT),
+    cache: "no-store",
+  });
+
 async function checkGroq(): Promise<[Status, string]> {
   const key = serverEnv("GROQ_API_KEY");
-  if (!key) return ["missing", "Translation will fail with a generic error."];
-  const model = serverEnv("TRANSLATION_MODEL") || DEFAULT_MODEL;
+  const backup = cloudflareSet();
+  if (!key) return ["missing", backup ? "Everything is translated by the backup (Cloudflare). Live conversation can't use recordings." : "Translation will fail with a generic error."];
+  const provider = groqProvider(key, serverEnv("TRANSLATION_MODEL"));
+  const { model } = provider;
   try {
-    // The shortest possible question: proves that the key and the model work. Only a real answer says what the plan
-    // allows (a refused question doesn't), so opening this page uses up one of the day's requests.
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "user", content: "Hi" }], max_completion_tokens: 1 }),
-      signal: AbortSignal.timeout(TIMEOUT),
-      cache: "no-store",
-    });
+    // Only a real answer says what the plan allows (a refused question doesn't), so opening this page uses up one of
+    // the day's requests.
+    const res = await askOneWord(provider, "max_completion_tokens");
     // Groq's headers: "requests" are per day, "tokens" per minute.
     const header = (name: string) => Number(res.headers.get(`x-ratelimit-${name}`)) || 0;
     const [perDay, left, perMinute] = [header("limit-requests"), header("remaining-requests"), Math.floor(header("limit-tokens") / TOKENS_PER_TRANSLATION)];
     const upgrade = "A pay-as-you-go plan lifts this: console.groq.com, Settings, Billing.";
     if (res.status === 401) return ["fail", "Groq rejected the key (401). Check for typos or a revoked key."];
-    if (res.status === 429) return ["fail", `Groq's limit is used up, so translations answer "busy" until it renews${perDay ? ` (your plan: ${perDay} a day)` : ""}. ${upgrade}`];
+    const plan429 = perDay ? ` (your plan: ${perDay} a day)` : "";
+    if (res.status === 429 && backup) return ["limited", `Groq's limit is used up${plan429}. Until it renews, the backup (Cloudflare) translates. ${upgrade}`];
+    if (res.status === 429) return ["fail", `Groq's limit is used up, so translations answer "busy" until it renews${plan429}. ${upgrade}`];
     if (!res.ok) return ["fail", `Groq answered ${res.status} for the model ${model}.`];
     if (!perDay) return ["ok", `Key accepted. Model: ${model}`];
     const plan = `Your Groq plan allows ${perDay.toLocaleString("en-GB")} translations a day for all visitors together (${left.toLocaleString("en-GB")} left right now; this check used one), about ${perMinute} a minute.`;
     if (perDay >= COMFORTABLE_PER_DAY) return ["ok", `Key accepted. Model: ${model}. ${plan}`];
-    return ["limited", `The key works, but the plan is small. ${plan} After that everyone sees "busy", Premium members too. ${upgrade}`];
+    return ["limited", `The key works, but the plan is small. ${plan} ${backup ? "After that the backup (Cloudflare) translates." : 'After that everyone sees "busy", Premium members too.'} ${upgrade}`];
   } catch {
     return ["fail", "Could not reach Groq (timeout or network)."];
+  }
+}
+
+/** The backup translator. The question costs about a ten-thousandth of the free day. */
+async function checkCloudflare(): Promise<[Status, string]> {
+  const account = serverEnv("CLOUDFLARE_ACCOUNT_ID");
+  const token = serverEnv("CLOUDFLARE_AI_TOKEN");
+  if (!account && !token) return ["off", 'Free. Without it, visitors see "busy" once Groq\'s daily limit is used up.'];
+  if (!account || !token) return ["missing", `${account ? "CLOUDFLARE_AI_TOKEN" : "CLOUDFLARE_ACCOUNT_ID"} is not set: the backup stays off until both are.`];
+  const provider = cloudflare(account, token);
+  try {
+    const res = await askOneWord(provider, "max_tokens");
+    if (res.ok) return ["ok", `Token accepted. Model: ${provider.model}. Translates when Groq is full or down; roughly 150 translations a day are free (renewed at 00:00 UTC).`];
+    const answer = await res.text().catch(() => "");
+    if (res.status === 429 && /daily free allocation|\b3036\b/.test(answer)) return ["limited", "Today's free allowance at Cloudflare is used up. It renews at 00:00 UTC."];
+    if (res.status === 429) return ["limited", "Cloudflare is busy right now. Reload in a minute."];
+    if (res.status === 401 || res.status === 403) return ["fail", `Cloudflare rejected the token (${res.status}). It needs the permission "Workers AI" for this account.`];
+    return ["fail", `Cloudflare answered ${res.status}. Check CLOUDFLARE_ACCOUNT_ID.`];
+  } catch {
+    return ["fail", "Could not reach Cloudflare (timeout or network)."];
   }
 }
 
@@ -166,17 +196,18 @@ export default async function SystemCheck() {
   await requireAdmin();
   await connection();
 
-  const [supabase, database, sound, groq, upstash, turnstile, raiaccept] = await Promise.all([
+  const [supabase, database, sound, groq, backup, upstash, turnstile, raiaccept] = await Promise.all([
     checkSupabaseSecret(),
     checkDatabase(),
     checkSound(),
     checkGroq(),
+    checkCloudflare(),
     checkUpstash(),
     checkTurnstile(),
     checkRaiAccept(),
   ]);
   const admins = adminEmails().size;
-  const CHECKED = ["SUPABASE_SECRET_KEY", "GROQ_API_KEY", "ADMIN_EMAILS", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "TURNSTILE_SECRET_KEY", "AI_DAILY_SPEND_CAP_EUR", "TRANSLATION_MODEL", "RAIACCEPT_USERNAME", "RAIACCEPT_PASSWORD", "RAIACCEPT_MODE", "RAIACCEPT_WEBHOOK_SECRET", "CORS_ALLOWED_ORIGINS", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CRON_SECRET"];
+  const CHECKED = ["SUPABASE_SECRET_KEY", "GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN", "ADMIN_EMAILS", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "TURNSTILE_SECRET_KEY", "AI_DAILY_SPEND_CAP_EUR", "TRANSLATION_MODEL", "RAIACCEPT_USERNAME", "RAIACCEPT_PASSWORD", "RAIACCEPT_MODE", "RAIACCEPT_WEBHOOK_SECRET", "CORS_ALLOWED_ORIGINS", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CRON_SECRET"];
   const corsOrigins = [...parseOrigins(serverEnv("CORS_ALLOWED_ORIGINS"))];
   const reminderVars = ["NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET"];
   const reminderMissing = reminderVars.filter((name) => !set(name));
@@ -232,6 +263,7 @@ export default async function SystemCheck() {
       title: "Optional",
       description: "Features that stay off until set.",
       rows: [
+        { name: "CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_AI_TOKEN", what: "Backup for translation when Groq is full", status: backup[0], detail: backup[1] },
         { name: "NEXT_PUBLIC_TURNSTILE_SITE_KEY", what: "Bot check on login", status: turnstile[0], detail: turnstile[1] },
         {
           name: "NEXT_PUBLIC_AUTH_GOOGLE_ENABLED",

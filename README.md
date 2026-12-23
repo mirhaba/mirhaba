@@ -206,17 +206,21 @@ Hosted setup when you go live (Supabase dashboard):
 - Page: `/[lang]/translate`. Directions TR → SQ (Kosovan or standard) and SQ → TR. Needs an account (consent given). Text typed before
   signing in is kept (in that tab only). The text can be dictated where the browser supports it; the result can be played, shown full screen
   and saved to "my phrases" in Quick Talk.
-- Engine: OpenAI's open-weight `gpt-oss-120b` on Groq (OpenAI-compatible API, reasoning effort `low`, strict JSON-schema output, one retry on 429/5xx) in `src/lib/translate/translator.ts`. Override the model with `TRANSLATION_MODEL`. The user's text is wrapped as data, never as instructions.
+- Engine: OpenAI's open-weight `gpt-oss-120b` on Groq (OpenAI-compatible API, reasoning effort `low`, strict JSON-schema output) in `src/lib/translate/translator.ts`. Override Groq's model with `TRANSLATION_MODEL`. The user's text is wrapped as data, never as instructions.
 - Slang: `src/content/slang.ts` (starter glossary, **needs native-speaker review**). Matching entries are injected into the prompt and become the "meaning" notes.
 - Limits (`src/lib/plans.ts`): free 5/day, paid 300/day (fair use), counted atomically in Postgres; failed AI calls are refunded.
 - Global AI spending cap: `AI_DAILY_SPEND_CAP_EUR` (default 5). Over the cap, translation pauses ("busy") instead of billing more.
 - **Groq's own limit:** the free plan allows about 100 translations a day and 5 a minute *for the whole site*, Premium members included. Switch the
   Groq account to pay-as-you-go before going public. Admin → System check shows what the plan of the current key allows.
+- **Backup: Cloudflare Workers AI**, the same model with its own free allowance (10,000 "neurons" a day, roughly 150 translations, renewed at 00:00 UTC;
+  after that requests fail, nothing is billed on the free plan). Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` (a token with only the
+  "Workers AI" permission). Groq is always asked first; when it is full, down or rejects the key, the same text goes to Cloudflare at once
+  (`translateWithBackup` in `engine.ts`; the log says "translation provider failed: groq 429"). Without the two variables nothing changes: Groq alone, two tries.
 - Cache: identical requests reuse the answer for 30 days. Only a hash of the input is stored, never the input or who sent it. A nightly job in the database (pg_cron, `purge-translation-cache`) deletes older ones.
 - "Wrong translation?" saves a correction to the moderation queue (`corrections`, pending) with the source text, the app's output, the user's fix, direction, style and prompt version in their own columns. Admin → Reports can turn it into a fixed translation or, via "Add a word … to the glossary", a pre-filled dictionary word.
 - Glossary: every AI request gets the dictionary entries whose words appear in the text (inflected forms too: "argoyu" finds "argo"). The matched entries are part of the cache key, so a dictionary edit takes effect immediately.
 - Prompt + engine: `src/lib/translate/engine.ts` (shared by the app and the regression run). Bump `PROMPT_VERSION` on any prompt or model change.
-- **Regression set** (`evals/translation/cases.json`, 58 TR→SQ + 58 SQ→TR incl. slang): run `npm run eval` (needs `GROQ_API_KEY`) after every prompt, model or glossary-format change and commit `evals/translation/last-run.json`. `npm run eval:check` fails while that run is stale; `npm test` checks glossary injection and the set itself. CI: `.github/workflows/translation.yml` (add the `GROQ_API_KEY` repository secret to run the live set there). Add every confirmed wrong-translation report as a new case.
+- **Regression set** (`evals/translation/cases.json`, 58 TR→SQ + 58 SQ→TR incl. slang): run `npm run eval` after every prompt, model or glossary-format change and commit `evals/translation/last-run.json`. It asks Cloudflare (same model, the two variables above), so it never takes translations from the visitors' Groq plan; it uses about two thirds of Cloudflare's free day, so pick a quiet moment. On GitHub: Actions → Translation regression → Run workflow (`.github/workflows/translation.yml`, only by hand; needs the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`; the result is attached to the run). `npm run eval:check` fails while the recorded run is stale (CI only shows a warning); `npm test` checks glossary injection and the set itself. Add every confirmed wrong-translation report as a new case.
 - Local dev without a key: `TRANSLATION_MOCK=1` returns `[mock]` translations (ignored on Vercel production). With a key: set `GROQ_API_KEY` and remove `TRANSLATION_MOCK`.
 
 ## Live conversation (speaking and listening)
@@ -339,6 +343,7 @@ Hosting is Vercel. (Turnstile, the bot check, is a Cloudflare widget, not Cloudf
 2. Environment variables (Production + Preview), from `.env.example`. Minimum to run:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (hosted project)
    - `GROQ_API_KEY` (translation and live conversation) and `AI_DAILY_SPEND_CAP_EUR`
+   - Recommended: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` (free backup for translation when Groq is full)
    - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (rate limits) and `NEXT_PUBLIC_SENTRY_DSN` (+ `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`)
    - Optional now: `NEXT_PUBLIC_POSTHOG_KEY`, Turnstile keys, `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`
    - `NEXT_PUBLIC_SITE_URL=https://mirhaba.app`, **Production only** (previews then use their own Vercel URL).

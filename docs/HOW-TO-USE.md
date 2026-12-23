@@ -109,6 +109,12 @@ red = this update and all later ones are missing online. Please don't paste them
 - Reminders need the VAPID keys and the GitHub Actions cron secrets (see README → Engagement).
 - **Translation limit:** Groq's free plan allows about 100 translations a day for the whole site together. Before you invite many people, switch
   your Groq account to pay-as-you-go (console.groq.com → Settings → Billing). **Admin → System check** shows your current limit.
+- **Free backup for translation:** with a free Cloudflare account, roughly 150 more translations a day. When Groq is full, Cloudflare takes over by itself.
+  1. Make an account at dash.cloudflare.com and open **Workers AI** → **Use REST API**. Copy the Account ID and create a Workers AI token.
+  2. In Vercel → Settings → Environment Variables, add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`, then redeploy.
+  3. **Admin → System check** shows "Backup for translation when Groq is full: Working".
+- **Checking the translation quality:** GitHub → Actions → **Translation regression** → **Run workflow**. It only runs when you start it. It needs the same two
+  values as repository secrets (GitHub → Settings → Secrets and variables → Actions) and uses about two thirds of Cloudflare's free day, so visitors have less backup that day.
 - **Privacy at Groq:** switch on "Zero Data Retention" (console.groq.com → Settings → Data Controls), so texts and recordings are never kept there.
 - **Sound for dictionary words:** needs a free Azure Speech key once, then `npm run audio:generate` makes all missing sounds (see README → Albanian audio).
   Afterwards remove "(yakında)" / "(së shpejti)" from the Premium list in Admin → UI text.

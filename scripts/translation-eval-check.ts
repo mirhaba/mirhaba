@@ -4,7 +4,7 @@
 //
 //   npm run eval:check
 //
-// Fix: run `npm run eval` (needs GROQ_API_KEY), fix any failures, commit last-run.json.
+// Fix: run `npm run eval` (or the "Translation regression" workflow on GitHub), fix any failures, commit last-run.json.
 
 import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
