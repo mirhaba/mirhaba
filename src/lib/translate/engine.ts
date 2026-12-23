@@ -1,4 +1,4 @@
-// The translation engine: system prompt, glossary matching, request body, Groq call, parsing.
+// The translation engine: system prompt, glossary matching, request body, the calls to Groq and Cloudflare, parsing.
 //
 // Framework-free on purpose (relative imports, no "server-only", no env reads), so the app
 // (src/lib/translate/translator.ts) and the regression run (scripts/translation-eval.ts)
@@ -24,7 +24,24 @@ export class TranslationUnavailable extends Error {}
  */
 export const PROMPT_VERSION = "v4-prishtina-speech";
 export const DEFAULT_MODEL = "openai/gpt-oss-120b";
-export const ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+/** Who runs the model. Groq is first choice (fast); Cloudflare Workers AI has the same model and its own free daily allowance. */
+export type Provider = { name: "groq" | "cloudflare"; endpoint: string; apiKey: string; model: string };
+
+export const groq = (apiKey: string, model: string = DEFAULT_MODEL): Provider => ({
+  name: "groq",
+  endpoint: "https://api.groq.com/openai/v1/chat/completions",
+  apiKey,
+  model,
+});
+
+export const cloudflare = (accountId: string, apiKey: string): Provider => ({
+  name: "cloudflare",
+  endpoint: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
+  apiKey,
+  model: `@cf/${DEFAULT_MODEL}`,
+});
+
 /** Most glossary entries sent with one request. */
 export const MAX_GLOSSARY_MATCHES = 20;
 
@@ -199,6 +216,26 @@ export function buildRequestBody(model: string, request: TranslationRequest) {
   };
 }
 
+/** Cloudflare doesn't promise to follow the schema for this model, so the instructions ask for the same shape in words. */
+const JSON_NOTE = `Answer with one JSON object and nothing else: {"translation": "...", "notes": [{"term": "...", "meaning": "..."}]}. "notes" is [] when nothing needs explaining.`;
+
+/**
+ * The same request for Cloudflare: its own name for the length limit (without one, answers stop after 256 tokens), no
+ * Groq-only settings. `plain` leaves out everything its documentation doesn't list for this model.
+ */
+export function buildCloudflareBody(model: string, request: TranslationRequest, plain = false) {
+  return {
+    model,
+    max_tokens: SETTINGS.max_completion_tokens,
+    temperature: SETTINGS.temperature,
+    ...(plain ? {} : { reasoning_effort: SETTINGS.reasoning_effort, response_format: RESPONSE_FORMAT }),
+    messages: [
+      { role: "system", content: `${SYSTEM}\n\n${JSON_NOTE}` },
+      { role: "user", content: buildUserMessage(request) },
+    ],
+  };
+}
+
 /**
  * Identifies "the prompt + model setup". The regression run records it; `npm run eval:check`
  * fails when it changed since the last passing run.
@@ -216,38 +253,44 @@ export function glossaryFingerprint(entries: SlangEntry[]): string {
   return createHash("sha256").update(glossaryForPrompt(entries)).digest("hex").slice(0, 16);
 }
 
-// ---------------------------------------------------------------- Groq call
+// ---------------------------------------------------------------- Calling a provider
 
-/** Busy or temporarily failing on Groq's side: worth one retry (Groq doesn't bill server errors). */
-const RETRYABLE = new Set([429, 498, 500, 502, 503, 504]);
+/** Busy, over a limit or temporarily failing on their side: worth one retry (server errors aren't billed). */
+const RETRYABLE = new Set([408, 429, 498, 500, 502, 503, 504]);
 
 type ChatCompletion = {
-  choices?: { finish_reason?: string; message?: { content?: string | null; refusal?: string | null } }[];
+  choices?: { finish_reason?: string; message?: { content?: unknown; refusal?: string | null } }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 };
 
 export type EngineResult = { translation: string; notes: Note[]; inputTokens: number; outputTokens: number };
 
-async function callGroq(apiKey: string, body: unknown, timeoutMs: number): Promise<ChatCompletion> {
+/** Not accepted as sent (HTTP 400). */
+class RequestRejected extends Error {}
+
+/** Error messages start with "<provider> <status>:". What follows may quote the answer, so it doesn't belong in a log. */
+async function call(provider: Provider, body: unknown, timeoutMs: number, attempts: number): Promise<ChatCompletion> {
   let lastError = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     let res: Response;
     try {
-      res = await fetch(ENDPOINT, {
+      res = await fetch(provider.endpoint, {
         method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${provider.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
+      if (res.ok) return (await res.json()) as ChatCompletion;
     } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error); // network error or timeout
+      // network error, timeout, or an answer that broke off
+      lastError = `${provider.name} unreachable: ${error instanceof Error ? error.message : String(error)}`;
       continue;
     }
-    if (res.ok) return (await res.json()) as ChatCompletion;
-    lastError = `groq ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`;
+    lastError = `${provider.name} ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`;
+    if (res.status === 400) throw new RequestRejected(lastError);
     if (!RETRYABLE.has(res.status)) throw new Error(lastError);
-    if (attempt === 0) {
+    if (attempt < attempts) {
       const waitSeconds = Math.min(Number(res.headers.get("retry-after")) || 1, 3);
       await new Promise((r) => setTimeout(r, waitSeconds * 1000));
     }
@@ -255,11 +298,22 @@ async function callGroq(apiKey: string, body: unknown, timeoutMs: number): Promi
   throw new TranslationUnavailable(lastError);
 }
 
-function parseOutput(content: string | null | undefined): { translation: string; notes: Note[] } | null {
+async function callCloudflare(provider: Provider, request: TranslationRequest, timeoutMs: number, attempts: number) {
   try {
-    const value = JSON.parse(content ?? "") as unknown;
+    return await call(provider, buildCloudflareBody(provider.model, request), timeoutMs, attempts);
+  } catch (error) {
+    if (!(error instanceof RequestRejected)) throw error;
+    return call(provider, buildCloudflareBody(provider.model, request, true), timeoutMs, attempts);
+  }
+}
+
+/** Reads the answer. Tolerates what a model without a strict schema may do: a code fence or a word around the JSON. */
+function parseOutput(content: unknown): { translation: string; notes: Note[] } | null {
+  try {
+    const text = typeof content === "string" ? content : "";
+    const value = (typeof content === "object" ? content : JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1))) as unknown;
     if (!value || typeof value !== "object") return null;
-    const { translation, notes } = value as { translation?: unknown; notes?: unknown };
+    const { translation, notes = [] } = value as { translation?: unknown; notes?: unknown };
     if (typeof translation !== "string" || !Array.isArray(notes)) return null;
     const cleanNotes = notes.filter(
       (n): n is Note => !!n && typeof n === "object" && typeof (n as Note).term === "string" && typeof (n as Note).meaning === "string",
@@ -270,11 +324,16 @@ function parseOutput(content: string | null | undefined): { translation: string;
   }
 }
 
+/** One translation by one provider. `attempts`: tries when it is busy or unreachable. */
 export async function runTranslation(
   request: TranslationRequest,
-  options: { apiKey: string; model: string; timeoutMs?: number },
+  provider: Provider,
+  { timeoutMs = 15_000, attempts = 2 }: { timeoutMs?: number; attempts?: number } = {},
 ): Promise<EngineResult> {
-  const response = await callGroq(options.apiKey, buildRequestBody(options.model, request), options.timeoutMs ?? 15_000);
+  const response =
+    provider.name === "cloudflare"
+      ? await callCloudflare(provider, request, timeoutMs, attempts)
+      : await call(provider, buildRequestBody(provider.model, request), timeoutMs, attempts);
 
   const choice = response.choices?.[0];
   if (choice?.message?.refusal || choice?.finish_reason === "content_filter") {
@@ -282,7 +341,7 @@ export async function runTranslation(
   }
   const parsed = parseOutput(choice?.message?.content);
   if (choice?.finish_reason === "length" || !parsed?.translation.trim()) {
-    throw new TranslationUnavailable(`unusable response (${choice?.finish_reason ?? "no choice"})`);
+    throw new TranslationUnavailable(`${provider.name} unusable response: ${choice?.finish_reason ?? "no choice"}`);
   }
   return {
     translation: parsed.translation.trim().slice(0, 4000),
@@ -290,4 +349,29 @@ export async function runTranslation(
     inputTokens: response.usage?.prompt_tokens ?? 0,
     outputTokens: response.usage?.completion_tokens ?? 0,
   };
+}
+
+/**
+ * Asks the providers in order until one translates. With a backup each gets one try (the next one is quicker than waiting);
+ * alone, a provider gets two. A refusal is an answer: nobody else is asked.
+ * `onFailure` hears the short reason ("groq 429"), never any text.
+ */
+export async function translateWithBackup(
+  request: TranslationRequest,
+  providers: Provider[],
+  { timeoutMs, onFailure }: { timeoutMs?: number; onFailure?: (reason: string) => void } = {},
+): Promise<EngineResult & { provider: Provider["name"] }> {
+  const attempts = providers.length > 1 ? 1 : 2;
+  let failure: unknown = new Error("no translation provider is set up");
+  for (const provider of providers) {
+    try {
+      return { ...(await runTranslation(request, provider, { timeoutMs, attempts })), provider: provider.name };
+    } catch (error) {
+      if (error instanceof TranslationRefused) throw error;
+      onFailure?.(error instanceof Error ? error.message.split(":")[0] : provider.name);
+      // "Busy, try again" is the more useful answer when any of them is only busy.
+      if (!(failure instanceof TranslationUnavailable)) failure = error;
+    }
+  }
+  throw failure;
 }

@@ -33,6 +33,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # Only a reminder, never red: the real run is started by hand (translation.yml).
+      - name: Is the last translation run still current?
+        run: npm run --silent eval:check || echo "::warning::The translation prompt, model or cases changed since the last recorded run. Start \"Translation regression\" by hand when it suits you."
 
       # Only the services the tests and the build use: Postgres, Auth, REST and the API gateway.
       - name: Start local Supabase

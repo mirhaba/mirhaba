@@ -1,34 +1,28 @@
-# Translation quality gate. Runs when the prompt, model setup, glossary or regression set changes.
-#  - npm test: glossary matching/injection + the regression set's own consistency (no network).
-#  - With the GROQ_API_KEY repository secret: the full 116-case regression run against the model.
-#    Without it: checks that evals/translation/last-run.json was recorded for the current prompt/model.
+# Translation quality check: all 116 cases of evals/translation/cases.json against the real model.
+# Starts only by hand (Actions → Translation regression → Run workflow), so a push never uses up translations.
+# Run it after a change to the prompt, model setup or glossary.
+#
+# It asks Cloudflare Workers AI: the same model as on the site, but not the visitors' Groq allowance. One run needs about
+# two thirds of Cloudflare's free day (renewed at 00:00 UTC), which is also the site's backup when Groq is full.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN
+# The result is attached to the run as "last-run": commit it as evals/translation/last-run.json.
 name: Translation regression
 
 on:
-  pull_request:
-    paths:
-      - "src/lib/translate/**"
-      - "src/lib/glossary.ts"
-      - "src/content/slang.ts"
-      - "evals/translation/**"
-      - "scripts/translation-eval*.ts"
-      - "tests/**"
-  push:
-    branches: [main]
-    paths:
-      - "src/lib/translate/**"
-      - "src/lib/glossary.ts"
-      - "src/content/slang.ts"
-      - "evals/translation/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: translation-regression
+
 jobs:
   translation:
     runs-on: ubuntu-latest
-    timeout-minutes: 35 # the live run is paced to Groq's token limit (about 20 minutes)
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,13 +31,17 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
-      - name: Regression run (live) or freshness check
+      - name: Regression run on Cloudflare
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: |
-          if [ -n "$GROQ_API_KEY" ]; then
-            npm run eval
-          else
-            echo "GROQ_API_KEY secret not set: checking the recorded run instead."
-            npm run eval:check
-          fi
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+        # The old result goes first, so that a run that stops early never hands it back as new.
+        run: rm -f evals/translation/last-run.json && npm run eval
+      # Also when some cases failed: that is when the answers are worth reading.
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-run
+          path: evals/translation/last-run.json
+          if-no-files-found: ignore
