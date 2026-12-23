@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { PostHog } from "posthog-js";
+import { Analytics as VercelAnalytics, type BeforeSendEvent } from "@vercel/analytics/next";
 import { CONSENT_EVENT, readConsentCookie, type ConsentChoice } from "@/lib/consent";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -71,15 +72,33 @@ function stop() {
   }
 }
 
+/** Vercel's script stays on the page once loaded, so consent is checked again for every event. */
+function beforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
+  if (!readConsentCookie()?.analytics) return null;
+  return { ...event, url: String(scrubUrl(event.url)) };
+}
+
+/** PostHog and Vercel Web Analytics, both only after the visitor accepted analytics. */
 export function Analytics() {
+  const [allowed, setAllowed] = useState(false);
+
   useEffect(() => {
-    if (readConsentCookie()?.analytics) void start();
-    const onChoice = (e: Event) => {
-      if ((e as CustomEvent<ConsentChoice>).detail.analytics) void start();
+    const apply = (analytics: boolean) => {
+      setAllowed(analytics);
+      if (analytics) void start();
       else stop();
     };
+    // Read after hydration so server and client HTML match.
+    const timer = setTimeout(() => {
+      if (readConsentCookie()?.analytics) apply(true);
+    }, 0);
+    const onChoice = (e: Event) => apply((e as CustomEvent<ConsentChoice>).detail.analytics);
     window.addEventListener(CONSENT_EVENT, onChoice);
-    return () => window.removeEventListener(CONSENT_EVENT, onChoice);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(CONSENT_EVENT, onChoice);
+    };
   }, []);
-  return null;
+
+  return allowed ? <VercelAnalytics beforeSend={beforeSend} /> : null;
 }

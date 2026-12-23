@@ -56,6 +56,9 @@ export async function proxy(request: NextRequest) {
 
   // 1) Locale prefix: "/" → "/tr", "/foo" → "/tr/foo".
   if (!hasLocale(segment) && !isAdmin) {
+    // Pages are only ever opened with GET. A POST here is Vercel Web Analytics reporting a view
+    // (/_vercel/insights/view or /<unique-path>/view): a redirect would lose it.
+    if (request.method === "POST") return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = `/${pickLocale(request)}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);

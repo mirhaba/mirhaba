@@ -7,11 +7,12 @@ const turnstile = "https://challenges.cloudflare.com";
 // PostHog EU: API + lazily loaded extensions. Only contacted after analytics consent.
 const posthog = "https://eu.i.posthog.com https://eu-assets.i.posthog.com";
 
+// Vercel Web Analytics loads from our own origin when deployed; only its debug script (dev) comes from va.vercel-scripts.com.
 // Inline scripts are needed by Next's static (prerendered) pages; nonce-based CSP would
 // force every page to render per request. Revisit when auth pages become dynamic anyway.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${turnstile} https://eu-assets.i.posthog.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${turnstile} https://eu-assets.i.posthog.com${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
