@@ -3,9 +3,11 @@
 -- Until now the Kosovar text sat in the 'standard' row. Everyone can choose which one they see.
 
 -- ---------- 1. Saving a phrase: Kosovar text and its own recording ----------
-drop function public.admin_save_phrase(text, text, text, text, jsonb, text[], text, int);
+-- "if exists" and "or replace": the online database may already have the new version (run by hand) or lack the old one.
+-- Everything in this file can run twice: texts that are already split are left alone.
+drop function if exists public.admin_save_phrase(text, text, text, text, jsonb, text[], text, int);
 
-create function public.admin_save_phrase(
+create or replace function public.admin_save_phrase(
   p_slug text,                 -- "qt-<id>"
   p_category_slug text,
   p_tr text,
