@@ -5,7 +5,9 @@
 -- there when the person typed it to get a reply. Written only by the server (service role) after a
 -- rate limit; no API role can read or write it.
 
-create table public.feedback (
+-- "if not exists": may have been run by hand in the online database already (see premium_waitlist). The update has
+-- to pass there too (what exists already is neither changed nor deleted).
+create table if not exists public.feedback (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   status text not null default 'new' check (status in ('new', 'done')),
@@ -21,7 +23,7 @@ create table public.feedback (
   email text check (char_length(email) between 3 and 254 and email = lower(email)),
   constraint feedback_item_complete check ((item is null) = (item_text is null))
 );
-create index feedback_status_created_at_idx on public.feedback (status, created_at desc);
+create index if not exists feedback_status_created_at_idx on public.feedback (status, created_at desc);
 
 alter table public.feedback enable row level security;
 revoke all on public.feedback from public, anon, authenticated;

@@ -129,7 +129,7 @@ async function checkDatabase(): Promise<[Status, string]> {
   if (missing.length) {
     return [
       "fail",
-      `Not applied yet: ${missing.map((m) => `${m.migration} (${m.feature})`).join(", ")}. Those features don't work until you run "npx supabase db push" on your computer.`,
+      `Not applied yet: ${missing.map((m) => `${m.migration} (${m.feature})`).join(", ")}. Those features don't work until then. Supabase installs updates itself on every push to GitHub: look at the check "Supabase Preview" on the latest commit, it says what went wrong.`,
     ];
   }
   return problem ? ["fail", `Could not check everything: ${problem}`] : ["ok", "Every table the app needs is there."];

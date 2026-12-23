@@ -10,7 +10,9 @@
 -- - Rows older than 13 months are deleted every night.
 -- Written only by the server (service role); no API role can read or write these tables.
 
-create table public.page_views (
+-- "if not exists" here and below: may have been run by hand in the online database already (see premium_waitlist).
+-- The update has to pass there too (what exists already is neither changed nor deleted).
+create table if not exists public.page_views (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   path text not null check (char_length(path) between 1 and 300 and path like '/%'),
@@ -27,14 +29,14 @@ create table public.page_views (
   country text check (country ~ '^[A-Z]{2}$')
 );
 
-create index page_views_created_at_idx on public.page_views (created_at);
+create index if not exists page_views_created_at_idx on public.page_views (created_at);
 
 alter table public.page_views enable row level security;
 revoke all on public.page_views from public, anon, authenticated;
 grant all on public.page_views to service_role;
 
 -- One random salt per UTC day for the cookieless ids. Old salts are deleted as soon as a new day starts.
-create table public.analytics_salts (
+create table if not exists public.analytics_salts (
   day date primary key,
   salt text not null
 );

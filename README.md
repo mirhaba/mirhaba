@@ -68,7 +68,12 @@ npm run db:test           # pgTAP: RLS and privilege tests
 supabase stop
 ```
 
-Pushing to the hosted project (when you're ready): `supabase link --project-ref <ref>` then `supabase db push`. Run the seed (plans) once in the SQL editor, or `psql "$DB_URL" -f supabase/seed.sql`, then open **Admin → Import starter content** once.
+**The hosted database updates itself:** Supabase's GitHub integration installs new files from `supabase/migrations` on every push to `main`. Its result is the
+check "Supabase Preview" on the commit; red means that the update it names, and every later one, is not installed. Don't paste migrations into the SQL editor:
+Supabase doesn't know about that and fails when it tries to install them again. (Did it happen anyway? `supabase link --project-ref <ref>`, then
+`supabase migration repair --status applied <number>` marks one as done. A migration that uses `if not exists` simply passes.)
+
+For a new hosted project: `supabase link --project-ref <ref>` then `supabase db push`. Run the seed (plans) once in the SQL editor, or `psql "$DB_URL" -f supabase/seed.sql`, then open **Admin → Import starter content** once.
 
 ## Login (Supabase Auth)
 

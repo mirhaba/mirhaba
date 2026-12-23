@@ -96,6 +96,12 @@ with that email, then go to `/admin` or Account → "Yönetim paneli". What you 
 
 **If a save fails,** the message under the button says why, and everything you typed stays.
 
+## Database updates
+
+When you push to GitHub, Supabase installs new database updates by itself. On the commit you see a check called **Supabase Preview**: green = installed,
+red = this update and all later ones are missing online. Please don't paste them into Supabase by hand, or it will try to install them a second time and fail.
+**Admin → System check** tells you whether something is missing.
+
 ## Good to know before launch
 
 - All Albanian content must be checked by native Prishtina speakers; dictionary words show "not checked yet" until marked verified.
