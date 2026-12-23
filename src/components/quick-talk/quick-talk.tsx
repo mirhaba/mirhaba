@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ChevronRight, Search, SearchX, Star, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
-import { fillSlot, indexPhrases, type Phrase, type QuickTalkContent } from "@/lib/content/model";
+import { fillSlot, indexPhrases, phraseIn, type Phrase, type QuickTalkContent } from "@/lib/content/model";
+import { usePreferences } from "@/lib/preferences";
 import { listFavorites, toggleFavorite } from "@/lib/offline-db";
 import { normalizeForSearch } from "@/lib/text";
 import { CategoryIcon } from "@/components/icons";
@@ -53,6 +54,7 @@ export function QuickTalk({
   note: ReactNode;
 }) {
   const { categories, replies } = content;
+  const { albanian } = usePreferences();
   const phraseById = useMemo(() => indexPhrases(categories), [categories]);
   const searchIndex = useMemo(
     () =>
@@ -60,7 +62,8 @@ export function QuickTalk({
         c.phrases.map((p) => ({
           phrase: p,
           haystack: normalizeForSearch(
-            `${p.tr} ${p.sq} ${(p.slot ?? []).map((o) => `${o.tr} ${o.sq}`).join(" ")} ${c.name.tr} ${c.name.sq}`,
+            // Both Albanian forms, whichever one is shown.
+            `${[p, ...(p.slot ?? [])].map((x) => `${x.tr} ${x.sq} ${x.sqKosovo ?? ""}`).join(" ")} ${c.name.tr} ${c.name.sq}`,
           ),
         })),
       ),
@@ -69,7 +72,7 @@ export function QuickTalk({
   // Native-speaker recordings live in Supabase Storage (another origin): hand their URLs to the
   // service worker so "Listen" plays them offline too. Phrases with fill-in options never use theirs.
   useEffect(() => {
-    const urls = categories.flatMap((c) => c.phrases.filter((p) => p.audio && !p.slot?.length).map((p) => p.audio as string));
+    const urls = categories.flatMap((c) => c.phrases.filter((p) => !p.slot?.length).flatMap((p) => [p.audio, p.audioKosovo].filter((url) => !!url)));
     if (!urls.length || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: "CACHE_RECORDINGS", urls })).catch(() => {});
   }, [categories]);
@@ -151,7 +154,7 @@ export function QuickTalk({
         <PhraseRow
           key={p.id}
           index={i}
-          phrase={p}
+          phrase={phraseIn(p, albanian)}
           lang={lang}
           t={t}
           pinned={!!favorites?.includes(p.id)}

@@ -37,7 +37,7 @@ export default async function CategoryAdmin({ params }: PageProps<"/admin/quick-
           items={category.phrases.map((p) => ({
             href: `/admin/quick-talk/${slug}/${p.id}`,
             title: p.tr,
-            subtitle: p.sq,
+            subtitle: p.sqKosovo ? `${p.sq} · Kosovo: ${p.sqKosovo}` : p.sq,
             meta: (
               <span className="flex gap-1">
                 {p.slot && <Badge>fill-in</Badge>}

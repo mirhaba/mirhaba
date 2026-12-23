@@ -73,6 +73,13 @@ export async function deleteCategory(_: ActionResult, form: FormData): Promise<A
 
 // ---------------------------------------------------------------- Phrases
 
+/** "Kosovar Albanian" from a form: empty when left out or the same as the standard text. */
+function kosovarText(form: FormData, standard: string, max: number): string {
+  const text = str(form, "sq_kosovo");
+  if (text.length > max) throw new UserError(`Kosovar Albanian: at most ${max} characters.`);
+  return text === standard ? "" : text;
+}
+
 export async function savePhrase(_: ActionResult, form: FormData): Promise<ActionResult> {
   const original = str(form, "original"); // phrase id, empty for a new one
   const id = original || `p${randomBytes(4).toString("hex")}`;
@@ -80,19 +87,26 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
   let createdIn = "";
   const result = await adminAction({ action: original ? "content.phrase.update" : "content.phrase.create", target: slugs.phrase(id) }, async ({ db }) => {
     const tr = required(form, "tr", "Turkish text", 500);
-    const sq = required(form, "sq", "Albanian text", 500);
-    const slots = jsonList<{ tr?: string; sq?: string }>(form, "slots")
-      .map((s) => ({ tr: (s.tr ?? "").trim(), sq: (s.sq ?? "").trim() }))
-      .filter((s) => s.tr || s.sq);
-    if (slots.some((s) => !s.tr || !s.sq)) throw new UserError("Every fill-in option needs both Turkish and Albanian.");
-    if (slots.length && (!tr.includes("{slot}") || !sq.includes("{slot}"))) {
-      throw new UserError('With fill-in options, both texts must contain "{slot}" where the option goes.');
+    const sq = required(form, "sq", "Standard Albanian text", 500);
+    const kosovar = kosovarText(form, sq, 500);
+    const slots = jsonList<{ tr?: string; sq?: string; sqKosovo?: string }>(form, "slots")
+      .map((s) => ({ tr: (s.tr ?? "").trim(), sq: (s.sq ?? "").trim(), sqKosovo: (s.sqKosovo ?? "").trim() }))
+      .filter((s) => s.tr || s.sq || s.sqKosovo)
+      .map(({ sqKosovo, ...s }) => ({ ...s, ...(sqKosovo && sqKosovo !== s.sq ? { sqKosovo } : {}) }));
+    if (slots.some((s) => !s.tr || !s.sq)) throw new UserError("Every fill-in option needs both Turkish and standard Albanian.");
+    const texts = [tr, sq, ...(kosovar ? [kosovar] : [])];
+    if (slots.length && !texts.every((t) => t.includes("{slot}"))) {
+      throw new UserError('With fill-in options, every text must contain "{slot}" where the option goes.');
     }
-    if (!slots.length && (tr.includes("{slot}") || sq.includes("{slot}"))) {
+    if (!slots.length && texts.some((t) => t.includes("{slot}"))) {
       throw new UserError('The text contains "{slot}", but there are no fill-in options. Add at least one, or take "{slot}" out.');
     }
     const audio = str(form, "audio");
-    if (audio && !audioPathAllowed(audio)) throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
+    // Without a Kosovar text there is no place for its recording (it said a text that is gone now).
+    const audioKosovar = kosovar ? str(form, "audio_kosovo") : "";
+    if ([audio, audioKosovar].some((path) => path && !audioPathAllowed(path))) {
+      throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
+    }
 
     const group = check(await db.from("phrase_categories").select("id").eq("slug", category).maybeSingle());
     if (!group) throw new UserError("Not saved: this category isn't in the database. Import the starter content first.");
@@ -101,8 +115,11 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
       : null;
     if (original && !before) throw new UserError("Not saved: this phrase was deleted meanwhile.");
     // A recording says the text it was made for. If only the text changes, "Listen" would say the old one.
-    const said = before?.variants.find((v) => v.lang === "sq" && v.dialect === "standard");
-    const oldRecording = !!audio && said?.audio_path === audio && normalizeForAudio(said.text) !== normalizeForAudio(sq);
+    const saysOldText = (dialect: "standard" | "gheg", path: string, text: string) => {
+      const said = before?.variants.find((v) => v.lang === "sq" && v.dialect === dialect);
+      return !!path && said?.audio_path === path && normalizeForAudio(said.text) !== normalizeForAudio(text);
+    };
+    const oldRecording = saysOldText("standard", audio, sq) || saysOldText("gheg", audioKosovar, kosovar);
 
     check(
       await db.rpc("admin_save_phrase", {
@@ -114,6 +131,8 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
         p_reply_slugs: form.getAll("replies").map((r) => slugs.reply(String(r))),
         p_audio: audio || null,
         p_sort_order: 0, // placed right below
+        p_sq_kosovo: kosovar || null,
+        p_audio_kosovo: audioKosovar || null,
       }),
     );
     const moved = !!original && category !== str(form, "original_category"); // the position was meant for the old list
@@ -152,12 +171,14 @@ export async function saveReply(_: ActionResult, form: FormData): Promise<Action
       const exists = check(await db.from("expressions").select("slug").eq("slug", slugs.reply(id)).maybeSingle());
       if (exists) throw new UserError("A reply with this id already exists.");
     }
+    const sq = required(form, "sq", "Standard Albanian", 120);
     check(
       await db.rpc("admin_upsert_expression", {
         p_slug: slugs.reply(id),
         p_category: "reply",
         p_tr: required(form, "tr", "Turkish", 120),
-        p_sq: required(form, "sq", "Albanian", 120),
+        p_sq: sq,
+        p_sq_kosovo: kosovarText(form, sq, 120) || null,
       }),
     );
     refreshContent();
@@ -188,12 +209,13 @@ export type AudioUploadResult = { ok: boolean; message: string; url?: string };
 
 /**
  * Saves a native-speaker recording of a phrase (Admin → phrase → Record): uploads it to the
- * public "audio" bucket and sets it as the phrase's Albanian audio, which the app plays before
- * the generated voice. Called from the recorder, not a form, so it returns the new URL too.
+ * public "audio" bucket and sets it as the audio of the phrase's standard or Kosovar text, which the app
+ * plays before the generated voice. Called from the recorder, not a form, so it returns the new URL too.
  */
 export async function uploadPhraseAudio(form: FormData): Promise<AudioUploadResult> {
   const id = str(form, "id");
   const file = form.get("file");
+  const dialect = str(form, "form") === "kosovan" ? "gheg" : "standard";
   let url = "";
   const result = await adminAction({ action: "content.phrase.audio", target: slugs.phrase(id) }, async ({ db }) => {
     if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new UserError("Unknown phrase.");
@@ -204,14 +226,15 @@ export async function uploadPhraseAudio(form: FormData): Promise<AudioUploadResu
     if (!ext) throw new UserError(`This browser recorded "${file.type || "unknown"}", which can't be saved. Try Chrome or Safari.`);
 
     const expression = check(await db.from("expressions").select("id, variants(lang, dialect, text)").eq("slug", slugs.phrase(id)).single());
-    const said = expression.variants.find((v) => v.lang === "sq" && v.dialect === "standard")?.text ?? "";
+    const said = expression.variants.find((v) => v.lang === "sq" && v.dialect === dialect)?.text;
+    if (!said) throw new UserError("This text isn't saved yet. Save the phrase first, then record it.");
     // A new name each time, so phones never keep playing an old cached recording.
     const path = recordingPath(id, said, ext);
     const upload = await db.storage.from("audio").upload(path, file, { contentType: type, cacheControl: "31536000", upsert: false });
     if (upload.error) throw new Error(`Upload failed: ${upload.error.message}`);
     url = db.storage.from("audio").getPublicUrl(path).data.publicUrl;
 
-    check(await db.from("variants").update({ audio_path: url }).eq("expression_id", expression.id).eq("lang", "sq").select("id"));
+    check(await db.from("variants").update({ audio_path: url }).eq("expression_id", expression.id).eq("lang", "sq").eq("dialect", dialect).select("id"));
     refreshContent();
     return ok("Recording saved");
   });

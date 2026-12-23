@@ -18,6 +18,7 @@ import {
 } from "@/lib/preferences";
 import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/confetti";
+import { AlbanianChoice, type AlbanianChoiceTexts } from "@/components/albanian-choice";
 
 /** Fired by the consent step right after the first sign-in, so the welcome opens without a reload. */
 export const WELCOME_EVENT = "mirhaba:welcome";
@@ -25,12 +26,12 @@ export const WELCOME_EVENT = "mirhaba:welcome";
 type Props = {
   lang: Locale;
   t: Messages["welcome"];
-  prefs: Pick<Messages["prefs"], "goalNames" | "lessonsN" | "lessonsNOne">;
+  prefs: Pick<Messages["prefs"], "goalNames" | "lessonsN" | "lessonsNOne"> & AlbanianChoiceTexts;
 };
 
 /**
  * Shown once, right after someone creates an account (the one-time consent step sets the flag).
- * Celebrates, asks two optional things (name for the greeting, daily goal) and suggests first steps.
+ * Celebrates, asks three optional things (name for the greeting, which Albanian, daily goal) and suggests first steps.
  */
 export function SignupWelcome(props: Props) {
   const [open, setOpen] = useState(false);
@@ -72,6 +73,7 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
   // Always empty: a name already on this phone would be the previous person's.
   const [name, setName] = useState("");
   const [goal, setGoal] = useState(() => readPreferences().dailyGoal);
+  const [albanian, setAlbanian] = useState(() => readPreferences().albanian);
   const [burst, setBurst] = useState(1);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  const save = () => updatePreferences({ nickname: name.trim(), dailyGoal: goal });
+  const save = () => updatePreferences({ nickname: name.trim(), dailyGoal: goal, albanian });
 
   const firstSteps = [
     { key: "learn" as const, href: sectionHref("learn", lang), Icon: GraduationCap },
@@ -145,6 +147,12 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
               placeholder={t.namePlaceholder}
               className="mt-1.5 h-12 rounded-2xl bg-surface px-4 text-[17px] shadow-card ring-1 ring-hairline outline-none focus:ring-2 focus:ring-accent-text"
             />
+
+            <p id="welcome-albanian" className="mt-5 mb-1.5 text-[13px] font-medium text-muted">
+              {prefs.albanianLabel}
+            </p>
+            <AlbanianChoice t={prefs} labelledBy="welcome-albanian" value={albanian} onChange={setAlbanian} />
+            <p className="mt-1.5 text-[13px] text-muted">{t.albanianLater}</p>
 
             <p id="welcome-goal" className="mt-5 text-[13px] font-medium text-muted">
               {t.goalLabel}

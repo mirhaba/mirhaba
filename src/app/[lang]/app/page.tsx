@@ -11,9 +11,10 @@ import { syncRecentPendingPayments } from "@/lib/payments/service";
 import { TERMS_VERSION } from "@/lib/consent";
 import { checkLimit } from "@/lib/rate-limit";
 import { freeWordIds } from "@/lib/content/model";
+import { albanianIn, hasTwoForms } from "@/lib/content/model";
 import { getQuickTalk, getTracks } from "@/lib/content/queries";
 import { AccountSettings } from "./account-settings";
-import { Dashboard, type Tab } from "./dashboard";
+import { Dashboard, type DailyPhrase, type Tab } from "./dashboard";
 import { PreferencesPanel } from "./preferences-panel";
 import { ConsentForm } from "./consent-form";
 
@@ -114,7 +115,7 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
 }
 
 /** One Quick Talk phrase per calendar day (UTC), the same for everyone. Fill-in phrases use their first option. */
-function phraseOfTheDay(content: Awaited<ReturnType<typeof getQuickTalk>> | null): { tr: string; sq: string; audio?: string } | null {
+function phraseOfTheDay(content: Awaited<ReturnType<typeof getQuickTalk>> | null): DailyPhrase | null {
   const phrases = content?.categories.flatMap((c) => c.phrases) ?? [];
   if (!phrases.length) return null;
   const day = Math.floor(Date.now() / 86_400_000);
@@ -123,7 +124,9 @@ function phraseOfTheDay(content: Awaited<ReturnType<typeof getQuickTalk>> | null
   return {
     tr: p.tr.replace("{slot}", option?.tr ?? "…"),
     sq: p.sq.replace("{slot}", option?.sq ?? "…"),
+    sqKosovo: hasTwoForms(p) ? albanianIn(p, "kosovan").replace("{slot}", option ? albanianIn(option, "kosovan") : "…") : undefined,
     audio: option ? undefined : p.audio,
+    audioKosovo: option ? undefined : p.audioKosovo,
   };
 }
 

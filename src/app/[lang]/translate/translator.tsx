@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { MAX_PHRASE_CHARS } from "@/lib/custom-phrases/merge";
 import { saveCustomPhrase, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
 import { callAction } from "@/lib/call-action";
+import { usePreferences } from "@/lib/preferences";
 import { useEarlyInput } from "@/lib/use-early-input";
 import { useOnline } from "@/lib/use-online";
 import { ErrorText, type Problem } from "./error-text";
@@ -59,7 +60,10 @@ export function Translator({
 }) {
   // A Turkish UI most likely wants Turkish → Albanian; an Albanian UI the other way round.
   const [direction, setDirection] = useState<Direction>(lang === "tr" ? "tr-sq" : "sq-tr");
-  const [variant, setVariant] = useState<Variant>("kosovan");
+  // The Albanian chosen in Preferences, until another one is picked here.
+  const preferred = usePreferences().albanian;
+  const [picked, setVariant] = useState<Variant | null>(null);
+  const variant = picked ?? preferred;
   const [text, setText] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<Problem | null>(null);

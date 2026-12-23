@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Pencil, Square, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeftRight, Maximize2, Pencil, Square, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
-import { fillSlot, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
+import { albanianIn, fillSlot, hasTwoForms, phraseIn, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
 import { usePreferences } from "@/lib/preferences";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
@@ -19,9 +19,10 @@ type T = Messages["quickTalk"];
  * is the one primary action, and the reply board is for them to tap; the answer appears in yours.
  * Turkish speakers (/tr) talk to a Kosovan, so "their" language is Albanian; for Albanian speakers (/sq)
  * everything is the other way round.
+ * Albanian shows in the form chosen in Preferences; the switch changes it for this phrase only.
  */
 export function PhraseSheet({
-  phrase,
+  phrase: original,
   replies,
   lang,
   t,
@@ -44,6 +45,8 @@ export function PhraseSheet({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const prefs = usePreferences();
+  const [form, setForm] = useState(prefs.albanian);
+  const phrase = phraseIn(original, form);
   const [slotIndex, setSlotIndex] = useState(0);
   const [answer, setAnswer] = useState<Reply | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -79,12 +82,19 @@ export function PhraseSheet({
     setSlotIndex(index);
   };
 
+  /** Standard ↔ Kosovar: other words, so stop reading the old ones. */
+  const switchForm = () => {
+    stopSpeaking();
+    setSpeaking(false);
+    setForm(form === "kosovan" ? "standard" : "kosovan");
+  };
+
   /** They tapped an answer: show it, and read it out in the language of the person holding the phone. */
   const chooseAnswer = (reply: Reply) => {
     setAnswer(reply);
     setSpeaking(false);
     if (lang === "tr") speakTurkish(reply.tr);
-    else speakAlbanian(reply.sq);
+    else speakAlbanian(albanianIn(reply, form));
   };
 
   useEffect(() => {
@@ -121,6 +131,21 @@ export function PhraseSheet({
         </div>
 
         <div className="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-hairline">
+          {hasTwoForms(original) && (
+            <div className="-mt-2 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p aria-live="polite" className="text-[13px] font-medium text-muted">
+                {form === "kosovan" ? t.formKosovan : t.formStandard}
+              </p>
+              <button
+                type="button"
+                onClick={switchForm}
+                className="pressable inline-flex h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-[14px] font-semibold text-accent-text"
+              >
+                <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
+                {form === "kosovan" ? t.switchToStandard : t.switchToKosovan}
+              </button>
+            </div>
+          )}
           {/* Scales down on narrow phones so long words ("Përshëndetje") stay whole on the screen shown to the other person. */}
           <p id="phrase-shown" lang={theirs} className="text-[clamp(1.75rem,10vw,2.5rem)] leading-[1.1] font-bold break-words">
             {shown}
@@ -208,7 +233,7 @@ export function PhraseSheet({
                         : "bg-surface shadow-card ring-1 ring-hairline hover:bg-surface-2"
                     }`}
                   >
-                    <span lang={theirs}>{r[theirs]}</span>
+                    <span lang={theirs}>{theirs === "sq" ? albanianIn(r, form) : r.tr}</span>
                   </button>
                 );
               })}
@@ -218,7 +243,7 @@ export function PhraseSheet({
                 <p key={answer.id} className="fade-in rounded-2xl bg-accent-soft px-4 py-3 text-center">
                   <span className="block text-[13px] font-medium text-accent-text">{t.theyAnswered}</span>
                   <span lang={lang} className="block text-[24px] font-bold">
-                    {answer[lang]}
+                    {lang === "sq" ? albanianIn(answer, form) : answer.tr}
                   </span>
                 </p>
               )}

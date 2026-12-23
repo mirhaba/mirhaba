@@ -18,7 +18,7 @@ export default async function QuickTalkAdmin({ searchParams }: PageProps<"/admin
   const [{ categories, replies }, empty] = await Promise.all([getQuickTalk(), contentNotImported("phrase_categories")]);
   const needle = normalizeForSearch(q);
   const found = needle
-    ? categories.flatMap((c) => c.phrases.filter((p) => normalizeForSearch(`${p.tr} ${p.sq} ${p.id}`).includes(needle)).map((p) => ({ c, p })))
+    ? categories.flatMap((c) => c.phrases.filter((p) => normalizeForSearch(`${p.tr} ${p.sq} ${p.sqKosovo ?? ""} ${p.id}`).includes(needle)).map((p) => ({ c, p })))
     : [];
 
   return (
@@ -36,7 +36,7 @@ export default async function QuickTalkAdmin({ searchParams }: PageProps<"/admin
           </p>
           <LinkList
             empty="No phrase matches."
-            items={found.map(({ c, p }) => ({ href: `/admin/quick-talk/${c.slug}/${p.id}`, title: p.tr, subtitle: p.sq, meta: <Badge>{c.name.tr}</Badge> }))}
+            items={found.map(({ c, p }) => ({ href: `/admin/quick-talk/${c.slug}/${p.id}`, title: p.tr, subtitle: p.sqKosovo ? `${p.sq} · Kosovo: ${p.sqKosovo}` : p.sq, meta: <Badge>{c.name.tr}</Badge> }))}
           />
         </div>
       )}

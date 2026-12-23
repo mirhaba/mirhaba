@@ -79,7 +79,11 @@
     "voiceDenied": "Mikrofon izni verilmedi.",
     "fullScreen": "Tam ekran",
     "fullScreenHint": "Kapatmak için ekrana dokun",
-    "rotateHint": "Daha büyük yazı için telefonu yan çevir"
+    "rotateHint": "Daha büyük yazı için telefonu yan çevir",
+    "formStandard": "Standart",
+    "formKosovan": "Kosova ağzı",
+    "switchToStandard": "Standarda geç",
+    "switchToKosovan": "Kosova ağzına geç"
   },
   "offline": {
     "title": "İnternet yok",
@@ -653,7 +657,7 @@
       },
       {
         "q": "Kosova Arnavutçası standart Arnavutçadan farklı mı?",
-        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hızlı Konuş cümleleri Kosova ağzıyla yazılmıştır; çeviride \"Kosova\" ya da \"Standart\" seçebilirsin."
+        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hangisini görmek istediğini kendin seçersin: Hızlı Konuş cümleleri ve çeviriler Kosova ağzıyla ya da standart Arnavutçayla gösterilir."
       },
       {
         "q": "Çeviriler ne kadar doğru?",
@@ -887,6 +891,7 @@
     "nameLabel": "Sana nasıl hitap edelim?",
     "namePlaceholder": "Adın (isteğe bağlı)",
     "goalLabel": "Günlük hedefin",
+    "albanianLater": "Bunu sonra Tercihler'den değiştirebilirsin.",
     "perksTitle": "Hesabınla açılanlar",
     "perks": [
       "Her gün ücretsiz çeviri ve canlı konuşma",
@@ -1024,6 +1029,12 @@
     "directionSqTr": "Türkçe öğreniyorum",
     "directionSqTrHint": "Arnavutça → Türkçe",
     "directionUi": "Arayüzü de {language} yap",
+    "albanianLabel": "Hangi Arnavutça?",
+    "albanianHint": "Hızlı Konuş ve çeviriler böyle gösterilir. Açık bir cümlede istediğin an değiştirebilirsin.",
+    "albanianKosovan": "Kosova Arnavutçası",
+    "albanianKosovanHint": "Sokakta konuşulan: “Jom te dera.”",
+    "albanianStandard": "Standart Arnavutça",
+    "albanianStandardHint": "Okul ve yazı dili: “Jam te dera.”",
     "goalLabel": "Günlük hedef",
     "goalHint": "Günde kaç ders bitirmek istiyorsun?",
     "goalNames": {
@@ -1129,7 +1140,8 @@
           "Bazı cümlelerde seçenek vardır (ör. hangi giriş, hangi gün). Doğru seçeneğe dokun; cümle kendiliğinden değişir.",
           "“Sesli oku” ile telefon cümleyi Arnavutça okur. “Tam ekran” ile yazı çok büyür; telefonu yan çevirirsen daha da büyür. Kapatmak için ekrana dokun.",
           "Telefonu karşındakine uzat: alttaki cevap düğmelerine (Evet, Hayır, Biraz bekle, 2. kat…) o dokunur, sen cevabın Türkçesini görürsün.",
-          "Cümlenin yıldızına dokun: en üstteki “Sık kullandıklarım” listesine eklenir (en fazla 6)."
+          "Cümlenin yıldızına dokun: en üstteki “Sık kullandıklarım” listesine eklenir (en fazla 6).",
+          "Açık bir cümlede “Kosova ağzına geç” ya da “Standarda geç” düğmesiyle Arnavutça türünü değiştir. Her zaman hangisini göreceğini hesabındaki Tercihler'den seçersin."
         ],
         "tip": "Arnavutçanın altındaki gri satır okunuşudur, Türk harfleriyle: “Jom te dera” → “yom te dera”. Tercihler'den kapatabilirsin.",
         "cta": "Hızlı Konuş'u aç"

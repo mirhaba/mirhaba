@@ -32,6 +32,12 @@ function publicDb() {
 const text = (variants: VariantRow[] | null | undefined, lang: "tr" | "sq", dialects = ["standard"]) =>
   variants?.find((v) => v.lang === lang && dialects.includes(v.dialect));
 
+/** Kosovar Albanian, only when it is written differently from the standard text. */
+const kosovar = (variants: VariantRow[] | null | undefined) => {
+  const row = text(variants, "sq", ["gheg"]);
+  return row && row.text !== text(variants, "sq")?.text ? row : undefined;
+};
+
 // ---------------------------------------------------------------- Quick Talk
 
 export async function getQuickTalk(): Promise<QuickTalkContent> {
@@ -57,12 +63,18 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
     const replies: QuickTalkContent["replies"] = {};
     for (const row of reps.data as { slug: string; variants: VariantRow[] }[]) {
       const id = slugs.replyId(row.slug);
-      replies[id] = { id, tr: text(row.variants, "tr")?.text ?? "", sq: text(row.variants, "sq")?.text ?? "" };
+      const ks = kosovar(row.variants);
+      replies[id] = {
+        id,
+        tr: text(row.variants, "tr")?.text ?? "",
+        sq: text(row.variants, "sq")?.text ?? "",
+        ...(ks ? { sqKosovo: ks.text } : {}),
+      };
     }
 
     type PhraseRow = {
       slug: string;
-      slots: { tr: string; sq: string }[] | null;
+      slots: { tr: string; sq: string; sqKosovo?: string }[] | null;
       sort_order: number;
       expressions: { variants: VariantRow[] } | null;
       reply_buttons: { sort_order: number; expressions: { slug: string } | null }[];
@@ -76,6 +88,7 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((p) => {
           const sq = text(p.expressions?.variants, "sq");
+          const ks = kosovar(p.expressions?.variants);
           const replyIds = [...p.reply_buttons]
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((r) => (r.expressions ? slugs.replyId(r.expressions.slug) : ""))
@@ -84,9 +97,11 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
             id: slugs.phraseId(p.slug),
             tr: text(p.expressions?.variants, "tr")?.text ?? "",
             sq: sq?.text ?? "",
+            ...(ks ? { sqKosovo: ks.text } : {}),
             ...(p.slots?.length ? { slot: p.slots } : {}),
             ...(replyIds.length ? { replies: replyIds } : {}),
             ...(sq?.audio_path ? { audio: sq.audio_path } : {}),
+            ...(ks?.audio_path ? { audioKosovo: ks.audio_path } : {}),
           };
         }),
     }));

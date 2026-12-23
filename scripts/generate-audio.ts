@@ -1,5 +1,5 @@
 // Generates the audio the app plays when there is no recorded native audio, with Azure Speech:
-//  - Albanian: every Quick Talk phrase (each fill-in option too) and every lesson word.
+//  - Albanian: every Quick Talk phrase (standard and Kosovar, each fill-in option too) and every lesson word.
 //  - Turkish: Quick Talk reply buttons (read to the Turkish user), phrases (dashboard card)
 //    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
 //    and some Androids have none until it is downloaded.
@@ -9,6 +9,7 @@
 //   npm run audio:generate              (reads .env.local; only new texts)
 //   npm run audio:generate -- --prune   (also deletes files no text uses any more)
 //   npm run audio:generate -- --dry     (lists what it would generate, calls nothing)
+//   npm run audio:generate -- --no-dictionary   (leaves out words only the dictionary uses)
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (the texts) and TTS_API_KEY + TTS_REGION
 // (an Azure "Speech" resource; the free F0 tier is plenty). Voices: TTS_VOICE (Albanian, default
@@ -25,6 +26,7 @@ import { audioKey, normalizeForAudio, type AudioLang } from "../src/lib/audio-ke
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
 const prune = args.has("--prune");
+const noDictionary = args.has("--no-dictionary");
 
 const env = (name: string) => (process.env[name] ?? "").trim().replace(/^["']|["']$/g, "");
 const url = env("NEXT_PUBLIC_SUPABASE_URL");
@@ -53,9 +55,9 @@ function fail(message: string): never {
 
 const db = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
 
-type Variant = { lang: string; text: string };
+type Variant = { lang: string; dialect: string; text: string };
 type PhraseRow = {
-  slots: { sq: string; tr: string }[] | null;
+  slots: { sq: string; tr: string; sqKosovo?: string }[] | null;
   expressions: { variants: Variant[] } | null;
   reply_buttons: { expressions: { variants: Variant[] } | null }[] | null;
 };
@@ -73,11 +75,13 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
   const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
     if (v.lang !== "sq" && v.lang !== "tr") return;
     const lang = v.lang;
-    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", s[lang]), lang);
+    // Kosovar Albanian (dialect "gheg") uses the options as they are said in Kosovo.
+    const option = (s: NonNullable<PhraseRow["slots"]>[number]) => (v.dialect === "gheg" && s.sqKosovo) || s[lang];
+    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang);
     else add(v.text, lang);
   };
 
-  const phrases = await db.from("phrases").select("slots, expressions(variants(lang, text)), reply_buttons(expressions(variants(lang, text)))");
+  const phrases = await db.from("phrases").select("slots, expressions(variants(lang, dialect, text)), reply_buttons(expressions(variants(lang, dialect, text)))");
   if (phrases.error) fail(`Reading phrases failed: ${phrases.error.message}`);
   for (const p of phrases.data as unknown as PhraseRow[]) {
     for (const v of p.expressions?.variants ?? []) addVariant(v, p.slots);
@@ -95,7 +99,7 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
   // The "test the voice" button in Preferences.
   add("Mirëdita, qysh jeni?", "sq");
 
-  const words = await db.from("expressions").select("variants(lang, text)").like("category", "slang:%");
+  const words = await db.from("expressions").select("variants(lang, dialect, text)").like("category", "slang:%");
   if (words.error) fail(`Reading the dictionary failed: ${words.error.message}`);
   for (const w of words.data as { variants: Variant[] }[]) {
     for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, true);
@@ -147,7 +151,7 @@ async function synthesize(text: string, lang: AudioLang): Promise<Buffer> {
 
 const wanted = await wantedTexts();
 mkdirSync(OUT, { recursive: true });
-const missing = [...wanted].filter(([key]) => !existsSync(join(OUT, `${key}.mp3`)));
+const missing = [...wanted].filter(([key, { dictionary }]) => !existsSync(join(OUT, `${key}.mp3`)) && !(noDictionary && dictionary));
 
 const count = (lang: AudioLang, list: Iterable<[string, { lang: AudioLang }]>) => [...list].filter(([, v]) => v.lang === lang).length;
 for (const lang of ["sq", "tr"] as const) {

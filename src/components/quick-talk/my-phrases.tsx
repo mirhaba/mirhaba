@@ -6,6 +6,7 @@ import { ChevronRight, Languages, Pencil, Plus, Trash2, UserRound } from "lucide
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { CustomPhraseRow } from "@/lib/offline-db";
+import { readPreferences } from "@/lib/preferences";
 import { MAX_PHRASE_CHARS } from "@/lib/custom-phrases/merge";
 import { deleteCustomPhrase, saveCustomPhrase } from "@/lib/custom-phrases/store";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,7 @@ export function PhraseEditor({
     startTranslate(async () => {
       try {
         const { translateText } = await import("@/app/[lang]/translate/actions");
-        const result = await translateText({ lang, text, direction: fromTr ? "tr-sq" : "sq-tr", variant: "kosovan" });
+        const result = await translateText({ lang, text, direction: fromTr ? "tr-sq" : "sq-tr", variant: readPreferences().albanian });
         if (result.ok) (fromTr ? setSq : setTr)(result.translation);
         else setNote(result.error === "auth" || result.error === "consent" ? t.translateNeedsSignIn : result.error === "limit" ? t.translateLimit : t.translateFailed);
       } catch (error) {

@@ -32,6 +32,7 @@ import { intlLocale, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { counted } from "@/lib/format";
 import { sectionHref } from "@/lib/site";
+import { phraseIn } from "@/lib/content/model";
 import { OPEN_GUIDE_EVENT, usePreferences } from "@/lib/preferences";
 import { getDB, lastSync, listFavorites } from "@/lib/offline-db";
 import { freezeReady, getLessonProgress, getStreak, getToday, getWeek, syncWithAccount, weakItemIds, type Week } from "@/lib/learn/progress";
@@ -42,6 +43,8 @@ import { Confetti } from "@/components/confetti";
 import { Toast } from "@/components/toast";
 import { getInviteInfo, type InviteInfo } from "./actions";
 
+/** The phrase of the day; the recordings are left out for fill-in phrases. */
+export type DailyPhrase = { tr: string; sq: string; sqKosovo?: string; audio?: string; audioKosovo?: string };
 export type Tab = "overview" | "preferences" | "account";
 const TABS: Tab[] = ["overview", "preferences", "account"];
 
@@ -115,7 +118,7 @@ export function Dashboard({
   userId: string;
   email: string;
   premium: boolean;
-  phrase: { tr: string; sq: string; audio?: string } | null;
+  phrase: DailyPhrase | null;
   /** Words the review can show (see LearnHome). */
   wordIds: string[];
   preferences: ReactNode;
@@ -235,7 +238,7 @@ function Overview({
   userId: string;
   email: string;
   premium: boolean;
-  phrase: { tr: string; sq: string; audio?: string } | null;
+  phrase: DailyPhrase | null;
   wordIds: string[];
   onPreferences: () => void;
 }) {
@@ -323,7 +326,7 @@ function Overview({
 
       <WeekCard lang={lang} t={t} stats={s} premium={premium} />
 
-      {phrase && <PhraseOfTheDay t={t} phrase={phrase} direction={prefs.direction} />}
+      {phrase && <PhraseOfTheDay t={t} phrase={phraseIn(phrase, prefs.albanian)} direction={prefs.direction} />}
 
       {/* Quick access */}
       <section>
@@ -722,7 +725,7 @@ function PhraseOfTheDay({
   direction,
 }: {
   t: Messages["dashboard"];
-  phrase: { tr: string; sq: string; audio?: string };
+  phrase: DailyPhrase;
   direction: "tr-sq" | "sq-tr";
 }) {
   const [flipped, setFlipped] = useState(false);

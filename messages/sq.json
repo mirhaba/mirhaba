@@ -79,7 +79,11 @@
     "voiceDenied": "Leja për mikrofonin nuk u dha.",
     "fullScreen": "Ekran i plotë",
     "fullScreenHint": "Prek ekranin për ta mbyllur",
-    "rotateHint": "Ktheje telefonin anash për shkronja më të mëdha"
+    "rotateHint": "Ktheje telefonin anash për shkronja më të mëdha",
+    "formStandard": "Standarde",
+    "formKosovan": "Si në Kosovë",
+    "switchToStandard": "Shfaq standarden",
+    "switchToKosovan": "Shfaq si në Kosovë"
   },
   "offline": {
     "title": "Nuk ka internet",
@@ -653,7 +657,7 @@
       },
       {
         "q": "A ndryshon shqipja e Kosovës nga standardi?",
-        "a": "Po, mjaft. Në Kosovë flitet gegërisht: \"qysh\" në vend të \"si\", \"çka\" në vend të \"çfarë\", \"tash\" në vend të \"tani\", \"Duhet me shku\" në vend të \"Duhet të shkoj\". Biseda e shpejtë është në të folmen e Kosovës; te përkthimi mund të zgjedhësh \"Kosovë\" ose \"Standarde\"."
+        "a": "Po, mjaft. Në Kosovë flitet gegërisht: \"qysh\" në vend të \"si\", \"çka\" në vend të \"çfarë\", \"tash\" në vend të \"tani\", \"Duhet me shku\" në vend të \"Duhet të shkoj\". Vetë e zgjedh cilën dëshiron ta shohësh: Biseda e shpejtë dhe përkthimet shfaqen në të folmen e Kosovës ose në standarde."
       },
       {
         "q": "Sa të sakta janë përkthimet?",
@@ -887,6 +891,7 @@
     "nameLabel": "Si të të thërrasim?",
     "namePlaceholder": "Emri yt (opsional)",
     "goalLabel": "Qëllimi yt ditor",
+    "albanianLater": "Mund ta ndryshosh më vonë te Preferencat.",
     "perksTitle": "Çfarë hapet me llogarinë",
     "perks": [
       "Përkthim dhe bisedë e drejtpërdrejtë, falas çdo ditë",
@@ -1024,6 +1029,12 @@
     "directionSqTr": "Po mësoj turqisht",
     "directionSqTrHint": "Shqip → turqisht",
     "directionUi": "Kalo edhe ndërfaqen në {language}",
+    "albanianLabel": "Cilën shqipe?",
+    "albanianHint": "Kështu shfaqen Biseda e shpejtë dhe përkthimet. Te një fjali e hapur mund ta ndërrosh kur të duash.",
+    "albanianKosovan": "Shqipja e Kosovës",
+    "albanianKosovanHint": "Si flitet përditë: “Jom te dera.”",
+    "albanianStandard": "Shqip standarde",
+    "albanianStandardHint": "Si mësohet në shkollë: “Jam te dera.”",
     "goalLabel": "Qëllimi ditor",
     "goalHint": "Sa mësime dëshiron të përfundosh në ditë?",
     "goalNames": {
@@ -1129,7 +1140,8 @@
           "Disa fjali kanë zgjedhje (p.sh. cila hyrje, cila ditë). Prek zgjedhjen e duhur dhe fjalia ndryshon vetë.",
           "Me “Lexoje me zë” telefoni e lexon fjalinë turqisht. Me “Ekran i plotë” shkronjat zmadhohen shumë; nëse e kthen telefonin anash, edhe më shumë. Prek ekranin për ta mbyllur.",
           "Jepja telefonin tjetrit: ai prek butonat e përgjigjes poshtë, të shkruar turqisht (Evet, Hayır, Biraz bekle, 2. kat…), dhe ti e sheh përgjigjen shqip.",
-          "Prek yllin e fjalisë: shtohet te “Të preferuarat” lart (deri në 6)."
+          "Prek yllin e fjalisë: shtohet te “Të preferuarat” lart (deri në 6).",
+          "Te një fjali e hapur, ndërroje llojin e shqipes me butonin “Shfaq si në Kosovë” ose “Shfaq standarden”. Cilën e sheh gjithmonë, e zgjedh te Preferencat në llogari."
         ],
         "tip": "Rreshti gri poshtë turqishtes është shqiptimi i saj me shkronja shqipe. Mund ta fikësh te Preferencat.",
         "cta": "Hap Bisedën e shpejtë"

@@ -1,0 +1,58 @@
+// npm test: every phrase can be shown in standard and in Kosovar Albanian. No network.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { categories, replies } from "../src/content/quick-talk.ts";
+import { albanianIn, hasTwoForms, phraseIn } from "../src/lib/content/model.ts";
+import { DEFAULT_PREFERENCES, sanitizePreferences } from "../src/lib/preferences-schema.ts";
+
+const phrases = categories.flatMap((c) => c.phrases);
+
+test("a phrase shows the chosen form, with that form's recording", () => {
+  const door = { tr: "Kapıdayım.", sq: "Jam te dera.", sqKosovo: "Jom te dera.", audio: "/standard.mp3", audioKosovo: "/kosovo.mp3" };
+  assert.ok(hasTwoForms(door));
+  assert.deepEqual([phraseIn(door, "standard").sq, phraseIn(door, "standard").audio], ["Jam te dera.", "/standard.mp3"]);
+  assert.deepEqual([phraseIn(door, "kosovan").sq, phraseIn(door, "kosovan").audio], ["Jom te dera.", "/kosovo.mp3"]);
+  // A recording of the standard text must never be played for the Kosovar one.
+  assert.equal(phraseIn({ ...door, audioKosovo: undefined }, "kosovan").audio, undefined);
+});
+
+test("said the same in Kosovo: one text, one recording, nothing to switch", () => {
+  const thanks = { tr: "Teşekkürler", sq: "Faleminderit", audio: "/thanks.mp3" };
+  assert.equal(hasTwoForms(thanks), false);
+  assert.deepEqual(phraseIn(thanks, "kosovan"), thanks);
+  assert.equal(albanianIn(thanks, "kosovan"), "Faleminderit");
+});
+
+test("fill-in options can have their own Kosovar word", () => {
+  const p = { tr: "{slot} istiyorum.", sq: "Dua {slot}.", slot: [{ tr: "Araba", sq: "makinë", sqKosovo: "kerr" }, { tr: "Su", sq: "ujë" }] };
+  assert.ok(hasTwoForms(p));
+  assert.deepEqual(phraseIn(p, "kosovan").slot?.map((o) => o.sq), ["kerr", "ujë"]);
+  assert.deepEqual(phraseIn(p, "standard").slot?.map((o) => o.sq), ["makinë", "ujë"]);
+});
+
+test("starter content: both forms are complete and really different", () => {
+  for (const x of [...phrases, ...Object.values(replies)]) {
+    assert.notEqual(x.sq, x.sqKosovo, x.id);
+    if (x.sqKosovo) assert.equal(x.sq.includes("{slot}"), x.sqKosovo.includes("{slot}"), x.id);
+    assert.doesNotMatch(x.sq, /(?<!\p{L})(jom|kom|osht|boj|bojmë|qysh|çka)(?!\p{L})/iu, x.id);
+  }
+});
+
+test("the database update has the same texts as the starter content", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261223120000_quick_talk_two_albanians.sql", import.meta.url), "utf8");
+  const quote = (s: string) => `'${s.replaceAll("'", "''")}'`;
+  const rows = [...phrases.map((p) => ({ ...p, slug: `qt-${p.id}` })), ...Object.values(replies).map((r) => ({ ...r, slug: `reply-${r.id}` }))];
+  for (const { slug, sq, sqKosovo } of rows) {
+    if (!sqKosovo || slug === "qt-g1") continue; // g1 has its own statement
+    assert.ok(sql.includes(`(${quote(slug)}, ${quote(sqKosovo)}, ${quote(sq)})`), slug);
+  }
+});
+
+test("the choice is a saved preference; without one people keep seeing Kosovar Albanian", () => {
+  assert.equal(DEFAULT_PREFERENCES.albanian, "kosovan");
+  assert.equal(sanitizePreferences({ albanian: "standard" }).albanian, "standard");
+  assert.equal(sanitizePreferences({ albanian: "tosk" }).albanian, "kosovan");
+  assert.equal(sanitizePreferences({ theme: "dark" }).albanian, "kosovan"); // saved before the choice existed
+});

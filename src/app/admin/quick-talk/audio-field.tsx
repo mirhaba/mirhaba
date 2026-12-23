@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { CheckCircle2, CircleAlert, Loader2, Mic, Play, Square, Trash2, Upload } from "lucide-react";
 import { inputClass } from "../_ui/ui";
 import { callAction } from "@/lib/call-action";
+import type { AlbanianForm } from "@/lib/preferences-schema";
 import { recordingType } from "@/lib/speech/recording";
 import { uploadPhraseAudio, type AudioUploadResult } from "./actions";
 
@@ -17,7 +18,24 @@ const buttonClass =
  * back and saves it. Saving uploads it right away and fills the field, so the phrase form's own
  * Save keeps it. Phrases with fill-in options can't be recorded (one recording can't say every option).
  */
-export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: string; sq?: string; initial?: string; hasSlots: boolean }) {
+export function AudioField({
+  name,
+  form: albanianForm,
+  phraseId,
+  sq,
+  initial,
+  hasSlots,
+}: {
+  /** Name of the form field with the recording's address. */
+  name: string;
+  /** Which text is recorded: the standard or the Kosovar one. */
+  form: AlbanianForm;
+  phraseId?: string;
+  /** The saved text to read out; without one there is nothing to record yet. */
+  sq?: string;
+  initial?: string;
+  hasSlots: boolean;
+}) {
   const [value, setValue] = useState(initial ?? "");
   const [state, setState] = useState<"idle" | "recording" | "recorded" | "saving">("idle");
   const [take, setTake] = useState<{ blob: Blob; url: string } | null>(null);
@@ -30,7 +48,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const starting = useRef(false);
 
-  const canRecord = !!phraseId && !hasSlots;
+  const canRecord = !!phraseId && !!sq && !hasSlots;
 
   function releaseMic() {
     mic.current?.getTracks().forEach((t) => t.stop());
@@ -129,6 +147,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
     setState("saving");
     const form = new FormData();
     form.set("id", phraseId);
+    form.set("form", albanianForm);
     const ext = take.blob.type.includes("mp4") ? "m4a" : take.blob.type.includes("ogg") ? "ogg" : "webm";
     form.set("file", new File([take.blob], `recording.${ext}`, { type: take.blob.type.split(";")[0] }));
     const result = await callAction<AudioUploadResult, AudioUploadResult>(() => uploadPhraseAudio(form), {
@@ -148,7 +167,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
 
   return (
     <div className="flex flex-col gap-3">
-      <input name="audio" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Generated voice" className={inputClass} />
+      <input name={name} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Generated voice" className={inputClass} />
 
       {canRecord ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-3">
@@ -207,7 +226,7 @@ export function AudioField({ phraseId, sq, initial, hasSlots }: { phraseId?: str
         <p className="text-[13px] text-muted">
           {hasSlots
             ? "Phrases with fill-in options use the generated voice, so every option is said right."
-            : "Save the phrase first, then you can record it."}
+            : "Save the text first, then you can record it."}
         </p>
       )}
     </div>

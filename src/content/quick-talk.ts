@@ -2,26 +2,31 @@
 // Later this moves to Supabase (`phrase_categories`, `phrases`, `reply_buttons`) and is
 // synced into IndexedDB; the shape here mirrors those tables.
 //
-// Language rule: Quick Talk is spoken, everyday Kosovo Albanian — what someone in Prishtina
-// would actually say in that situation (qysh, çka, tash, "me + verb", "A bon…?", "s'po…"),
-// written in normal spelling with ë and ç (not SMS style, not exaggerated slang). Strangers,
-// officials and customers get the polite "ju" form, as they would in Prishtina.
-// The standard Albanian equivalents are taught in the lessons and the dictionary.
+// Language rule: `sq` is standard Albanian, `sqKosovo` what someone in Prishtina would actually say
+// in that situation (qysh, çka, tash, "me + verb", "A bon…?", "s'po…"), written in normal spelling
+// with ë and ç (not SMS style, not exaggerated slang). Strangers, officials and customers get the
+// polite "ju" form, as they would in Prishtina. Leave `sqKosovo` out where both are the same.
+// People choose which of the two they see (Preferences) and can switch on an open phrase.
 //
 // IMPORTANT: every Albanian line must be checked by native Prishtina speakers before launch.
 
 export type Bilingual = { tr: string; sq: string };
 
-export type Reply = Bilingual & { id: string };
+/** `sq` is standard Albanian; `sqKosovo` is how it is said in Kosovo, only where that is different. */
+export type WithKosovar = Bilingual & { sqKosovo?: string };
 
-export type Phrase = Bilingual & {
+export type Reply = WithKosovar & { id: string };
+
+export type Phrase = WithKosovar & {
   id: string;
-  /** Fill-in options. `{slot}` in `tr` / `sq` is replaced by the chosen option. */
-  slot?: Bilingual[];
+  /** Fill-in options. `{slot}` in `tr` / `sq` / `sqKosovo` is replaced by the chosen option. */
+  slot?: WithKosovar[];
   /** Reply button ids the Kosovan can tap to answer. */
   replies?: string[];
-  /** Recorded native audio (public path). Falls back to device TTS when missing. */
+  /** Recorded native audio of `sq` (public path). Falls back to generated audio, then device TTS. */
   audio?: string;
+  /** The same for `sqKosovo`. */
+  audioKosovo?: string;
 };
 
 export type Category = {
@@ -41,8 +46,8 @@ export const replies: Record<string, Reply> = Object.fromEntries(
       { id: "no", sq: "Jo", tr: "Hayır" },
       { id: "wait", sq: "Prit pak", tr: "Biraz bekle" },
       { id: "ok", sq: "Në rregull", tr: "Tamam" },
-      { id: "dontUnderstand", sq: "S'po kuptoj", tr: "Anlamıyorum" },
-      { id: "comeUp", sq: "Hajde lart", tr: "Yukarı gel" },
+      { id: "dontUnderstand", sq: "Nuk kuptoj", sqKosovo: "S'po kuptoj", tr: "Anlamıyorum" },
+      { id: "comeUp", sq: "Eja lart", sqKosovo: "Hajde lart", tr: "Yukarı gel" },
       { id: "comingDown", sq: "Po zbres", tr: "Aşağı iniyorum" },
       { id: "leaveAtDoor", sq: "Lëre te dera", tr: "Kapıya bırak" },
       { id: "floor1", sq: "Kati i parë", tr: "1. kat" },
@@ -51,8 +56,8 @@ export const replies: Record<string, Reply> = Object.fromEntries(
       { id: "floor4", sq: "Kati i katërt", tr: "4. kat" },
       { id: "today", sq: "Sot", tr: "Bugün" },
       { id: "tomorrow", sq: "Nesër", tr: "Yarın" },
-      { id: "card", sq: "Me kartelë", tr: "Kartla" },
-      { id: "cash", sq: "Kesh", tr: "Nakit" },
+      { id: "card", sq: "Me kartë", sqKosovo: "Me kartelë", tr: "Kartla" },
+      { id: "cash", sq: "Para në dorë", sqKosovo: "Kesh", tr: "Nakit" },
       { id: "left", sq: "Majtas", tr: "Sola" },
       { id: "right", sq: "Djathtas", tr: "Sağa" },
       { id: "straight", sq: "Drejt", tr: "Düz" },
@@ -70,13 +75,13 @@ export const categories: Category[] = [
     icon: "hand",
     basic: true,
     phrases: [
-      { id: "g1", tr: "Merhaba", sq: "Përshëndetje" },
-      { id: "g2", tr: "Selam (samimi)", sq: "Tung" },
+      { id: "g1", tr: "Merhaba", sq: "Përshëndetje", sqKosovo: "Tung" },
+      { id: "g2", tr: "Selam (samimi)", sq: "Ç'kemi", sqKosovo: "Tung" },
       { id: "g3", tr: "Günaydın", sq: "Mirëmëngjes" },
       { id: "g4", tr: "İyi günler", sq: "Mirëdita" },
       { id: "g5", tr: "Teşekkürler", sq: "Faleminderit" },
       { id: "g6", tr: "Özür dilerim", sq: "Më falni" },
-      { id: "g7", tr: "Arnavutçam iyi değil.", sq: "S'di mirë shqip.", replies: ["ok", "thanks"] },
+      { id: "g7", tr: "Arnavutçam iyi değil.", sq: "Nuk di mirë shqip.", sqKosovo: "S'di mirë shqip.", replies: ["ok", "thanks"] },
       { id: "g8", tr: "Türkçe biliyor musunuz?", sq: "A dini turqisht?", replies: ["yes", "no"] },
     ],
   },
@@ -86,12 +91,13 @@ export const categories: Category[] = [
     icon: "package",
     basic: true,
     phrases: [
-      { id: "d1", tr: "Merhaba, siparişiniz geldi.", sq: "Mirëdita, ju ka ardhë porosia.", replies: ["comingDown", "comeUp", "wait", "leaveAtDoor"] },
-      { id: "d2", tr: "Kapıdayım.", sq: "Jom te dera.", replies: ["comingDown", "comeUp", "wait"] },
+      { id: "d1", tr: "Merhaba, siparişiniz geldi.", sq: "Mirëdita, ju ka ardhur porosia.", sqKosovo: "Mirëdita, ju ka ardhë porosia.", replies: ["comingDown", "comeUp", "wait", "leaveAtDoor"] },
+      { id: "d2", tr: "Kapıdayım.", sq: "Jam te dera.", sqKosovo: "Jom te dera.", replies: ["comingDown", "comeUp", "wait"] },
       {
         id: "d3",
         tr: "{slot} girişindeyim.",
-        sq: "Jom te hyrja {slot}.",
+        sq: "Jam te hyrja {slot}.",
+        sqKosovo: "Jom te hyrja {slot}.",
         slot: [
           { tr: "A", sq: "A" },
           { tr: "B", sq: "B" },
@@ -102,7 +108,8 @@ export const categories: Category[] = [
       {
         id: "d4",
         tr: "{slot} dakika içinde oradayım.",
-        sq: "Për {slot} minuta jom aty.",
+        sq: "Për {slot} minuta jam aty.",
+        sqKosovo: "Për {slot} minuta jom aty.",
         slot: [
           { tr: "5", sq: "5" },
           { tr: "10", sq: "10" },
@@ -113,8 +120,8 @@ export const categories: Category[] = [
       { id: "d5", tr: "Kaçıncı kat?", sq: "Në cilin kat jeni?", replies: ["floor1", "floor2", "floor3", "floor4"] },
       { id: "d6", tr: "Kapıyı açar mısınız?", sq: "A ma hapni derën?", replies: ["yes", "wait"] },
       { id: "d7", tr: "Siparişi kapıya bırakayım mı?", sq: "A ta lë porosinë te dera?", replies: ["yes", "no"] },
-      { id: "d8", tr: "Kartla mı, nakit mi ödeyeceksiniz?", sq: "A paguani me kartelë apo kesh?", replies: ["card", "cash"] },
-      { id: "d9", tr: "Adresi bulamıyorum, konum gönderir misiniz?", sq: "S'po e gjej adresën. A mundeni me ma dërgu lokacionin?", replies: ["yes", "ok"] },
+      { id: "d8", tr: "Kartla mı, nakit mi ödeyeceksiniz?", sq: "A paguani me kartë apo me para në dorë?", sqKosovo: "A paguani me kartelë apo kesh?", replies: ["card", "cash"] },
+      { id: "d9", tr: "Adresi bulamıyorum, konum gönderir misiniz?", sq: "Nuk po e gjej adresën. A mund të ma dërgoni vendndodhjen?", sqKosovo: "S'po e gjej adresën. A mundeni me ma dërgu lokacionin?", replies: ["yes", "ok"] },
     ],
   },
   {
@@ -123,11 +130,11 @@ export const categories: Category[] = [
     icon: "house",
     basic: true,
     phrases: [
-      { id: "h1", tr: "Evi görebilir miyim?", sq: "A mundem me e pa banesën?", replies: ["yes", "tomorrow", "no"] },
-      { id: "h2", tr: "Kira ne kadar?", sq: "Sa osht' qiraja?" },
-      { id: "h3", tr: "Depozito ne kadar?", sq: "Sa osht' depozita?" },
-      { id: "h4", tr: "Kirayı ne zaman ödeyeyim?", sq: "Kur duhet me e pagu qiranë?", replies: ["today", "tomorrow"] },
-      { id: "h5", tr: "Sözleşme yapabilir miyiz?", sq: "A e bojmë me kontratë?", replies: ["yes", "no"] },
+      { id: "h1", tr: "Evi görebilir miyim?", sq: "A mund ta shoh banesën?", sqKosovo: "A mundem me e pa banesën?", replies: ["yes", "tomorrow", "no"] },
+      { id: "h2", tr: "Kira ne kadar?", sq: "Sa është qiraja?", sqKosovo: "Sa osht' qiraja?" },
+      { id: "h3", tr: "Depozito ne kadar?", sq: "Sa është depozita?", sqKosovo: "Sa osht' depozita?" },
+      { id: "h4", tr: "Kirayı ne zaman ödeyeyim?", sq: "Kur duhet ta paguaj qiranë?", sqKosovo: "Kur duhet me e pagu qiranë?", replies: ["today", "tomorrow"] },
+      { id: "h5", tr: "Sözleşme yapabilir miyiz?", sq: "A e bëjmë me kontratë?", sqKosovo: "A e bojmë me kontratë?", replies: ["yes", "no"] },
       {
         id: "h6",
         tr: "Sorun var: {slot}.",
@@ -148,13 +155,13 @@ export const categories: Category[] = [
     icon: "hammer",
     basic: true,
     phrases: [
-      { id: "w1", tr: "Bugün kaçta başlıyoruz?", sq: "Në sa fillojmë sot?" },
-      { id: "w2", tr: "Ne yapmam gerekiyor?", sq: "Çka duhet me bë?" },
-      { id: "w3", tr: "Anlamadım, tekrar eder misiniz?", sq: "S'e kuptova. A e thoni edhe një herë?", replies: ["ok"] },
-      { id: "w4", tr: "Biraz daha yavaş konuşur musunuz?", sq: "A mundeni me fol pak ma ngadalë?", replies: ["ok"] },
-      { id: "w5", tr: "Bitirdim.", sq: "E kreva.", replies: ["thanks", "ok"] },
+      { id: "w1", tr: "Bugün kaçta başlıyoruz?", sq: "Në ç'orë fillojmë sot?", sqKosovo: "Në sa fillojmë sot?" },
+      { id: "w2", tr: "Ne yapmam gerekiyor?", sq: "Çfarë duhet të bëj?", sqKosovo: "Çka duhet me bë?" },
+      { id: "w3", tr: "Anlamadım, tekrar eder misiniz?", sq: "Nuk e kuptova. A mund ta thoni edhe një herë?", sqKosovo: "S'e kuptova. A e thoni edhe një herë?", replies: ["ok"] },
+      { id: "w4", tr: "Biraz daha yavaş konuşur musunuz?", sq: "A mund të flisni pak më ngadalë?", sqKosovo: "A mundeni me fol pak ma ngadalë?", replies: ["ok"] },
+      { id: "w5", tr: "Bitirdim.", sq: "E mbarova.", sqKosovo: "E kreva.", replies: ["thanks", "ok"] },
       { id: "w6", tr: "Maaşımı ne zaman alırım?", sq: "Kur e marr rrogën?" },
-      { id: "w7", tr: "Bugün iyi hissetmiyorum, gelemiyorum.", sq: "Sot s'po ndihem mirë, s'mundem me ardhë.", replies: ["ok"] },
+      { id: "w7", tr: "Bugün iyi hissetmiyorum, gelemiyorum.", sq: "Sot nuk ndihem mirë, nuk mund të vij.", sqKosovo: "Sot s'po ndihem mirë, s'mundem me ardhë.", replies: ["ok"] },
     ],
   },
   {
@@ -163,7 +170,7 @@ export const categories: Category[] = [
     icon: "stethoscope",
     basic: true,
     phrases: [
-      { id: "m1", tr: "Doktora ihtiyacım var.", sq: "Më duhet një doktor." },
+      { id: "m1", tr: "Doktora ihtiyacım var.", sq: "Më duhet një mjek.", sqKosovo: "Më duhet një doktor." },
       { id: "m2", tr: "Burası ağrıyor.", sq: "Më dhemb këtu." },
       {
         id: "m3",
@@ -176,11 +183,11 @@ export const categories: Category[] = [
           { tr: "Boğazım", sq: "fyti" },
         ],
       },
-      { id: "m4", tr: "Ateşim var.", sq: "Kom temperaturë." },
-      { id: "m5", tr: "İlaç alerjim var.", sq: "Kom alergji ndaj barnave." },
-      { id: "m6", tr: "Bu ilacı nasıl kullanmalıyım?", sq: "Qysh përdoret ky bar?" },
-      { id: "m7", tr: "Reçetesiz alabilir miyim?", sq: "A bon me e marrë pa recetë?", replies: yesNo },
-      { id: "m8", tr: "Ne kadar ödemem gerekiyor?", sq: "Sa duhet me pagu?" },
+      { id: "m4", tr: "Ateşim var.", sq: "Kam temperaturë.", sqKosovo: "Kom temperaturë." },
+      { id: "m5", tr: "İlaç alerjim var.", sq: "Kam alergji ndaj barnave.", sqKosovo: "Kom alergji ndaj barnave." },
+      { id: "m6", tr: "Bu ilacı nasıl kullanmalıyım?", sq: "Si përdoret ky bar?", sqKosovo: "Qysh përdoret ky bar?" },
+      { id: "m7", tr: "Reçetesiz alabilir miyim?", sq: "A mund ta marr pa recetë?", sqKosovo: "A bon me e marrë pa recetë?", replies: yesNo },
+      { id: "m8", tr: "Ne kadar ödemem gerekiyor?", sq: "Sa duhet të paguaj?", sqKosovo: "Sa duhet me pagu?" },
     ],
   },
   {
@@ -189,11 +196,11 @@ export const categories: Category[] = [
     icon: "banknote",
     basic: false,
     phrases: [
-      { id: "b1", tr: "Hesap açmak istiyorum.", sq: "Dua me hapë një llogari." },
-      { id: "b2", tr: "Para göndermek istiyorum.", sq: "Dua me dërgu para." },
-      { id: "b3", tr: "Kartım çalışmıyor.", sq: "S'po më punon kartela." },
+      { id: "b1", tr: "Hesap açmak istiyorum.", sq: "Dua të hap një llogari.", sqKosovo: "Dua me hapë një llogari." },
+      { id: "b2", tr: "Para göndermek istiyorum.", sq: "Dua të dërgoj para.", sqKosovo: "Dua me dërgu para." },
+      { id: "b3", tr: "Kartım çalışmıyor.", sq: "Nuk më punon karta.", sqKosovo: "S'po më punon kartela." },
       { id: "b4", tr: "Hangi belgeler gerekli?", sq: "Cilat dokumente më duhen?" },
-      { id: "b5", tr: "Türkçe ya da İngilizce konuşan biri var mı?", sq: "A flet kush këtu turqisht a anglisht?", replies: yesNo },
+      { id: "b5", tr: "Türkçe ya da İngilizce konuşan biri var mı?", sq: "A flet dikush këtu turqisht ose anglisht?", sqKosovo: "A flet kush këtu turqisht a anglisht?", replies: yesNo },
     ],
   },
   {
@@ -202,12 +209,12 @@ export const categories: Category[] = [
     icon: "landmark",
     basic: false,
     phrases: [
-      { id: "r1", tr: "Oturma izni için geldim.", sq: "Kom ardhë për lejen e qëndrimit." },
+      { id: "r1", tr: "Oturma izni için geldim.", sq: "Kam ardhur për lejen e qëndrimit.", sqKosovo: "Kom ardhë për lejen e qëndrimit." },
       { id: "r2", tr: "Hangi belgeler gerekli?", sq: "Cilat dokumente më duhen?" },
       { id: "r3", tr: "Sıra numarasını nereden alıyorum?", sq: "Ku e marr numrin e radhës?" },
       { id: "r4", tr: "Başvurum ne zaman hazır olur?", sq: "Kur bëhet gati aplikimi im?" },
-      { id: "r5", tr: "Nereyi imzalamalıyım?", sq: "Ku duhet me nënshkru?" },
-      { id: "r6", tr: "Tercüman getirebilir miyim?", sq: "A bon me ardhë me përkthyes?", replies: yesNo },
+      { id: "r5", tr: "Nereyi imzalamalıyım?", sq: "Ku duhet të nënshkruaj?", sqKosovo: "Ku duhet me nënshkru?" },
+      { id: "r6", tr: "Tercüman getirebilir miyim?", sq: "A mund të vij me përkthyes?", sqKosovo: "A bon me ardhë me përkthyes?", replies: yesNo },
     ],
   },
   {
@@ -216,10 +223,10 @@ export const categories: Category[] = [
     icon: "school",
     basic: false,
     phrases: [
-      { id: "s1", tr: "Çocuğumu okula kaydettirmek istiyorum.", sq: "Dua me e regjistru fëmijën në shkollë." },
-      { id: "s2", tr: "Ders kaçta bitiyor?", sq: "Në sa mbaron mësimi?" },
-      { id: "s3", tr: "Çocuğum bugün gelmeyecek.", sq: "Sot fëmija s'po vjen në shkollë.", replies: ["ok"] },
-      { id: "s4", tr: "Öğretmenle konuşmak istiyorum.", sq: "Dua me fol me mësuesin.", replies: ["today", "tomorrow", "wait"] },
+      { id: "s1", tr: "Çocuğumu okula kaydettirmek istiyorum.", sq: "Dua ta regjistroj fëmijën në shkollë.", sqKosovo: "Dua me e regjistru fëmijën në shkollë." },
+      { id: "s2", tr: "Ders kaçta bitiyor?", sq: "Në ç'orë mbaron mësimi?", sqKosovo: "Në sa mbaron mësimi?" },
+      { id: "s3", tr: "Çocuğum bugün gelmeyecek.", sq: "Sot fëmija nuk vjen në shkollë.", sqKosovo: "Sot fëmija s'po vjen në shkollë.", replies: ["ok"] },
+      { id: "s4", tr: "Öğretmenle konuşmak istiyorum.", sq: "Dua të flas me mësuesin.", sqKosovo: "Dua me fol me mësuesin.", replies: ["today", "tomorrow", "wait"] },
     ],
   },
   {
@@ -229,7 +236,7 @@ export const categories: Category[] = [
     basic: true,
     phrases: [
       { id: "p1", tr: "Bu ne kadar?", sq: "Sa kushton kjo?" },
-      { id: "p2", tr: "Kartla ödeyebilir miyim?", sq: "A bon me kartelë?", replies: ["yes", "no"] },
+      { id: "p2", tr: "Kartla ödeyebilir miyim?", sq: "A mund të paguaj me kartë?", sqKosovo: "A bon me kartelë?", replies: ["yes", "no"] },
       {
         id: "p3",
         tr: "{slot} istiyorum.",
@@ -240,7 +247,7 @@ export const categories: Category[] = [
           { tr: "Süt", sq: "një qumësht" },
         ],
       },
-      { id: "p4", tr: "Daha ucuzu var mı?", sq: "A keni diçka ma lirë?", replies: ["yes", "no"] },
+      { id: "p4", tr: "Daha ucuzu var mı?", sq: "A keni diçka më të lirë?", sqKosovo: "A keni diçka ma lirë?", replies: ["yes", "no"] },
       { id: "p5", tr: "Poşet alabilir miyim?", sq: "A ma jepni një qese?", replies: ["yes"] },
       { id: "p6", tr: "Fiş alabilir miyim?", sq: "A ma jepni kuponin?", replies: ["yes"] },
     ],
@@ -252,11 +259,11 @@ export const categories: Category[] = [
     basic: true,
     phrases: [
       { id: "t1", tr: "Beni bu adrese götürür müsünüz?", sq: "A më çoni te kjo adresë?", replies: ["yes", "no"] },
-      { id: "t2", tr: "Ne kadar tutar?", sq: "Sa bon?" },
+      { id: "t2", tr: "Ne kadar tutar?", sq: "Sa bën?", sqKosovo: "Sa bon?" },
       { id: "t3", tr: "Taksimetreyi açar mısınız?", sq: "A e ndizni taksimetrin?", replies: ["yes", "ok"] },
       { id: "t4", tr: "Beni burada indirin, lütfen.", sq: "Më lini këtu, ju lutem.", replies: ["ok"] },
       { id: "t5", tr: "Havalimanına, lütfen.", sq: "Në aeroport, ju lutem.", replies: ["ok"] },
-      { id: "t6", tr: "Hangi yöne?", sq: "Kah me shku?", replies: ["left", "right", "straight"] },
+      { id: "t6", tr: "Hangi yöne?", sq: "Nga duhet të shkoj?", sqKosovo: "Kah me shku?", replies: ["left", "right", "straight"] },
     ],
   },
   {
@@ -268,9 +275,9 @@ export const categories: Category[] = [
       { id: "e1", tr: "Yardım edin!", sq: "Ndihmë!" },
       { id: "e2", tr: "Ambulans çağırın!", sq: "Thirrni ambulancën!" },
       { id: "e3", tr: "Polis çağırın!", sq: "Thirrni policinë!" },
-      { id: "e4", tr: "Bir kaza oldu.", sq: "Ka ndodhë një aksident." },
-      { id: "e5", tr: "Kayboldum.", sq: "Kom humbë rrugën." },
-      { id: "e6", tr: "Türk vatandaşıyım, lütfen büyükelçiliği arayın.", sq: "Jom shtetas i Turqisë. Ju lutem, thirrni ambasadën turke." },
+      { id: "e4", tr: "Bir kaza oldu.", sq: "Ka ndodhur një aksident.", sqKosovo: "Ka ndodhë një aksident." },
+      { id: "e5", tr: "Kayboldum.", sq: "Kam humbur rrugën.", sqKosovo: "Kom humbë rrugën." },
+      { id: "e6", tr: "Türk vatandaşıyım, lütfen büyükelçiliği arayın.", sq: "Jam shtetas i Turqisë. Ju lutem, thirrni ambasadën turke.", sqKosovo: "Jom shtetas i Turqisë. Ju lutem, thirrni ambasadën turke." },
     ],
   },
 ];

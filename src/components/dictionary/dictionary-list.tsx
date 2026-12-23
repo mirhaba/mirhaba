@@ -6,6 +6,7 @@ import { ChevronRight, Search, SearchX, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Kind, SlangEntry } from "@/content/slang";
+import { usePreferences, type AlbanianForm } from "@/lib/preferences";
 import { dictionaryPath } from "@/lib/site";
 import { normalizeForSearch } from "@/lib/text";
 import { StateView } from "@/components/state-view";
@@ -13,12 +14,13 @@ import { StateView } from "@/components/state-view";
 type T = Messages["dictionary"];
 const KINDS: (Kind | "all")[] = ["all", "kosovan", "regional", "slang", "loanword", "turkish_slang"];
 
-/** What to show next to the headword: the other language's equivalent. */
-export function equivalentOf(entry: SlangEntry): string {
-  return entry.term.lang === "sq" ? entry.tr : (entry.sqKosovo ?? entry.sqStandard);
+/** What to show next to the headword: the other language's equivalent, Albanian in the form chosen in Preferences. */
+function equivalentOf(entry: SlangEntry, form: AlbanianForm): string {
+  return entry.term.lang === "sq" ? entry.tr : (form === "kosovan" && entry.sqKosovo) || entry.sqStandard;
 }
 
 export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entries: SlangEntry[] }) {
+  const { albanian } = usePreferences();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind | "all">("all");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -113,7 +115,7 @@ export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entri
                     {entry.term.text}
                   </span>
                   <span lang={entry.term.lang === "sq" ? "tr" : "sq"} className="block text-[15px] leading-snug text-muted">
-                    {equivalentOf(entry)}
+                    {equivalentOf(entry, albanian)}
                   </span>
                 </span>
                 {entry.register !== "neutral" && (

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(21);
 
 create function pg_temp.act_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -42,6 +42,25 @@ select is((select count(*)::int from reply_buttons rb join phrases p on p.id = r
 select is(
   (select v.audio_path from phrases p join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms1'),
   '/audio/x.mp3', 'audio path saved');
+
+-- ---------- Standard and Kosovar Albanian, each with its own recording ----------
+select admin_save_phrase('qt-cms2', 'cms-test', 'Kapıdayım', 'Jam te dera', null, '{}', '/audio/std.mp3', 0, 'Jom te dera', '/audio/ks.mp3');
+select is(
+  (select string_agg(v.dialect || '=' || v.text || '@' || v.audio_path, ', ' order by v.dialect) from phrases p
+   join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms2'),
+  'standard=Jam te dera@/audio/std.mp3, gheg=Jom te dera@/audio/ks.mp3', 'both Albanian forms saved with their recordings');
+select admin_save_phrase('qt-cms2', 'cms-test', 'Kapıdayım', 'Jam te dera', null, '{}', null, 0);
+select is(
+  (select string_agg(v.dialect::text, ',') from phrases p join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms2'),
+  'standard', 'an empty Kosovar text is removed');
+
+-- The starter phrases: standard text in one row, Kosovar in the other.
+select is((select string_agg(v.text, ' / ' order by v.dialect) from expressions e join variants v on v.expression_id = e.id and v.lang = 'sq' where e.slug = 'qt-d2'),
+  'Jam te dera. / Jom te dera.', 'starter phrase has both forms');
+select is((select string_agg(v.text, ' / ' order by v.dialect) from expressions e join variants v on v.expression_id = e.id and v.lang = 'sq' where e.slug = 'reply-cash'),
+  'Para në dorë / Kesh', 'starter reply has both forms');
+select is(has_function_privilege('authenticated', 'admin_save_phrase(text, text, text, text, jsonb, text[], text, int, text, text)', 'execute'), false,
+  'only the server can save phrases');
 
 -- ---------- Lesson items: replace keeps ids and removes dropped words ----------
 select admin_save_lesson_items('cms-lesson', '[{"id":"cms-a","sq":"a","tr":"a"},{"id":"cms-b","sq":"b","tr":"b"}]');

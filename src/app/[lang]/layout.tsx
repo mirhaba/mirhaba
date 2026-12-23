@@ -103,7 +103,21 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </Suspense>
         <CookieConsent lang={lang} t={t.cookies} />
         <FirstRunGuide lang={lang} texts={guideTexts} />
-        <SignupWelcome lang={lang} t={t.welcome} prefs={{ goalNames: t.prefs.goalNames, lessonsN: t.prefs.lessonsN, lessonsNOne: t.prefs.lessonsNOne }} />
+        <SignupWelcome
+          lang={lang}
+          t={t.welcome}
+          prefs={{
+            goalNames: t.prefs.goalNames,
+            lessonsN: t.prefs.lessonsN,
+            lessonsNOne: t.prefs.lessonsNOne,
+            albanianLabel: t.prefs.albanianLabel,
+            albanianHint: t.prefs.albanianHint,
+            albanianKosovan: t.prefs.albanianKosovan,
+            albanianKosovanHint: t.prefs.albanianKosovanHint,
+            albanianStandard: t.prefs.albanianStandard,
+            albanianStandardHint: t.prefs.albanianStandardHint,
+          }}
+        />
         <PreferencesSync />
         <Analytics />
         <Suspense>

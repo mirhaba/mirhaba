@@ -5,6 +5,7 @@ import { CircleAlert, Keyboard, Loader2, Maximize2, Mic, PencilLine, RotateCw, S
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { ShowFullScreen } from "@/components/quick-talk/show-fullscreen";
+import { readPreferences } from "@/lib/preferences";
 import { allowSpeech, speakAlbanian, speakTurkish, stopSpeaking } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,7 @@ export function Conversation({
 
   const translate = async (turn: Turn, readAloud: boolean) => {
     const result = await ask(() =>
-      translateText({ lang, text: turn.said, direction: turn.from === "tr" ? "tr-sq" : "sq-tr", variant: "kosovan", spoken: turn.spoken }),
+      translateText({ lang, text: turn.said, direction: turn.from === "tr" ? "tr-sq" : "sq-tr", variant: readPreferences().albanian, spoken: turn.spoken }),
     );
     if (result && typeof result.remaining === "number") setRemaining(result.remaining);
     const answer = result?.ok ? { translation: result.translation } : { problem: result ? result.error : ("network" as const) };

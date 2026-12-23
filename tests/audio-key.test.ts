@@ -48,8 +48,9 @@ test("every phrase, reply button and lesson word of the starter content can be h
   };
   for (const { phrases } of categories)
     for (const p of phrases)
-      for (const option of p.slot ?? [{ sq: "", tr: "" }]) {
+      for (const option of p.slot ?? [{ sq: "", tr: "", sqKosovo: undefined }]) {
         hear(p.sq.replace("{slot}", option.sq), "sq");
+        hear((p.sqKosovo ?? p.sq).replace("{slot}", option.sqKosovo ?? option.sq), "sq");
         hear(p.tr.replace("{slot}", option.tr), "tr");
       }
   for (const reply of Object.values(replies)) hear(reply.tr, "tr"); // the Turkish speaker hears the answer

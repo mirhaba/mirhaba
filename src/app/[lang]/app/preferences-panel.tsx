@@ -20,6 +20,7 @@ import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { callAction } from "@/lib/call-action";
 import { counted } from "@/lib/format";
 import { Switch } from "@/components/ui/switch";
+import { AlbanianChoice } from "@/components/albanian-choice";
 import { Toast } from "@/components/toast";
 import { setLanguage } from "./actions";
 import { ReminderSettings } from "./reminder-settings";
@@ -148,6 +149,13 @@ export function PreferencesPanel({
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
+        </div>
+        <div className="p-4">
+          <p id="pref-albanian" className="text-[17px]">
+            {t.albanianLabel}
+          </p>
+          <p className="mb-3 text-[13px] text-muted">{t.albanianHint}</p>
+          <AlbanianChoice t={t} labelledBy="pref-albanian" value={prefs.albanian} onChange={(albanian) => save({ albanian })} onCard />
         </div>
         <div className="p-4">
           <p id="pref-goal" className="text-[17px]">
@@ -320,7 +328,7 @@ export function PreferencesPanel({
         <button
           type="button"
           onClick={() => {
-            const keep = { direction: prefs.direction, nickname: prefs.nickname };
+            const keep = { direction: prefs.direction, albanian: prefs.albanian, nickname: prefs.nickname };
             updatePreferences({ ...DEFAULT_PREFERENCES, ...keep });
             setToast(t.resetDone);
           }}

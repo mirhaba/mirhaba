@@ -37,7 +37,15 @@ export async function importStarterContent(db: SupabaseClient): Promise<ImportRe
   const haveExpr = new Map((expressions as { slug: string; term: string | null }[]).map((e) => [e.slug, e]));
   for (const reply of Object.values(replies)) {
     if (haveExpr.has(slugs.reply(reply.id))) continue;
-    await check(db.rpc("admin_upsert_expression", { p_slug: slugs.reply(reply.id), p_category: "reply", p_tr: reply.tr, p_sq: reply.sq }));
+    await check(
+      db.rpc("admin_upsert_expression", {
+        p_slug: slugs.reply(reply.id),
+        p_category: "reply",
+        p_tr: reply.tr,
+        p_sq: reply.sq,
+        p_sq_kosovo: reply.sqKosovo ?? null,
+      }),
+    );
     report.replies++;
   }
 
@@ -69,6 +77,8 @@ export async function importStarterContent(db: SupabaseClient): Promise<ImportRe
           p_reply_slugs: (phrase.replies ?? []).map(slugs.reply),
           p_audio: phrase.audio ?? null,
           p_sort_order: pi,
+          p_sq_kosovo: phrase.sqKosovo ?? null,
+          p_audio_kosovo: phrase.audioKosovo ?? null,
         }),
       );
       report.phrases++;

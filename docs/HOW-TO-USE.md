@@ -21,6 +21,9 @@ mini demos. Anyone can reopen it from the footer ("Nasıl kullanılır?").
 | **Öğren** (Learn) | 5-minute lessons: word cards, multiple choice, matching, sentence building, typing. Daily streak, review of weak words. Switch at the top to learn **Turkish** instead (for Albanian speakers). | No |
 | **Kosova Sözlüğü / Fjalori i Kosovës** (Kosovo dictionary) | Kosovo dialect forms (qysh, çka, bon…), regional words (kerr, gepek…), genuine slang, Turkish loanwords, Turkish slang → Kosovan, each on its own page with meaning, example and sources. | No |
 
+**Which Albanian?** Right after signing up, people choose Kosovar or standard Albanian (later in Account → Preferences). Quick Talk
+and translations follow it, and an open phrase has a button to switch to the other form.
+
 Other Quick Talk features: **star** a phrase to pin it at the top (max 6), and **"Kendi cümlelerim"** (my phrases) lets
 people save up to 50 of their own phrases, with optional auto-translation.
 
@@ -78,7 +81,7 @@ with that email, then go to `/admin` or Account → "Yönetim paneli". What you 
 | --- | --- |
 | **Overview** | See users, Premium count, translations and AI cost today. Warns you when the database is behind the site. |
 | **Analytics** | See visitors, pages, countries and devices, counted in your own database. |
-| **Quick Talk** | Edit categories, phrases, fill-in options and reply buttons (and their order). Record a native speaker with your microphone. "No sound" and "old recording" labels show what needs attention. |
+| **Quick Talk** | Every phrase and reply button has three texts: Turkish, standard Albanian and Kosovar Albanian (leave the last one empty if it's the same). Edit categories, phrases, fill-in options and reply buttons (and their order). Record a native speaker with your microphone. "No sound" and "old recording" labels show what needs attention. |
 | **Dictionary** (+ Sources) | Add/edit slang words; mark them verified once a native speaker checked them. |
 | **Lessons** | Edit tracks, units (free or Premium), lessons and words. |
 | **UI text** | Change any text on the site in either language without code, **including the whole help page** (keys starting with `help.`). |

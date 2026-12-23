@@ -275,9 +275,12 @@ the admin dashboard itself doesn't use it, see `ADMIN_EMAILS`.)
 
 ## Albanian audio
 
+Quick Talk phrases have a standard text (`variants.dialect = 'standard'`, `sq` in the app) and, only where it is different, a Kosovar one
+(`gheg`, `sqKosovo`), each with its own recording. Which one people see is the `albanian` preference; `phraseIn()` in `src/lib/content/model.ts` picks it.
+
 Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in this order:
 1. **A native-speaker recording**: Admin → Quick Talk → phrase → *Record* (microphone in the browser). Saved in the public
-   `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the phrase's Albanian `audio_path`.
+   `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the `audio_path` of the text that was read (standard or Kosovar).
    Phrases with fill-in options can't be recorded (one recording can't say every option).
    Quick Talk hands the recordings' URLs to the service worker, which keeps them for offline use; if a recording
    still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.

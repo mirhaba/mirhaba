@@ -25,8 +25,15 @@ export default async function RepliesAdmin() {
             <ActionForm action={saveReply} inline className="flex-1">
               <input type="hidden" name="original" value={r.id} />
               <span className="w-28 text-[13px] text-muted">{r.id}</span>
-              <input name="sq" aria-label="Albanian" defaultValue={r.sq} required className={`${inputClass} max-w-48`} />
-              <input name="tr" aria-label="Turkish" defaultValue={r.tr} required className={`${inputClass} max-w-48`} />
+              <Field label="Turkish" className="w-44">
+                <input name="tr" defaultValue={r.tr} required maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Standard Albanian" className="w-44">
+                <input name="sq" lang="sq" defaultValue={r.sq} required maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Kosovar (if different)" className="w-44">
+                <input name="sq_kosovo" lang="sq" defaultValue={r.sqKosovo} maxLength={120} className={inputClass} />
+              </Field>
             </ActionForm>
             <ActionForm action={deleteReply} inline submitLabel="Delete" danger confirm={`Delete the reply "${r.sq}"? It disappears from every phrase.`}>
               <input type="hidden" name="id" value={r.id} />
@@ -35,15 +42,18 @@ export default async function RepliesAdmin() {
         ))}
         <Card title="New reply button" className="mt-3">
           <ActionForm action={saveReply} submitLabel="Add reply">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Id" hint="a-z, 0-9, -  e.g. later">
                 <input name="id" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
               </Field>
-              <Field label="Albanian">
-                <input name="sq" required className={inputClass} />
-              </Field>
               <Field label="Turkish">
-                <input name="tr" required className={inputClass} />
+                <input name="tr" required maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Standard Albanian">
+                <input name="sq" lang="sq" required maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Kosovar Albanian (slang)" hint="Empty if it's the same.">
+                <input name="sq_kosovo" lang="sq" maxLength={120} className={inputClass} />
               </Field>
             </div>
           </ActionForm>
