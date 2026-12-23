@@ -1,9 +1,9 @@
 import "server-only";
-import { defaultLocale, hasLocale, intlLocale, KOSOVO_TIME } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { fill } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { emailDate, emailRecipient } from "./recipient";
 import { sendEmail } from "./send";
 
 /**
@@ -17,18 +17,9 @@ export async function sendPremiumGrantedEmail(
   until: string,
   { earlyGift }: { earlyGift: boolean },
 ): Promise<string> {
-  const [{ data: auth, error }, { data: profile }] = await Promise.all([
-    db.auth.admin.getUserById(userId),
-    db.from("profiles").select("ui_lang").eq("id", userId).maybeSingle(),
-  ]);
-  if (error) throw new Error(error.message);
-  const email = auth.user?.email;
-  if (!email) throw new Error("this account has no email address");
-
-  const lang = hasLocale(profile?.ui_lang) ? profile.ui_lang : defaultLocale;
+  const { email, lang } = await emailRecipient(db, userId);
   const t = (await getDictionary(lang)).emails.premiumGranted;
-  const date = new Intl.DateTimeFormat(intlLocale[lang], { dateStyle: "long", timeZone: KOSOVO_TIME }).format(new Date(until));
-  const untilText = fill(t.until, { date });
+  const untilText = fill(t.until, { date: emailDate(until, lang) });
 
   await sendEmail(email, earlyGift ? t.giftSubject : t.subject, {
     lang,

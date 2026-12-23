@@ -33,15 +33,16 @@ import type { Messages } from "@/i18n/dictionaries";
 import { counted } from "@/lib/format";
 import { sectionHref } from "@/lib/site";
 import { phraseIn } from "@/lib/content/model";
-import { OPEN_GUIDE_EVENT, usePreferences } from "@/lib/preferences";
+import { OPEN_GUIDE_EVENT, storageGet, storageSet, usePreferences, WELCOME_PENDING_KEY } from "@/lib/preferences";
 import { getDB, lastSync, listFavorites } from "@/lib/offline-db";
 import { freezeReady, getLessonProgress, getStreak, getToday, getWeek, syncWithAccount, weakItemIds, type Week } from "@/lib/learn/progress";
 import { courseOf, statIds, TURKISH_PREFIX, type Course } from "@/lib/learn/course";
 import { speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { Confetti } from "@/components/confetti";
+import { WELCOME_EVENT } from "@/components/signup-welcome";
 import { Toast } from "@/components/toast";
-import { getInviteInfo, type InviteInfo } from "./actions";
+import { getInviteInfo, retryInvite, type InviteInfo } from "./actions";
 
 /** The phrase of the day; the recordings are left out for fill-in phrases. */
 export type DailyPhrase = { tr: string; sq: string; sqKosovo?: string; audio?: string; audioKosovo?: string };
@@ -106,6 +107,7 @@ export function Dashboard({
   userId,
   email,
   premium,
+  inviteWaiting,
   phrase,
   wordIds,
   preferences,
@@ -118,6 +120,8 @@ export function Dashboard({
   userId: string;
   email: string;
   premium: boolean;
+  /** An invite code is still in the cookie: claiming it got no answer yet. */
+  inviteWaiting: boolean;
   phrase: DailyPhrase | null;
   /** Words the review can show (see LearnHome). */
   wordIds: string[];
@@ -125,6 +129,7 @@ export function Dashboard({
   account: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const inviteRewarded = useInviteRetry(inviteWaiting);
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const labels: Record<Tab, string> = { overview: t.tabOverview, preferences: t.tabPreferences, account: t.tabAccount };
@@ -145,6 +150,12 @@ export function Dashboard({
 
   return (
     <div className="flex flex-col gap-6">
+      {inviteRewarded && (
+        <p role="status" className="fade-in flex items-center gap-2.5 rounded-2xl bg-brand-gold/20 px-4 py-3 text-[15px] font-semibold">
+          <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-gold" />
+          {t.inviteRewarded}
+        </p>
+      )}
       <div
         role="tablist"
         aria-label={t.tabsLabel}
@@ -209,6 +220,31 @@ export function Dashboard({
       ))}
     </div>
   );
+}
+
+/**
+ * Claims an invite that got no answer at the consent step, once per visit. True when it worked now. Fails
+ * silently: the code is kept, and the next visit tries again.
+ */
+function useInviteRetry(waiting: boolean): boolean {
+  const [rewarded, setRewarded] = useState(false);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!waiting || asked.current) return;
+    asked.current = true;
+    retryInvite()
+      .then((result) => {
+        if (!result.rewarded) return;
+        setRewarded(true);
+        // Right after sign-up the welcome screen covers the dashboard: it says it too.
+        if (storageGet(WELCOME_PENDING_KEY)) {
+          storageSet(WELCOME_PENDING_KEY, "invited");
+          window.dispatchEvent(new Event(WELCOME_EVENT));
+        }
+      })
+      .catch(() => {});
+  }, [waiting]);
+  return rewarded;
 }
 
 // ------------------------------------------------------------------ overview

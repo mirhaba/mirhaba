@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
+import { MAX_REWARDED_INVITES } from "@/lib/referral";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionForm } from "../../_ui/form";
 import { dateTime as date } from "../../_ui/time";
@@ -15,11 +17,12 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = createAdminClient();
-  const [{ data: auth }, { data: subs }, { data: profile }, { data: usage }] = await Promise.all([
+  const [{ data: auth }, { data: subs }, { data: profile }, { data: usage }, invites] = await Promise.all([
     db.auth.admin.getUserById(id),
     db.from("subscriptions").select("id, plan_id, status, current_period_end, provider_ref, created_at").eq("user_id", id).order("created_at", { ascending: false }),
     db.from("profiles").select("ui_lang, role, marketing_opt_in, age_confirmed_at").eq("id", id).maybeSingle(),
     db.from("usage_counters").select("day, text_translations").eq("user_id", id).order("day", { ascending: false }).limit(7),
+    loadInvites(db, id),
   ]);
   const user = auth?.user;
   if (!user) notFound();
@@ -39,6 +42,35 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
             <Info label="Marketing emails">{profile?.marketing_opt_in ? "Yes" : "No"}</Info>
             <Info label="Translations (last 7 days)">
               {(usage ?? []).map((u) => `${u.day.slice(5)}: ${u.text_translations}`).join(" · ") || "none"}
+            </Info>
+          </dl>
+        </Card>
+
+        <Card title="Invites" description="Each friend who joins with an invite link gives both people 7 days of Premium.">
+          <dl className="grid gap-x-6 gap-y-4 text-[15px] sm:grid-cols-2">
+            <Info label="Invited by">
+              {!invites.by ? (
+                <LoadFailed />
+              ) : !invites.by.length ? (
+                "Nobody"
+              ) : (
+                <Person id={invites.by[0].id} email={invites.by[0].email} at={invites.by[0].at} />
+              )}
+            </Info>
+            <Info label={invites.friends ? `Friends invited (${invites.friends.length} of ${MAX_REWARDED_INVITES})` : "Friends invited"}>
+              {!invites.friends ? (
+                <LoadFailed />
+              ) : !invites.friends.length ? (
+                "None yet"
+              ) : (
+                <ul className="space-y-1">
+                  {invites.friends.map((friend) => (
+                    <li key={friend.id}>
+                      <Person {...friend} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Info>
           </dl>
         </Card>
@@ -116,11 +148,54 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
   );
 }
 
+type Invited = { id: string | null; email: string | null; at: string };
+
+/** Who invited this account (nobody or one person), and whom it invited. null = couldn't be loaded. */
+async function loadInvites(db: ReturnType<typeof createAdminClient>, id: string): Promise<{ by: Invited[] | null; friends: Invited[] | null }> {
+  // Without an address (the lookup failed) the link shows the account's id.
+  const person = async (userId: string | null, at: string): Promise<Invited> => ({
+    id: userId,
+    email: userId ? ((await db.auth.admin.getUserById(userId)).data.user?.email ?? null) : null,
+    at,
+  });
+  const [by, friends] = await Promise.all([
+    db.from("referrals").select("referrer_id, created_at").eq("referred_id", id),
+    db.from("referrals").select("referred_id, created_at").eq("referrer_id", id).order("created_at", { ascending: false }),
+  ]);
+  for (const { error } of [by, friends]) if (error) console.error("admin: invites", error.message);
+  const [inviter, invited] = await Promise.all([
+    by.data && Promise.all(by.data.map((r) => person(r.referrer_id, r.created_at))),
+    friends.data && Promise.all(friends.data.map((r) => person(r.referred_id, r.created_at))),
+  ]);
+  return { by: inviter, friends: invited };
+}
+
 /** The subscription that is active right now, if any (same rule as has_active_subscription). */
 function activeSubscription<T extends { status: string; current_period_end: string }>(subs: T[]): T | undefined {
   const now = Date.now();
   return subs.find((s) => s.status === "active" && new Date(s.current_period_end).getTime() > now);
 }
+
+function Person({ id, email, at }: Invited) {
+  return (
+    <>
+      {id ? (
+        <Link href={`/admin/users/${id}`} className="font-medium text-accent-text [overflow-wrap:anywhere] hover:underline">
+          {email ?? id}
+        </Link>
+      ) : (
+        "A deleted account"
+      )}{" "}
+      <span className="text-[14px] text-muted">· {date(at)}</span>
+    </>
+  );
+}
+
+const LoadFailed = () => (
+  <span role="alert" className="text-accent-text">
+    Couldn&apos;t be loaded. Reload the page to try again.
+  </span>
+);
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
   return (

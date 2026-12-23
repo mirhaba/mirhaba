@@ -275,7 +275,7 @@ Alerts to your phone: install the Sentry app and create an alert rule ("a new is
 **Emails the app sends itself** (`src/lib/email`, Resend's HTTP API, same design as `supabase/templates`): giving Premium in the
 admin dashboard emails the person, in their interface language, until when it is active. The "gift for early (beta) users" tick box
 (on by default) adds the gift wording. Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on the domain verified above) in Vercel.
-Without them Premium is still given and the admin form says no email went out. Texts: `emails` in `messages/*.json` (or Admin → UI text).
+Without them Premium is still given and the admin form says no email went out. When a friend joins with an invite link, the inviter gets an email too. Texts: `emails` in `messages/*.json` (or Admin → UI text).
 
 **Moderation**: `/[lang]/app/moderation` lists "Wrong translation?" reports (pending / approved / rejected).
 Only `moderator` and `admin` roles can see or change them (RLS); each review is written to `audit_log`.
@@ -324,7 +324,11 @@ Apply it **before** deploying this code: the Learn sync reads the new `user_prog
 - **Learn Turkish**: picking "I speak Albanian" (or the SQ | TR switch on /learn) mirrors every lesson so Turkish is the target language. Progress is kept apart: item ids and lesson keys get a `tr:` prefix on the device, `user_progress.course = 'tr'` on the account. The Kosovan-slang track is Albanian-only (`src/lib/learn/course.ts`).
 - **Daily reminders** (web push): set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` and `CRON_SECRET` in Vercel (`npx web-push generate-vapid-keys`). `.github/workflows/reminders.yml` calls `POST /api/cron/reminders` every 15 minutes; add the repository secrets `SITE_URL` and `CRON_SECRET`. A reminder goes out once a day at the chosen local time, only if no lesson was done that day ("your streak ends tonight" when it would break). iPhones need the app on the Home Screen.
 - **Own Quick Talk phrases**: up to 50 per person, on the device (IndexedDB) and synced to `custom_phrases`. "Auto-translate" uses the normal translator (counts toward the daily quota).
-- **Invites**: `/r/<code>` stores the code in an httpOnly cookie; at the new account's first consent `claim_referral()` gives both people 7 days of Premium (new accounts only, once, at most 10 rewarded invites per person).
+- **Invites**: `/r/<code>` checks the code on the server (rate limit `referralCheckIp`) and stores it in an httpOnly cookie. The "7 days of Premium for both" banner only shows
+  for a code that exists and whose owner has fewer than 10 rewarded invites; other codes open the normal sign-up, and if the check itself fails the code is kept without the banner.
+  At the new account's first consent `claim_referral()` gives both people 7 days of Premium (accounts up to 7 days old, once, at most 10 rewarded invites per person). The cookie is only
+  deleted after a definite yes or no: after an error or a rate limit the dashboard tries again (`claimInvite` in `src/lib/referral-server.ts`). The inviter gets an email in their
+  language that never says who joined (`src/lib/email/friend-joined.ts`; a failed email is only logged). Admin → Users & Premium → an account → Invites shows who invited whom.
 - **Weekly summary, streak freeze, sharing**: the dashboard's week card reads the device history; Premium learners can miss one day a week without losing the streak; `/api/share?kind=streak|badge` draws the share picture (font in `assets/fonts`, DM Sans, SIL OFL).
 
 ## Beta and feedback

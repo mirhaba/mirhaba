@@ -173,7 +173,7 @@
         "MIRHABA_ANON: një identifikues i rastësishëm për të vërtetuar zgjedhjen e vizitorit pa llogari. Nuk përdoret për ndjekje. Kohëzgjatja: 6 muaj.",
         "sb-…-auth-token: seanca e hyrjes (vetëm nëse ke hyrë në llogari). Nuk lexohet nga JavaScript (httpOnly). Kohëzgjatja: gjatë seancës.",
         "MIRHABA_SIGNED_IN: tregon vetëm që ke hyrë në llogari (vlera \"1\"), që aplikacioni ta dijë kur t'i sinkronizojë fjalitë e preferuara me llogarinë. Nuk përmban të dhëna personale. Kohëzgjatja: derisa të dalësh nga llogaria.",
-        "MIRHABA_REF: nëse erdhe me lidhje ftese, e mban mend kodin e ftesës deri në regjistrim (për dhuratën Premium për të dy). Nuk lexohet nga JavaScript. Kohëzgjatja: 30 ditë ose deri në regjistrim.",
+        "MIRHABA_REF: nëse erdhe me lidhje ftese, e mban mend kodin e ftesës deri në regjistrim (për dhuratën Premium për të dy). Nuk lexohet nga JavaScript. Kohëzgjatja: më së shumti 30 ditë; fshihet kur jepet dhurata.",
         "Cookies analitike (vetëm nëse zgjedh \"Prano\"):",
         "ph_…_posthog: statistika anonime përdorimi nga PostHog (serverë në BE). Teksti i ekranit dhe ajo që shkruan nuk dërgohen. Kohëzgjatja: 1 vit.",
         "mirhaba_vid dhe mirhaba_sid: identifikues të rastësishëm për të numëruar vizitat dhe vizitorët që kthehen (statistikat tona). Kohëzgjatja: mirhaba_vid derisa ta tërheqësh pëlqimin, mirhaba_sid derisa të mbyllet skeda.",
@@ -1012,6 +1012,7 @@
     "inviteShareText": "Po mësoj gjuhë me Mirhaba. Regjistrohu me këtë lidhje dhe të dy marrim 7 ditë Premium dhuratë:",
     "inviteCount": "{n} / {max} shokë u bashkuan",
     "inviteMax": "E arrite kufirin e ftesave. Faleminderit! 💛",
+    "inviteRewarded": "Ftesa jote u pranua: ty dhe shokut tënd 7 ditë Premium dhuratë!",
     "inviteLoading": "Lidhja e ftesës po përgatitet…",
     "inviteError": "Lidhja nuk mund të merret tani. Provo pak më vonë."
   },
@@ -1425,6 +1426,15 @@
       "noRenewal": "Nuk të merret asnjë pagesë dhe nuk rinovohet automatikisht: kur mbaron periudha, Premium përfundon vetë.",
       "button": "Hape Mirhaba-n",
       "footer": "E more këtë email sepse në llogarinë tënde në Mirhaba u shtua Premium."
+    },
+    "friendJoined": {
+      "subject": "Një shok yt u regjistrua: 7 ditë Premium për ty",
+      "title": "Një shok yt u bashkua!",
+      "joined": "Një shok yt u regjistrua në Mirhaba me lidhjen tënde të ftesës. Faleminderit! Të dy i morët nga 7 ditë Premium dhuratë.",
+      "until": "Premium yt tash vlen deri më {date}.",
+      "note": "Këto 7 ditë janë dhuratë prej nesh: për to nuk të merret asnjë pagesë.",
+      "button": "Hape Mirhaba-n",
+      "footer": "E more këtë email sepse një shok yt u regjistrua në Mirhaba me lidhjen tënde të ftesës."
     }
   }
 }

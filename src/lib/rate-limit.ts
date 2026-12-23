@@ -50,6 +50,8 @@ export const RULES = {
   // Reminder (push) settings, invite codes.
   remindersUser: { limit: 20, window: "10 m" },
   referralUser: { limit: 10, window: "10 m" },
+  // Opening an invite link asks whether the code is good: stop guessing. Many phones share one carrier IP.
+  referralCheckIp: { limit: 30, window: "10 m" },
   // Reading your own invite link: every visit to the dashboard's first tab.
   inviteInfoUser: { limit: 60, window: "10 m" },
   // Payments: starting checkouts, checking a payment's status, RaiAccept notifications per payment.

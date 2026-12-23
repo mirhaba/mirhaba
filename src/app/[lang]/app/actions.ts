@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { checkLimit } from "@/lib/rate-limit";
 import { passwordProblem, type PasswordProblem } from "@/lib/password";
 import { TERMS_VERSION } from "@/lib/consent";
-import { MAX_REWARDED_INVITES, REFERRAL_COOKIE } from "@/lib/referral";
+import { MAX_REWARDED_INVITES } from "@/lib/referral";
+import { claimInvite } from "@/lib/referral-server";
 
 type Result = { ok: true } | { ok: false };
 
@@ -48,18 +49,14 @@ export async function acceptConsent(input: { accepted: boolean; marketing: boole
     .eq("id", user.id);
   if (error) return { ok: false };
 
-  // Invite link: 7 days of Premium for both (SQL checks: new account, not self, once, inviter cap).
-  const jar = await cookies();
-  const code = jar.get(REFERRAL_COOKIE)?.value;
-  let invited = false;
-  if (code) {
-    jar.delete(REFERRAL_COOKIE);
-    if (/^[A-Z2-9]{8}$/.test(code) && (await checkLimit("referralUser", user.id))) {
-      const { data } = await supabase.rpc("claim_referral", { p_code: code });
-      invited = data === true;
-    }
-  }
-  return { ok: true, invited };
+  // Invite link: if this doesn't get an answer, the dashboard tries again (retryInvite).
+  return { ok: true, invited: await claimInvite(supabase, user.id) };
+}
+
+/** The dashboard found an invite code that is still waiting (the claim at the consent step got no answer): try again. */
+export async function retryInvite(): Promise<{ rewarded: boolean }> {
+  const { supabase, user } = await requireUser();
+  return { rewarded: await claimInvite(supabase, user.id) };
 }
 
 export type InviteInfo = { ok: true; code: string; invited: number; max: number } | { ok: false };

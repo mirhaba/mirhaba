@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { hasLocale, intlLocale, KOSOVO_TIME, type Locale } from "@/i18n/config";
@@ -10,6 +11,7 @@ import { getAdmin } from "@/lib/admin/auth";
 import { syncRecentPendingPayments } from "@/lib/payments/service";
 import { TERMS_VERSION } from "@/lib/consent";
 import { checkLimit } from "@/lib/rate-limit";
+import { REFERRAL_COOKIE } from "@/lib/referral";
 import { freeWordIds } from "@/lib/content/model";
 import { albanianIn, hasTwoForms } from "@/lib/content/model";
 import { getQuickTalk, getTracks } from "@/lib/content/queries";
@@ -83,6 +85,7 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
       userId={auth.user.id}
       email={auth.user.email ?? ""}
       premium={!!activeUntil}
+      inviteWaiting={(await cookies()).has(REFERRAL_COOKIE)}
       phrase={phraseOfTheDay(quickTalk)}
       wordIds={freeWordIds(tracks)}
       preferences={

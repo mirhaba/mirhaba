@@ -173,7 +173,7 @@
         "MIRHABA_ANON: giriş yapmamış ziyaretçinin çerez tercihini kanıtlamak için rastgele bir kimlik. İzleme için kullanılmaz. Süre: 6 ay.",
         "sb-…-auth-token: giriş oturumu (yalnızca giriş yaptıysan). JavaScript tarafından okunamaz (httpOnly). Süre: oturum boyunca.",
         "MIRHABA_SIGNED_IN: yalnızca giriş yaptığını gösterir (değeri \"1\"), böylece uygulama sık kullanılanları ne zaman hesabınla eşitleyeceğini bilir. Kişisel veri içermez. Süre: çıkış yapana kadar.",
-        "MIRHABA_REF: davet bağlantısıyla geldiysen, kayıt olana kadar davet kodunu hatırlar (ikinize de Premium hediye için). JavaScript tarafından okunamaz. Süre: 30 gün ya da kayıt olana kadar.",
+        "MIRHABA_REF: davet bağlantısıyla geldiysen, kayıt olana kadar davet kodunu hatırlar (ikinize de Premium hediye için). JavaScript tarafından okunamaz. Süre: en fazla 30 gün; hediye tanımlanınca silinir.",
         "Analiz çerezleri (yalnızca \"Kabul et\" dersen):",
         "ph_…_posthog: PostHog (AB sunucuları) anonim kullanım istatistikleri. Ekran metinleri ve yazdıkların gönderilmez. Süre: 1 yıl.",
         "mirhaba_vid ve mirhaba_sid: tekrar gelen ziyaretçileri ve ziyaretleri saymak için rastgele kimlikler (kendi istatistiklerimiz). Süre: mirhaba_vid onayını geri alana kadar, mirhaba_sid sekme kapanana kadar.",
@@ -1012,6 +1012,7 @@
     "inviteShareText": "Mirhaba ile Kosova'da Arnavutça konuşuyorum. Bu bağlantıyla kaydol, ikimize de 7 gün Premium hediye:",
     "inviteCount": "{n} / {max} arkadaş katıldı",
     "inviteMax": "Davet sınırına ulaştın. Teşekkürler! 💛",
+    "inviteRewarded": "Davetin geçerli sayıldı: sana ve arkadaşına 7 gün Premium hediye!",
     "inviteLoading": "Davet bağlantın hazırlanıyor…",
     "inviteError": "Bağlantı şu an alınamadı. Biraz sonra tekrar dene."
   },
@@ -1425,6 +1426,15 @@
       "noRenewal": "Senden ödeme alınmaz ve otomatik yenilenmez: süre bitince Premium kendiliğinden biter.",
       "button": "Mirhaba'yı aç",
       "footer": "Bu e-postayı Mirhaba hesabına Premium eklendiği için aldın."
+    },
+    "friendJoined": {
+      "subject": "Bir arkadaşın katıldı: sana 7 gün Premium",
+      "title": "Bir arkadaşın katıldı!",
+      "joined": "Bir arkadaşın davet bağlantınla Mirhaba'ya kaydoldu. Teşekkürler! İkinize de 7 gün Premium hediye ettik.",
+      "until": "Premium'un artık {date} tarihine kadar geçerli.",
+      "note": "Bu 7 gün hediyemiz: bunun için senden ödeme alınmaz.",
+      "button": "Mirhaba'yı aç",
+      "footer": "Bu e-postayı, bir arkadaşın davet bağlantınla Mirhaba'ya kaydolduğu için aldın."
     }
   }
 }

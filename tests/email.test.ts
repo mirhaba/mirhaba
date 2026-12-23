@@ -34,3 +34,16 @@ test("the Premium email says until when, in both languages", () => {
   for (const { emails } of [tr, sq]) assert.match(emails.premiumGranted.until, /\{date\}/);
   assert.deepEqual(Object.keys(sq.emails.premiumGranted), Object.keys(tr.emails.premiumGranted));
 });
+
+test("the friend-joined email says until when, and nothing about who the friend is", () => {
+  for (const { emails } of [tr, sq]) {
+    const t = emails.friendJoined;
+    assert.match(t.until, /\{date\}/);
+    assert.match(t.joined, /\b7\b/);
+    // The date is the only thing ever filled in: no name, no address.
+    assert.deepEqual(Object.values(t).join(" ").match(/\{\w+\}/g), ["{date}"]);
+    for (const text of Object.values(t)) assert.ok(text.trim());
+  }
+  assert.deepEqual(Object.keys(sq.emails.friendJoined), Object.keys(tr.emails.friendJoined));
+  assert.notEqual(sq.emails.friendJoined.joined, tr.emails.friendJoined.joined);
+});

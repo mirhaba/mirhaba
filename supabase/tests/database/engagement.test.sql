@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(34);
+select plan(43);
 
 create function pg_temp.act_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -127,6 +127,37 @@ select is((select count(*)::int from subscriptions
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000e3');
 select is(claim_referral(current_setting('test.code')), false, 'accounts older than 7 days cannot redeem');
 reset role;
+
+-- The app's server checks a link before promising anything, and Admin shows who invited whom.
+set local role service_role;
+select is((select user_id from referral_codes where code = current_setting('test.code')), '00000000-0000-0000-0000-0000000000e1'::uuid,
+  'the server can look up whose code it is');
+select is((select referrer_id from referrals where referred_id = '00000000-0000-0000-0000-0000000000e2'), '00000000-0000-0000-0000-0000000000e1'::uuid,
+  'the server can see who invited whom');
+reset role;
+
+-- Ten rewarded invites are the limit.
+insert into auth.users (id, email, created_at)
+  select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'friend' || i || '@test.local', now() from generate_series(2, 11) i;
+insert into referrals (referred_id, referrer_id)
+  select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, '00000000-0000-0000-0000-0000000000e1' from generate_series(2, 9) i;
+select pg_temp.act_as('00000000-0000-0000-0000-000000000110');
+select is(claim_referral(current_setting('test.code')), true, 'the 10th friend still counts');
+reset role;
+create temp table before_cap as select current_period_end from subscriptions where user_id = '00000000-0000-0000-0000-0000000000e1' and status = 'active';
+select pg_temp.act_as('00000000-0000-0000-0000-000000000111');
+select is(claim_referral(current_setting('test.code')), false, 'the 11th gets a definite no');
+reset role;
+select is((select count(*)::int from subscriptions where user_id = '00000000-0000-0000-0000-000000000111'), 0, '…and no Premium');
+select is((select current_period_end from subscriptions where user_id = '00000000-0000-0000-0000-0000000000e1' and status = 'active'),
+  (select current_period_end from before_cap), '…and neither does the inviter');
+select ok((select current_period_end from before_cap) > now() + interval '13 days', 'the inviter''s days stack');
+
+-- The inviter deletes their account: the friend keeps the row, without a name on it, and the code is gone.
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000e1';
+select results_eq($$ select referrer_id from referrals where referred_id = '00000000-0000-0000-0000-0000000000e2' $$,
+  $$ values (null::uuid) $$, 'a deleted inviter leaves an empty referrer');
+select is((select count(*)::int from referral_codes where code = current_setting('test.code')), 0, 'a deleted inviter''s code is unknown');
 
 select * from finish();
 rollback;
