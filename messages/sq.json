@@ -1412,5 +1412,19 @@
       "failed": "Nuk u dërgua. Provo përsëri.",
       "tooMany": "Shumë sugjerime për një kohë të shkurtër. Prit pak minuta dhe provo përsëri."
     }
+  },
+  "emails": {
+    "premiumGranted": {
+      "subject": "Mirhaba Premium yt është aktiv",
+      "title": "Premium yt është aktiv",
+      "giftSubject": "Dhuratë për ty: Mirhaba Premium",
+      "giftTitle": "Premium dhuratë për ty!",
+      "giftIntro": "Mirhaba është ende në beta dhe ti je ndër përdoruesit tanë të parë. Faleminderit që je me ne që në fillim: Premium e ke dhuratë prej nesh.",
+      "until": "Ta kemi aktivizuar Premium në llogari. Vlen deri më {date}.",
+      "includes": "Tash përkthimin dhe bisedën e drejtpërdrejtë i ke pa kufi (përdorim i arsyeshëm), dhe i ke të hapura mësimet në të gjitha kurset.",
+      "noRenewal": "Nuk të merret asnjë pagesë dhe nuk rinovohet automatikisht: kur mbaron periudha, Premium përfundon vetë.",
+      "button": "Hape Mirhaba-n",
+      "footer": "E more këtë email sepse në llogarinë tënde në Mirhaba u shtua Premium."
+    }
   }
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { adminAction, check, int, ok, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { sendPremiumGrantedEmail } from "@/lib/email/premium-granted";
 import { dateOnly } from "../_ui/time";
 
 const uuid = (value: string) => {
@@ -8,7 +9,7 @@ const uuid = (value: string) => {
   return value;
 };
 
-/** Give Premium: one billing period of the plan, or a number of free days. Extends an active one. */
+/** Give Premium: one billing period of the plan, or a number of free days. Extends an active one. Emails the person. */
 export async function grantPremium(_: ActionResult, form: FormData): Promise<ActionResult> {
   const userId = str(form, "user_id");
   return adminAction({ action: "admin.premium.grant", target: userId }, async ({ db }) => {
@@ -17,7 +18,15 @@ export async function grantPremium(_: ActionResult, form: FormData): Promise<Act
     const days = str(form, "length") === "days" ? int(form, "days") : null;
     if (days !== null && (days < 1 || days > 3660)) throw new UserError("Days must be between 1 and 3660.");
     const until = check(await db.rpc("activate_subscription", { uid: uuid(userId), plan, ref: null, days })) as unknown as string;
-    return ok(`Premium until ${dateOnly(until)}`);
+    const given = `Premium until ${dateOnly(until)}`;
+    const earlyGift = form.get("early_gift") === "on";
+    // Premium is already active here: a failed email must not look like a failed grant (a retry would add the time twice).
+    try {
+      return ok(`${given}. Email sent to ${await sendPremiumGrantedEmail(db, userId, until, { earlyGift })}.`);
+    } catch (error) {
+      console.error("premium email failed", error);
+      return ok(`${given}, but the email was not sent: ${error instanceof Error ? error.message : "unknown error"}`);
+    }
   });
 }
 

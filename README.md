@@ -272,6 +272,11 @@ Alerts to your phone: install the Sentry app and create an alert rule ("a new is
    sender `Mirhaba <giris@your-domain>`.
 3. Supabase → Authentication → Rate Limits: raise "emails per hour" (custom SMTP starts at 30/hour).
 
+**Emails the app sends itself** (`src/lib/email`, Resend's HTTP API, same design as `supabase/templates`): giving Premium in the
+admin dashboard emails the person, in their interface language, until when it is active. The "gift for early (beta) users" tick box
+(on by default) adds the gift wording. Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on the domain verified above) in Vercel.
+Without them Premium is still given and the admin form says no email went out. Texts: `emails` in `messages/*.json` (or Admin → UI text).
+
 **Moderation**: `/[lang]/app/moderation` lists "Wrong translation?" reports (pending / approved / rejected).
 Only `moderator` and `admin` roles can see or change them (RLS); each review is written to `audit_log`.
 Make someone a moderator in Admin → Users & Premium → the account → Moderator. (The database role `admin` is given in the SQL editor only;

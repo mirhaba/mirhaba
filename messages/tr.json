@@ -1412,5 +1412,19 @@
       "failed": "Gönderilemedi. Tekrar dene.",
       "tooMany": "Kısa sürede çok fazla öneri geldi. Birkaç dakika bekleyip tekrar dene."
     }
+  },
+  "emails": {
+    "premiumGranted": {
+      "subject": "Mirhaba Premium'un aktif",
+      "title": "Premium'un aktif",
+      "giftSubject": "Sana hediyemiz: Mirhaba Premium",
+      "giftTitle": "Premium bizden hediye!",
+      "giftIntro": "Mirhaba henüz beta aşamasında ve sen ilk kullanıcılarımızdan birisin. Bu kadar erken yanımızda olduğun için teşekkürler: Premium bizden sana hediye.",
+      "until": "Hesabına Premium tanımladık. {date} tarihine kadar geçerli.",
+      "includes": "Artık çeviri ve canlı konuşma sınırsız (adil kullanım) ve tüm parkurlardaki dersler sana açık.",
+      "noRenewal": "Senden ödeme alınmaz ve otomatik yenilenmez: süre bitince Premium kendiliğinden biter.",
+      "button": "Mirhaba'yı aç",
+      "footer": "Bu e-postayı Mirhaba hesabına Premium eklendiği için aldın."
+    }
   }
 }

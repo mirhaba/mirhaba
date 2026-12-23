@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { upstashRedis } from "@/lib/rate-limit";
 import { paymentsConfig } from "@/lib/payments/config";
 import { RaiAcceptError, testCredentials } from "@/lib/payments/raiaccept";
+import { emailConfig } from "@/lib/email/send";
 import { envNeedsCleanup, serverEnv } from "@/lib/server-env";
 import { parseOrigins } from "@/lib/cors";
 import { siteUrl } from "@/lib/site";
@@ -153,6 +154,24 @@ async function checkRaiAccept(): Promise<[Status, string]> {
   }
 }
 
+async function checkResend(): Promise<[Status, string]> {
+  const config = emailConfig();
+  if (!config) return ["off", "Premium you give in Users & Premium works, but the person gets no email about it."];
+  try {
+    // Listing domains sends nothing. A key limited to sending may not do it, but Resend then says so: the key is valid.
+    const res = await fetch("https://api.resend.com/domains", {
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      signal: AbortSignal.timeout(TIMEOUT),
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => null)) as { name?: string; message?: string } | null;
+    if (res.ok || body?.name === "restricted_api_key") return ["ok", `Key accepted. Sender: ${config.from} (its domain must be verified in Resend).`];
+    return ["fail", `Resend answered ${res.status}${body?.message ? `: ${body.message}` : ""}`];
+  } catch {
+    return ["fail", "Could not reach Resend (timeout or network)."];
+  }
+}
+
 async function checkDatabase(): Promise<[Status, string]> {
   if (!set("SUPABASE_SECRET_KEY")) return ["missing", "Needs SUPABASE_SECRET_KEY first."];
   const { missing, problem } = await checkMigrations();
@@ -196,7 +215,7 @@ export default async function SystemCheck() {
   await requireAdmin();
   await connection();
 
-  const [supabase, database, sound, groq, backup, upstash, turnstile, raiaccept] = await Promise.all([
+  const [supabase, database, sound, groq, backup, upstash, turnstile, raiaccept, resend] = await Promise.all([
     checkSupabaseSecret(),
     checkDatabase(),
     checkSound(),
@@ -205,9 +224,10 @@ export default async function SystemCheck() {
     checkUpstash(),
     checkTurnstile(),
     checkRaiAccept(),
+    checkResend(),
   ]);
   const admins = adminEmails().size;
-  const CHECKED = ["SUPABASE_SECRET_KEY", "GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN", "ADMIN_EMAILS", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "TURNSTILE_SECRET_KEY", "AI_DAILY_SPEND_CAP_EUR", "TRANSLATION_MODEL", "RAIACCEPT_USERNAME", "RAIACCEPT_PASSWORD", "RAIACCEPT_MODE", "RAIACCEPT_WEBHOOK_SECRET", "CORS_ALLOWED_ORIGINS", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CRON_SECRET"];
+  const CHECKED = ["SUPABASE_SECRET_KEY", "GROQ_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN", "ADMIN_EMAILS", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "TURNSTILE_SECRET_KEY", "AI_DAILY_SPEND_CAP_EUR", "TRANSLATION_MODEL", "RAIACCEPT_USERNAME", "RAIACCEPT_PASSWORD", "RAIACCEPT_MODE", "RAIACCEPT_WEBHOOK_SECRET", "CORS_ALLOWED_ORIGINS", "NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "CRON_SECRET", "RESEND_API_KEY", "EMAIL_FROM"];
   const corsOrigins = [...parseOrigins(serverEnv("CORS_ALLOWED_ORIGINS"))];
   const reminderVars = ["NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET"];
   const reminderMissing = reminderVars.filter((name) => !set(name));
@@ -279,6 +299,7 @@ export default async function SystemCheck() {
           status: raiaccept[0],
           detail: raiaccept[1],
         },
+        { name: "RESEND_API_KEY + EMAIL_FROM", what: "\"You have Premium\" email", status: resend[0], detail: resend[1] },
         {
           name: "NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET",
           what: "Daily reminders (push)",
