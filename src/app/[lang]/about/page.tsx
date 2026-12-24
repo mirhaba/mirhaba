@@ -140,6 +140,14 @@ export default async function AboutPage({ params }: PageProps<"/[lang]/about">) 
         </ul>
       </section>
 
+      {/* ElevenLabs asks for this credit while the voices come from its Free plan (README, "Licence"). */}
+      <p className="text-[13px] text-muted">
+        {t.voiceCredit}:{" "}
+        <a href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+          elevenlabs.io
+        </a>
+      </p>
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLd([

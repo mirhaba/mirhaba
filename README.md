@@ -318,7 +318,8 @@ commit `public/audio/tts`. To cover texts added in production, run it with the p
 index; wherever one exists, every "Listen" plays it instead of the Azure file. To hear Azure again, run the script with `ELEVENLABS_LANGS=none`.
 - **No Albanian**: v4 refuses the language code `sq`. Albanian is sent without a code, so v4 guesses the language and
   mispronounces some short phrases (tested 2026-12-24; accepted by the owner). `ELEVENLABS_LANGS=tr` puts Albanian back on Azure.
-- **Licence**: the files in the repository were made on the Free plan, which is for non-commercial use only and asks for credit to ElevenLabs.
+- **Licence**: the files in the repository were made on the Free plan, which is for non-commercial use only and asks for credit to ElevenLabs
+  (the line at the bottom of the About page).
   **Before Premium goes on sale**: switch ElevenLabs to a paid plan, delete `public/audio/tts/v4`, run `npm run audio:generate` and commit. Upgrading
   alone is not enough: files made on the Free plan stay non-commercial.
 - It bills by character. Order: Quick Talk, dictionary, lessons. `-- --only=quick-talk,dictionary`, `-- --lang=tr` and `-- --max-chars=500` make a part.
