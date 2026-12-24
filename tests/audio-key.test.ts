@@ -53,7 +53,12 @@ test("every phrase, reply button and lesson word of the starter content can be h
         hear((p.sqKosovo ?? p.sq).replace("{slot}", option.sqKosovo ?? option.sq), "sq");
         hear(p.tr.replace("{slot}", option.tr), "tr");
       }
-  for (const reply of Object.values(replies)) hear(reply.tr, "tr"); // the Turkish speaker hears the answer
+  // The answer is read in the language of the person holding the phone.
+  for (const reply of Object.values(replies)) {
+    hear(reply.tr, "tr");
+    hear(reply.sq, "sq");
+    hear(reply.sqKosovo ?? reply.sq, "sq");
+  }
   for (const track of tracks) for (const unit of track.units) for (const lesson of unit.lessons) for (const item of lesson.items) hear(item.sq, "sq");
   assert.deepEqual(silent, []);
 });

@@ -295,7 +295,7 @@ Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in
    Quick Talk hands the recordings' URLs to the service worker, which keeps them for offline use; if a recording
    still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.
 2. **Generated audio** in `public/audio/tts/` (ElevenLabs v4, see below, or Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
-   so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
+   so it covers every fill-in option, reply button and lesson word. The service worker keeps all of it for offline use.
    Quick Talk writes some words the way people say them ("jom", "kom", "osht'"). A text without its own file uses the one of the standard
    spelling ("jam", "kam", "është"; `SPOKEN_FORMS` in `src/lib/audio-key.ts`).
 3. The device's own Albanian voice, if it has one.

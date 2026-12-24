@@ -1,6 +1,7 @@
 // Generates the audio the app plays when there is no recorded native audio, with ElevenLabs v4 or Azure Speech:
 //  - Albanian: every Quick Talk phrase (standard and Kosovar, each fill-in option too) and every lesson word.
-//  - Turkish: Quick Talk reply buttons (read to the Turkish user), phrases (dashboard card)
+//  - Both: Quick Talk reply buttons (read to the person holding the phone).
+//  - Turkish: Quick Talk phrases (dashboard card)
 //    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
 //    and some Androids have none until it is downloaded.
 //  - Both: every form of every dictionary word (listening there is part of Premium). Listed apart in the
@@ -120,8 +121,8 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
   if (phrases.error) fail(`Reading phrases failed: ${phrases.error.message}`);
   for (const p of phrases.data as unknown as PhraseRow[]) {
     for (const v of p.expressions?.variants ?? []) addVariant(v, p.slots);
-    // Reply buttons: the Kosovan taps one, the Turkish user hears it in Turkish.
-    for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) if (v.lang === "tr") add(v.text, "tr", "quick-talk");
+    // Reply buttons: the other person taps one, the person holding the phone hears it in their own language.
+    for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) addVariant(v, null);
   }
 
   const items = await db.from("lesson_items").select("sq, tr");
