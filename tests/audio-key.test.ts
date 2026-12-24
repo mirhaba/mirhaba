@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { tracks } from "../src/content/lessons.ts";
 import { categories, replies } from "../src/content/quick-talk.ts";
-import { audioFile, audioKey, audioKeysFor, normalizeForAudio, standardSpelling } from "../src/lib/audio-key.ts";
+import { audioFile, audioKey, audioKeysFor, audioUrls, normalizeForAudio, standardSpelling, v4File, type AudioIndex } from "../src/lib/audio-key.ts";
 
 const publicFile = (path: string) => new URL(`../public${path}`, import.meta.url);
-const index: { keys: string[]; dictionary?: string[] } = JSON.parse(readFileSync(publicFile("/audio/tts/index.json"), "utf8"));
+const index: AudioIndex & { keys: string[] } = JSON.parse(readFileSync(publicFile("/audio/tts/index.json"), "utf8"));
 const generated = new Set([...index.keys, ...(index.dictionary ?? [])]);
 
 test("same text, same key; spacing and Unicode form don't matter", () => {
@@ -60,9 +60,19 @@ test("every phrase, reply button and lesson word of the starter content can be h
 
 test("every file in the index exists", () => {
   assert.ok(generated.size > 300);
-  for (const key of generated) assert.ok(existsSync(publicFile(audioFile(key))), key);
+  for (const url of audioUrls(index).values()) assert.ok(existsSync(publicFile(url)), url);
+  // Every ElevenLabs file is also in one of the two lists, or the app would not know when to download it.
+  for (const key of Object.values(index.v4 ?? {}).flat()) assert.ok(generated.has(key), key);
   // Never in both lists: "keys" are downloaded for offline use, "dictionary" is not.
   assert.equal(generated.size, index.keys.length + (index.dictionary?.length ?? 0));
+});
+
+test("the ElevenLabs file is played where there is one, the Azure file otherwise", () => {
+  const [a, b, c] = ["a", "b", "c"].map((t) => audioKey(t, "tr"));
+  const urls = audioUrls({ keys: [a, b], dictionary: [c], v4: { voice1: [b, c] } });
+  assert.deepEqual([...urls], [[a, audioFile(a)], [b, v4File("voice1", b)], [c, v4File("voice1", c)]]);
+  assert.equal(v4File("voice1", b), `/audio/tts/v4/voice1/${b}.mp3`);
+  assert.equal(audioUrls({}).size, 0);
 });
 
 test("keys are 16 hex characters and stable across releases", () => {

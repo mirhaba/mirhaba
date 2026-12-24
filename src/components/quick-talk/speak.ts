@@ -5,15 +5,15 @@
 // Most phones have no Albanian voice, so callers must still handle `false` (show the text instead).
 // Turkish works the same way, minus recorded audio: generated file first, then the device voice.
 
-import { audioFile, audioKeysFor, TTS_INDEX, type AudioLang } from "@/lib/audio-key";
+import { audioKeysFor, audioUrls, TTS_INDEX, type AudioIndex, type AudioLang } from "@/lib/audio-key";
 import { readPreferences, SPEECH_RATE } from "@/lib/preferences";
 
 let current: HTMLAudioElement | null = null;
 /** Kept while it speaks: some browsers drop an utterance nobody holds on to, and its end is never reported. */
 let currentUtterance: SpeechSynthesisUtterance | null = null;
 
-// Keys of the generated files, loaded once (the service worker keeps it for offline use).
-let generated: Set<string> | null = null;
+// The generated file of each key, loaded once (the service worker keeps the list for offline use).
+let generated: Map<string, string> | null = null;
 let loading: Promise<void> | null = null;
 
 /** Resolves once the list of generated audio is known (or failed to load). Re-check availability after it. */
@@ -21,11 +21,11 @@ export function audioReady(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   loading ??= fetch(TTS_INDEX)
     .then((r) => (r.ok ? r.json() : { keys: [] }))
-    .then((index: { keys?: string[]; dictionary?: string[] }) => {
-      generated = new Set([...(index.keys ?? []), ...(index.dictionary ?? [])]);
+    .then((index: AudioIndex) => {
+      generated = audioUrls(index);
     })
     .catch(() => {
-      generated = new Set();
+      generated = new Map();
       loading = null; // try again next time (e.g. offline before the first visit)
     });
   return loading;
@@ -41,7 +41,7 @@ void audioReady();
 function generatedSrc(text: string, lang: AudioLang = "sq"): string | undefined {
   if (!generated) return undefined;
   const key = audioKeysFor(text, lang).find((k) => generated!.has(k));
-  return key && audioFile(key);
+  return key && generated.get(key);
 }
 
 /** Voice speed chosen in Preferences (slow / normal / fast). */

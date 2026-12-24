@@ -293,7 +293,7 @@ Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in
    Phrases with fill-in options can't be recorded (one recording can't say every option).
    Quick Talk hands the recordings' URLs to the service worker, which keeps them for offline use; if a recording
    still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.
-2. **Generated audio** in `public/audio/tts/` (Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
+2. **Generated audio** in `public/audio/tts/` (ElevenLabs v4, see below, or Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
    so it covers every fill-in option and every lesson word. The service worker keeps all of it for offline use.
    Quick Talk writes some words the way people say them ("jom", "kom", "osht'"). A text without its own file uses the one of the standard
    spelling ("jam", "kam", "është"; `SPOKEN_FORMS` in `src/lib/audio-key.ts`).
@@ -311,6 +311,15 @@ file or a voice on that phone; the pricing page says "coming soon" until the fil
 Generate after adding or changing Albanian or Turkish texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
 `-- --prune` deletes unused files). Needs `TTS_API_KEY` and `TTS_REGION` (an Azure *Speech* resource, free F0 tier), then
 commit `public/audio/tts`. To cover texts added in production, run it with the production Supabase URL and secret key.
+
+**ElevenLabs v4** (`eleven_v4`) reads the languages in `ELEVENLABS_LANGS` (default `tr,sq`), Azure the rest. It needs `ELEVENLABS_API_KEY`; voices are
+`ELEVENLABS_VOICE_TR` and `ELEVENLABS_VOICE` (Albanian), default "Sarah". Files go to `public/audio/tts/v4/<voice>/` and are listed under `v4` in the
+index; wherever one exists, every "Listen" plays it instead of the Azure file. To hear Azure again, run the script with `ELEVENLABS_LANGS=none`.
+- **No Albanian**: v4 refuses the language code `sq`. Albanian is sent without a code, so v4 guesses the language and
+  mispronounces some short phrases (tested 2026-12-24; accepted by the owner). `ELEVENLABS_LANGS=tr` puts Albanian back on Azure.
+- **Licence**: the Free plan has none for commercial use. Files that go live must be made on a paid plan.
+- It bills by character. Order: Quick Talk, dictionary, lessons. `-- --only=quick-talk,dictionary`, `-- --lang=tr` and `-- --max-chars=500` make a part.
+
 Azure has no Kosovan voice: the generated audio is standard Albanian, so record the phrases people hear most.
 Admin → Quick Talk marks phrases with "no sound" and recordings that still say an older text ("old recording": the file name carries the key of
 the text it says); Admin → System check lists everything that is still silent.

@@ -52,3 +52,16 @@ export const audioKeysFor = (text: string, lang: AudioLang = "sq") =>
   (lang === "sq" ? [text, standardSpelling(text)] : [text]).map((t) => audioKey(t, lang));
 
 export const audioFile = (key: string) => `${TTS_DIR}/${key}.mp3`;
+
+/** ElevenLabs v4 files have a folder per voice: another voice gets other URLs, so no phone keeps playing its saved copy of the old one. */
+export const v4File = (voice: string, key: string) => `${TTS_DIR}/v4/${voice}/${key}.mp3`;
+
+/** public/audio/tts/index.json. `keys` + `dictionary`: every text with a file. `v4`: the ones ElevenLabs reads, by voice. */
+export type AudioIndex = { keys?: string[]; dictionary?: string[]; v4?: Record<string, string[]> };
+
+/** The file to play for each key: the ElevenLabs one where it exists, otherwise the Azure one. (public/sw.js does the same.) */
+export function audioUrls({ keys = [], dictionary = [], v4 = {} }: AudioIndex): Map<string, string> {
+  const urls = new Map([...keys, ...dictionary].map((key) => [key, audioFile(key)]));
+  for (const [voice, voiceKeys] of Object.entries(v4)) for (const key of voiceKeys) urls.set(key, v4File(voice, key));
+  return urls;
+}

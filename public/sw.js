@@ -211,7 +211,7 @@ async function staleWhileRevalidate(event) {
 
 // ---------------------------------------------------------------- Sounds
 
-const isGeneratedAudio = (url) => url.origin === self.location.origin && /^\/audio\/tts\/[0-9a-f]{16}\.mp3$/.test(url.pathname);
+const isGeneratedAudio = (url) => url.origin === self.location.origin && /^\/audio\/tts\/(v4\/\w+\/)?[0-9a-f]{16}\.mp3$/.test(url.pathname);
 
 const RECORDING_PATH = "/storage/v1/object/public/audio/";
 function isRecording(value) {
@@ -227,12 +227,14 @@ function isRecording(value) {
 async function saveAudio() {
   const response = await fetch("/audio/tts/index.json");
   if (!response.ok) return;
-  const { keys, dictionary = [] } = await response.clone().json();
+  const { keys, dictionary = [], v4 = {} } = await response.clone().json();
   if (!Array.isArray(keys)) return;
   await (await caches.open(ASSETS)).put("/audio/tts/index.json", response);
 
   const cache = await caches.open(AUDIO);
-  const files = (list) => list.filter((key) => /^[0-9a-f]{16}$/.test(key)).map((key) => `/audio/tts/${key}.mp3`);
+  // Texts read by ElevenLabs v4 have their file in the folder of the voice (same rule as audioUrls in src/lib/audio-key.ts).
+  const folder = new Map(Object.entries(v4).flatMap(([voice, voiceKeys]) => voiceKeys.map((key) => [key, `v4/${voice}/`])));
+  const files = (list) => list.filter((key) => /^[0-9a-f]{16}$/.test(key)).map((key) => `/audio/tts/${folder.get(key) ?? ""}${key}.mp3`);
   // Dictionary words are only kept once someone has listened to them (that is part of Premium).
   const known = new Set(files([...keys, ...dictionary]));
   for (const request of await cache.keys()) if (!known.has(new URL(request.url).pathname)) await cache.delete(request);

@@ -1,4 +1,4 @@
-// Generates the audio the app plays when there is no recorded native audio, with Azure Speech:
+// Generates the audio the app plays when there is no recorded native audio, with ElevenLabs v4 or Azure Speech:
 //  - Albanian: every Quick Talk phrase (standard and Kosovar, each fill-in option too) and every lesson word.
 //  - Turkish: Quick Talk reply buttons (read to the Turkish user), phrases (dashboard card)
 //    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
@@ -10,23 +10,44 @@
 //   npm run audio:generate -- --prune   (also deletes files no text uses any more)
 //   npm run audio:generate -- --dry     (lists what it would generate, calls nothing)
 //   npm run audio:generate -- --no-dictionary   (leaves out words only the dictionary uses)
+//   npm run audio:generate -- --only=quick-talk,dictionary   (places: quick-talk, dictionary, lessons)
+//   npm run audio:generate -- --lang=tr   (one language: sq or tr)
+//   npm run audio:generate -- --max-chars=500   (ElevenLabs bills by character: stop before this many)
 //
-// Needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (the texts) and TTS_API_KEY + TTS_REGION
+// ELEVENLABS_LANGS says which languages ElevenLabs reads (default "tr,sq"; "tr" for Turkish only, "none" for neither);
+// Azure reads the rest. Eleven v4 has no Albanian: it refuses the language code "sq", so Albanian is sent without one.
+// v4 then guesses the language and mispronounces some short phrases. The owner chose it knowing that (2026-12-24).
+// Voices: ELEVENLABS_VOICE (Albanian) and ELEVENLABS_VOICE_TR, both voice IDs. Needs ELEVENLABS_API_KEY.
+// The Free plan has no commercial licence: files that go live must be made on a paid plan.
+//
+// Needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (the texts) and, for Azure, TTS_API_KEY + TTS_REGION
 // (an Azure "Speech" resource; the free F0 tier is plenty). Voices: TTS_VOICE (Albanian, default
 // sq-AL-AnilaNeural; the other is sq-AL-IlirNeural) and TTS_VOICE_TR (default tr-TR-EmelNeural;
 // the other is tr-TR-AhmetNeural).
-// Writes public/audio/tts/<key>.mp3 and public/audio/tts/index.json; commit both.
+// Writes public/audio/tts/<key>.mp3 (Azure), public/audio/tts/v4/<voice>/<key>.mp3 (ElevenLabs) and index.json; commit all.
 // Point it at the production database to cover texts added there in the admin dashboard.
 
 import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { audioKey, normalizeForAudio, type AudioLang } from "../src/lib/audio-key.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
 const prune = args.has("--prune");
 const noDictionary = args.has("--no-dictionary");
+const option = (name: string) => [...args].find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+
+/** Where a text is heard, in the order the files are made. */
+const PLACES = ["quick-talk", "dictionary", "lessons"] as const;
+type Place = (typeof PLACES)[number];
+const only = option("only")?.split(",") ?? [...PLACES];
+const wrongPlace = only.find((p) => !(PLACES as readonly string[]).includes(p));
+if (wrongPlace !== undefined) fail(`Unknown place "${wrongPlace}". Places: ${PLACES.join(", ")}.`);
+const onlyLang = option("lang");
+if (onlyLang !== undefined && onlyLang !== "sq" && onlyLang !== "tr") fail("--lang is sq or tr.");
+const maxChars = Number(option("max-chars") ?? Infinity);
+if (!(maxChars > 0)) fail("--max-chars needs a number above 0.");
 
 const env = (name: string) => (process.env[name] ?? "").trim().replace(/^["']|["']$/g, "");
 const url = env("NEXT_PUBLIC_SUPABASE_URL");
@@ -39,10 +60,22 @@ const voices: Record<AudioLang, string> = {
 };
 const xmlLang: Record<AudioLang, string> = { sq: "sq-AL", tr: "tr-TR" };
 
+const elevenKey = env("ELEVENLABS_API_KEY");
+const elevenLangs = (env("ELEVENLABS_LANGS") || "tr,sq").split(",").map((l) => l.trim());
+const wrongLang = elevenLangs.find((l) => !["sq", "tr", "none"].includes(l));
+if (wrongLang !== undefined) fail(`ELEVENLABS_LANGS: "${wrongLang}" is not one of sq, tr, none.`);
+/** "Sarah", one of the voices every account has (the Free plan can't use the Voice Library through the API). */
+const SARAH = "EXAVITQu4vr4xnSDxMaL";
+const elevenVoices: Record<AudioLang, string> = { sq: env("ELEVENLABS_VOICE") || SARAH, tr: env("ELEVENLABS_VOICE_TR") || SARAH };
+for (const voice of Object.values(elevenVoices)) if (!/^\w+$/.test(voice)) fail(`"${voice}" is not an ElevenLabs voice ID.`);
+const usesEleven = (lang: AudioLang) => elevenLangs.includes(lang);
+
 if (!url || !secret) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
-if (!dry && (!ttsKey || !region)) fail("Missing TTS_API_KEY or TTS_REGION (e.g. francecentral).");
 
 const OUT = join(process.cwd(), "public", "audio", "tts");
+const V4 = join(OUT, "v4");
+const elevenFile = (key: string, lang: AudioLang) => join(V4, elevenVoices[lang], `${key}.mp3`);
+const fileFor = (key: string, lang: AudioLang) => (usesEleven(lang) ? elevenFile(key, lang) : join(OUT, `${key}.mp3`));
 // Azure F0 allows 20 requests a minute: one every 3.2 s stays under it.
 const PAUSE_MS = 3200;
 
@@ -62,23 +95,25 @@ type PhraseRow = {
   reply_buttons: { expressions: { variants: Variant[] } | null }[] | null;
 };
 
-type Wanted = { text: string; lang: AudioLang; dictionary: boolean };
+type Wanted = { text: string; lang: AudioLang; places: Set<Place> };
 
 async function wantedTexts(): Promise<Map<string, Wanted>> {
   const wanted = new Map<string, Wanted>();
-  /** `dictionary`: only used there. A text that is also a phrase or a lesson word counts as one of those. */
-  const add = (t: string, lang: AudioLang, dictionary = false) => {
+  const add = (t: string, lang: AudioLang, place: Place) => {
     const text = normalizeForAudio(t);
+    if (!text) return;
     const key = audioKey(text, lang);
-    if (text && !(dictionary && wanted.has(key))) wanted.set(key, { text, lang, dictionary });
+    const known = wanted.get(key);
+    if (known) known.places.add(place);
+    else wanted.set(key, { text, lang, places: new Set([place]) });
   };
   const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
     if (v.lang !== "sq" && v.lang !== "tr") return;
     const lang = v.lang;
     // Kosovar Albanian (dialect "gheg") uses the options as they are said in Kosovo.
     const option = (s: NonNullable<PhraseRow["slots"]>[number]) => (v.dialect === "gheg" && s.sqKosovo) || s[lang];
-    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang);
-    else add(v.text, lang);
+    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang, "quick-talk");
+    else add(v.text, lang, "quick-talk");
   };
 
   const phrases = await db.from("phrases").select("slots, expressions(variants(lang, dialect, text)), reply_buttons(expressions(variants(lang, dialect, text)))");
@@ -86,23 +121,23 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
   for (const p of phrases.data as unknown as PhraseRow[]) {
     for (const v of p.expressions?.variants ?? []) addVariant(v, p.slots);
     // Reply buttons: the Kosovan taps one, the Turkish user hears it in Turkish.
-    for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) if (v.lang === "tr") add(v.text, "tr");
+    for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) if (v.lang === "tr") add(v.text, "tr", "quick-talk");
   }
 
   const items = await db.from("lesson_items").select("sq, tr");
   if (items.error) fail(`Reading lesson words failed: ${items.error.message}`);
   for (const i of items.data) {
-    add(i.sq, "sq");
-    add(i.tr, "tr");
+    add(i.sq, "sq", "lessons");
+    add(i.tr, "tr", "lessons");
   }
 
   // The "test the voice" button in Preferences.
-  add("Mirëdita, qysh jeni?", "sq");
+  add("Mirëdita, qysh jeni?", "sq", "quick-talk");
 
   const words = await db.from("expressions").select("variants(lang, dialect, text)").like("category", "slang:%");
   if (words.error) fail(`Reading the dictionary failed: ${words.error.message}`);
   for (const w of words.data as { variants: Variant[] }[]) {
-    for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, true);
+    for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, "dictionary");
   }
   return wanted;
 }
@@ -147,46 +182,132 @@ async function synthesize(text: string, lang: AudioLang): Promise<Buffer> {
   }
 }
 
+// ---------------------------------------------------------------- ElevenLabs
+
+/** Thrown when the plan's characters are used up: what was made so far still goes into the index. */
+class OutOfCredits extends Error {}
+
+async function synthesizeEleven(text: string, lang: AudioLang): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${elevenVoices[lang]}?output_format=mp3_44100_64`, {
+      method: "POST",
+      headers: { "xi-api-key": elevenKey, "Content-Type": "application/json" },
+      // The seed keeps the voice alike from one short phrase to the next. v4 answers 400 to language_code "sq".
+      body: JSON.stringify({ text: spokenText(text), model_id: "eleven_v4", seed: 7, ...(lang === "sq" ? {} : { language_code: lang }) }),
+    });
+    if (res.ok) return Buffer.from(await res.arrayBuffer());
+    const answer = await res.text();
+    if (answer.includes("quota_exceeded")) throw new OutOfCredits();
+    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+      console.log(`  ElevenLabs answered ${res.status}, waiting ${3 * attempt} s…`);
+      await sleep(3000 * attempt);
+      continue;
+    }
+    throw new Error(`ElevenLabs answered ${res.status}: ${answer.slice(0, 300)}`);
+  }
+}
+
 // ---------------------------------------------------------------- Run
 
 const wanted = await wantedTexts();
 mkdirSync(OUT, { recursive: true });
-const missing = [...wanted].filter(([key, { dictionary }]) => !existsSync(join(OUT, `${key}.mp3`)) && !(noDictionary && dictionary));
+
+const rank = ({ places }: Wanted) => PLACES.findIndex((p) => places.has(p));
+const onlyInDictionary = (key: string) => {
+  const places = wanted.get(key)?.places;
+  return places?.size === 1 && places.has("dictionary");
+};
+let missing = [...wanted]
+  .filter(([, { lang }]) => !onlyLang || lang === onlyLang)
+  .filter(([key, { lang, places }]) => !existsSync(fileFor(key, lang)) && only.some((p) => places.has(p as Place)) && !(noDictionary && onlyInDictionary(key)))
+  .sort(([, a], [, b]) => rank(a) - rank(b));
+
+// ElevenLabs bills what it reads aloud: keep within --max-chars.
+let chars = 0;
+missing = missing.filter(([, { text, lang }]) => {
+  if (!usesEleven(lang)) return true;
+  const length = spokenText(text).length;
+  if (chars + length > maxChars) return false;
+  chars += length;
+  return true;
+});
 
 const count = (lang: AudioLang, list: Iterable<[string, { lang: AudioLang }]>) => [...list].filter(([, v]) => v.lang === lang).length;
 for (const lang of ["sq", "tr"] as const) {
-  const total = count(lang, wanted);
-  const todo = count(lang, missing);
-  console.log(`${lang}: ${total} texts, ${total - todo} already have audio, ${todo} to generate (voice ${voices[lang]}).`);
+  const have = [...wanted].filter(([key, w]) => w.lang === lang && existsSync(fileFor(key, lang))).length;
+  const voice = usesEleven(lang) ? `ElevenLabs v4, ${elevenVoices[lang]}` : `Azure, ${voices[lang]}`;
+  console.log(`${lang}: ${count(lang, wanted)} texts, ${have} already have audio, ${count(lang, missing)} to generate now (${voice}).`);
 }
+if (chars) console.log(`ElevenLabs characters needed: ${chars}.`);
 if (dry) {
   for (const [, { text, lang }] of missing) console.log(`  [${lang}] ${text}`);
   process.exit(0);
 }
 
+const forEleven = missing.filter(([, w]) => usesEleven(w.lang));
+const forAzure = missing.filter(([, w]) => !usesEleven(w.lang));
+if (forEleven.length && !elevenKey) fail("Missing ELEVENLABS_API_KEY (or set ELEVENLABS_LANGS=none to use Azure).");
+if (forAzure.length && (!ttsKey || !region)) fail("Missing TTS_API_KEY or TTS_REGION (e.g. francecentral).");
+
 let done = 0;
-for (const [key, { text, lang }] of missing) {
-  if (done > 0) await sleep(PAUSE_MS);
-  writeFileSync(join(OUT, `${key}.mp3`), await synthesize(text, lang));
+const save = (key: string, { text, lang }: Wanted, audio: Buffer) => {
+  mkdirSync(dirname(fileFor(key, lang)), { recursive: true });
+  writeFileSync(fileFor(key, lang), audio);
   done++;
   console.log(`  ${done}/${missing.length}  [${lang}] ${text}`);
+};
+
+// Two at a time: the smaller ElevenLabs plans allow only a few requests at once.
+let problem: string | undefined;
+const queue = [...forEleven];
+await Promise.all(
+  [1, 2].map(async () => {
+    for (let next = queue.shift(); next && !problem; next = queue.shift()) {
+      const [key, w] = next;
+      try {
+        save(key, w, await synthesizeEleven(w.text, w.lang));
+      } catch (error) {
+        problem = error instanceof OutOfCredits ? "The ElevenLabs plan has no characters left. The rest keeps the voice it has now." : (error as Error).message;
+      }
+    }
+  }),
+);
+
+for (const [i, [key, w]] of forAzure.entries()) {
+  if (i > 0) await sleep(PAUSE_MS);
+  save(key, w, await synthesize(w.text, w.lang));
 }
 
+const keysIn = (folder: string) =>
+  existsSync(folder)
+    ? readdirSync(folder)
+        .filter((f) => f.endsWith(".mp3"))
+        .map((f) => f.slice(0, -4))
+    : [];
+
 if (prune) {
-  for (const file of readdirSync(OUT)) {
-    if (file.endsWith(".mp3") && !wanted.has(file.slice(0, -4))) {
-      rmSync(join(OUT, file));
-      console.log(`  removed ${file}`);
+  for (const folder of [OUT, ...(existsSync(V4) ? readdirSync(V4).map((voice) => join(V4, voice)) : [])]) {
+    for (const key of keysIn(folder)) {
+      if (wanted.has(key)) continue;
+      rmSync(join(folder, `${key}.mp3`));
+      console.log(`  removed ${key}.mp3`);
     }
   }
 }
 
 // The index lists every file on disk, so the app knows what it can play without asking the network.
-const files = readdirSync(OUT)
-  .filter((f) => f.endsWith(".mp3"))
-  .map((f) => f.slice(0, -4))
-  .sort();
-const dictionary = files.filter((key) => wanted.get(key)?.dictionary);
-const keys = files.filter((key) => !wanted.get(key)?.dictionary);
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys, dictionary }) + "\n");
-console.log(`Done: ${done} new, ${files.length} in public/audio/tts/index.json (${dictionary.length} only for the dictionary).`);
+// Of the ElevenLabs files, only the ones of the voice each language has now.
+const v4: Record<string, string[]> = {};
+for (const lang of ["sq", "tr"] as const) {
+  if (!usesEleven(lang)) continue;
+  const mine = keysIn(join(V4, elevenVoices[lang])).filter((key) => wanted.get(key)?.lang === lang);
+  if (mine.length) v4[elevenVoices[lang]] = [...(v4[elevenVoices[lang]] ?? []), ...mine].sort();
+}
+const files = [...new Set([...keysIn(OUT), ...Object.values(v4).flat()])].sort();
+const dictionary = files.filter(onlyInDictionary);
+const keys = files.filter((key) => !onlyInDictionary(key));
+writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys, dictionary, v4 }) + "\n");
+console.log(
+  `Done: ${done} new, ${files.length} in public/audio/tts/index.json (${dictionary.length} only for the dictionary, ${Object.values(v4).flat().length} read by ElevenLabs).`,
+);
+if (problem) fail(problem);
