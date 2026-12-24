@@ -144,6 +144,7 @@ Hosted setup when you go live (Supabase dashboard):
 - **One source of truth**: a row in `subscriptions` with `status = 'active'` and `current_period_end` in the future.
   Server code asks `getEntitlement()` (`src/lib/billing/entitlement.ts`, cached per request); SQL asks `has_active_subscription()`.
   Translation limits, the account page and Premium lessons all read it from there.
+- **Before Premium goes on sale**: make the ElevenLabs voices again on a paid plan (see "Licence" under Albanian audio).
 - **Turning Premium on**: only the SQL function `activate_subscription(uid, plan, ref, days)` (service role / SQL editor; users can't call it).
   It reuses the user's row, adds one billing period (or `days`), extends from the current end when renewing early,
   restarts from now after a lapse, and writes `audit_log`. Card payments (below) call it through `settle_payment`;
@@ -317,7 +318,9 @@ commit `public/audio/tts`. To cover texts added in production, run it with the p
 index; wherever one exists, every "Listen" plays it instead of the Azure file. To hear Azure again, run the script with `ELEVENLABS_LANGS=none`.
 - **No Albanian**: v4 refuses the language code `sq`. Albanian is sent without a code, so v4 guesses the language and
   mispronounces some short phrases (tested 2026-12-24; accepted by the owner). `ELEVENLABS_LANGS=tr` puts Albanian back on Azure.
-- **Licence**: the Free plan has none for commercial use. Files that go live must be made on a paid plan.
+- **Licence**: the files in the repository were made on the Free plan, which is for non-commercial use only and asks for credit to ElevenLabs.
+  **Before Premium goes on sale**: switch ElevenLabs to a paid plan, delete `public/audio/tts/v4`, run `npm run audio:generate` and commit. Upgrading
+  alone is not enough: files made on the Free plan stay non-commercial.
 - It bills by character. Order: Quick Talk, dictionary, lessons. `-- --only=quick-talk,dictionary`, `-- --lang=tr` and `-- --max-chars=500` make a part.
 
 Azure has no Kosovan voice: the generated audio is standard Albanian, so record the phrases people hear most.

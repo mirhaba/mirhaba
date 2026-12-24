@@ -18,7 +18,7 @@
 // Azure reads the rest. Eleven v4 has no Albanian: it refuses the language code "sq", so Albanian is sent without one.
 // v4 then guesses the language and mispronounces some short phrases. The owner chose it knowing that (2026-12-24).
 // Voices: ELEVENLABS_VOICE (Albanian) and ELEVENLABS_VOICE_TR, both voice IDs. Needs ELEVENLABS_API_KEY.
-// The Free plan has no commercial licence: files that go live must be made on a paid plan.
+// The Free plan is non-commercial: before Premium goes on sale, make all files again on a paid plan (README, "Licence").
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SECRET_KEY (the texts) and, for Azure, TTS_API_KEY + TTS_REGION
 // (an Azure "Speech" resource; the free F0 tier is plenty). Voices: TTS_VOICE (Albanian, default
