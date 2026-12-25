@@ -318,6 +318,9 @@ commit `public/audio/tts`. To cover texts added in production, run it with the p
 index; wherever one exists, every "Listen" plays it instead of the Azure file. To hear Azure again, run the script with `ELEVENLABS_LANGS=none`.
 - **No Albanian**: v4 refuses the language code `sq`. Albanian is sent without a code, so v4 guesses the language and
   mispronounces some short phrases (tested 2026-12-24; accepted by the owner). `ELEVENLABS_LANGS=tr` puts Albanian back on Azure.
+- **Corrected by hand**: `scripts/audio-edited.json` lists recordings where only one sound was changed in the audio itself (a "k" swapped for "ch", a
+  final ë cut), in the folder `<voice>_<version>`. Don't make them again with another spelling: v4 then reads the whole phrase with another melody.
+  A later correction goes to the next folder (one version higher), because phones keep sounds by URL. A new recording of these texts needs the corrections again.
 - **Licence**: the files in the repository were made on the Free plan, which is for non-commercial use only and asks for credit to ElevenLabs
   (the line at the bottom of the About page).
   **Before Premium goes on sale**: switch ElevenLabs to a paid plan, delete `public/audio/tts/v4`, run `npm run audio:generate` and commit. Upgrading

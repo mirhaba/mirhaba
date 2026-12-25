@@ -18,6 +18,7 @@
 // ELEVENLABS_LANGS says which languages ElevenLabs reads (default "tr,sq"; "tr" for Turkish only, "none" for neither);
 // Azure reads the rest. Eleven v4 has no Albanian: it refuses the language code "sq", so Albanian is sent without one.
 // v4 then guesses the language and mispronounces some short phrases. The owner chose it knowing that (2026-12-24).
+// Some of these recordings were corrected by hand (scripts/audio-edited.json): this script lists them and leaves them alone.
 // Voices: ELEVENLABS_VOICE (Albanian) and ELEVENLABS_VOICE_TR, both voice IDs. Needs ELEVENLABS_API_KEY.
 // The Free plan is non-commercial: before Premium goes on sale, make all files again on a paid plan (README, "Licence").
 //
@@ -29,9 +30,9 @@
 // Point it at the production database to cover texts added there in the admin dashboard.
 
 import { createClient } from "@supabase/supabase-js";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { audioKey, normalizeForAudio, type AudioLang } from "../src/lib/audio-key.ts";
+import { audioKey, normalizeForAudio, type AudioIndex, type AudioLang } from "../src/lib/audio-key.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
@@ -75,7 +76,14 @@ if (!url || !secret) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_K
 
 const OUT = join(process.cwd(), "public", "audio", "tts");
 const V4 = join(OUT, "v4");
-const elevenFile = (key: string, lang: AudioLang) => join(V4, elevenVoices[lang], `${key}.mp3`);
+/**
+ * ElevenLabs recordings with one sound corrected by hand. Reading the text again would change the melody of the whole phrase, so
+ * they are not made here. They are in "<voice>_<version>": phones keep sounds by URL and would go on playing the old one.
+ */
+const EDITED = join(process.cwd(), "scripts", "audio-edited.json");
+const edited: Record<string, { text: string; version: number }> = existsSync(EDITED) ? JSON.parse(readFileSync(EDITED, "utf8")) : {};
+const elevenFolder = (key: string, lang: AudioLang) => elevenVoices[lang] + (lang === "sq" && edited[key] ? `_${edited[key].version}` : "");
+const elevenFile = (key: string, lang: AudioLang) => join(V4, elevenFolder(key, lang), `${key}.mp3`);
 const fileFor = (key: string, lang: AudioLang) => (usesEleven(lang) ? elevenFile(key, lang) : join(OUT, `${key}.mp3`));
 // Azure F0 allows 20 requests a minute: one every 3.2 s stays under it.
 const PAUSE_MS = 3200;
@@ -297,17 +305,25 @@ if (prune) {
 }
 
 // The index lists every file on disk, so the app knows what it can play without asking the network.
-// Of the ElevenLabs files, only the ones of the voice each language has now.
+// Of the ElevenLabs files, only the ones of the voice each language has now (and the corrected one where there is one). Texts this
+// database doesn't have (made from the live one, or from the starter content) stay as they were listed.
+const INDEX = join(OUT, "index.json");
+const before: AudioIndex = existsSync(INDEX) ? JSON.parse(readFileSync(INDEX, "utf8")) : {};
 const v4: Record<string, string[]> = {};
-for (const lang of ["sq", "tr"] as const) {
-  if (!usesEleven(lang)) continue;
-  const mine = keysIn(join(V4, elevenVoices[lang])).filter((key) => wanted.get(key)?.lang === lang);
-  if (mine.length) v4[elevenVoices[lang]] = [...(v4[elevenVoices[lang]] ?? []), ...mine].sort();
+for (const folder of existsSync(V4) ? readdirSync(V4) : []) {
+  const mine = keysIn(join(V4, folder)).filter((key) => {
+    const w = wanted.get(key);
+    if (w) return usesEleven(w.lang) && elevenFolder(key, w.lang) === folder;
+    if (!usesEleven("sq") || !usesEleven("tr")) return false;
+    return edited[key] ? elevenFolder(key, "sq") === folder : !!before.v4?.[folder]?.includes(key);
+  });
+  if (mine.length) v4[folder] = mine.sort();
 }
 const files = [...new Set([...keysIn(OUT), ...Object.values(v4).flat()])].sort();
-const dictionary = files.filter(onlyInDictionary);
-const keys = files.filter((key) => !onlyInDictionary(key));
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ voices, keys, dictionary, v4 }) + "\n");
+const dictionary = files.filter((key) => (wanted.has(key) ? onlyInDictionary(key) : before.dictionary?.includes(key)));
+const inDictionary = new Set(dictionary);
+const keys = files.filter((key) => !inDictionary.has(key));
+writeFileSync(INDEX, JSON.stringify({ voices, keys, dictionary, v4 }) + "\n");
 console.log(
   `Done: ${done} new, ${files.length} in public/audio/tts/index.json (${dictionary.length} only for the dictionary, ${Object.values(v4).flat().length} read by ElevenLabs).`,
 );
