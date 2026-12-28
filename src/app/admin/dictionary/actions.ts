@@ -5,7 +5,7 @@ import { slugs } from "@/lib/content/model";
 import { placeInList, positionOf, requireImported } from "@/lib/admin/data";
 import { adminAction, check, checkSaved, ok, optional, refreshContent, required, slugOf, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
-const KINDS = ["kosovan", "regional", "slang", "loanword", "turkish_slang"];
+const KINDS = ["kosovan", "gheg", "regional", "slang", "loanword", "turkish_slang"];
 const REGISTERS = ["neutral", "casual", "vulgar"];
 const ORIGINS = ["albanian", "turkish", "serbian", "german", "english", "latin"];
 
@@ -28,6 +28,7 @@ export async function saveWord(_: ActionResult, form: FormData): Promise<ActionR
       p_tr: required(form, "tr", "Turkish", 200),
       p_sq: required(form, "sq_standard", "Standard Albanian", 200),
       p_sq_kosovo: optional(form, "sq_kosovo"),
+      p_sq_gheg: optional(form, "sq_gheg"),
       p_tr_dialect: kind === "turkish_slang" ? "turkish_slang" : "standard",
     };
     const details = {

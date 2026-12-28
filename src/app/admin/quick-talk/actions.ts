@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import { categoryIcons } from "@/components/icons";
 import { slugs } from "@/lib/content/model";
+import { ALBANIAN_FORMS, type AlbanianForm } from "@/lib/preferences-schema";
 import { normalizeForAudio } from "@/lib/audio-key";
 import { MAX_RECORDING_BYTES, plainType, RECORDING_TYPES } from "@/lib/speech/recording";
 import { recordingPath } from "@/lib/admin/audio";
@@ -73,10 +74,13 @@ export async function deleteCategory(_: ActionResult, form: FormData): Promise<A
 
 // ---------------------------------------------------------------- Phrases
 
-/** "Kosovar Albanian" from a form: empty when left out or the same as the standard text. */
-function kosovarText(form: FormData, standard: string, max: number): string {
-  const text = str(form, "sq_kosovo");
-  if (text.length > max) throw new UserError(`Kosovar Albanian: at most ${max} characters.`);
+/** How the database calls the three kinds of Albanian. */
+const DIALECT = { standard: "standard", gheg: "gheg", kosovan: "prishtina" } as const;
+
+/** The Gheg or Prishtina text from a form: empty when left out or the same as the standard text. */
+function otherText(form: FormData, field: "sq_kosovo" | "sq_gheg", standard: string, max: number): string {
+  const text = str(form, field);
+  if (text.length > max) throw new UserError(`${field === "sq_gheg" ? "Gheg" : "Prishtina"}: at most ${max} characters.`);
   return text === standard ? "" : text;
 }
 
@@ -88,13 +92,18 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
   const result = await adminAction({ action: original ? "content.phrase.update" : "content.phrase.create", target: slugs.phrase(id) }, async ({ db }) => {
     const tr = required(form, "tr", "Turkish text", 500);
     const sq = required(form, "sq", "Standard Albanian text", 500);
-    const kosovar = kosovarText(form, sq, 500);
-    const slots = jsonList<{ tr?: string; sq?: string; sqKosovo?: string }>(form, "slots")
-      .map((s) => ({ tr: (s.tr ?? "").trim(), sq: (s.sq ?? "").trim(), sqKosovo: (s.sqKosovo ?? "").trim() }))
-      .filter((s) => s.tr || s.sq || s.sqKosovo)
-      .map(({ sqKosovo, ...s }) => ({ ...s, ...(sqKosovo && sqKosovo !== s.sq ? { sqKosovo } : {}) }));
+    const kosovar = otherText(form, "sq_kosovo", sq, 500);
+    const gheg = otherText(form, "sq_gheg", sq, 500);
+    const slots = jsonList<{ tr?: string; sq?: string; sqKosovo?: string; sqGheg?: string }>(form, "slots")
+      .map((s) => ({ tr: (s.tr ?? "").trim(), sq: (s.sq ?? "").trim(), sqKosovo: (s.sqKosovo ?? "").trim(), sqGheg: (s.sqGheg ?? "").trim() }))
+      .filter((s) => s.tr || s.sq || s.sqKosovo || s.sqGheg)
+      .map(({ sqKosovo, sqGheg, ...s }) => ({
+        ...s,
+        ...(sqKosovo && sqKosovo !== s.sq ? { sqKosovo } : {}),
+        ...(sqGheg && sqGheg !== s.sq ? { sqGheg } : {}),
+      }));
     if (slots.some((s) => !s.tr || !s.sq)) throw new UserError("Every fill-in option needs both Turkish and standard Albanian.");
-    const texts = [tr, sq, ...(kosovar ? [kosovar] : [])];
+    const texts = [tr, sq, kosovar, gheg].filter(Boolean);
     if (slots.length && !texts.every((t) => t.includes("{slot}"))) {
       throw new UserError('With fill-in options, every text must contain "{slot}" where the option goes.');
     }
@@ -102,9 +111,10 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
       throw new UserError('The text contains "{slot}", but there are no fill-in options. Add at least one, or take "{slot}" out.');
     }
     const audio = str(form, "audio");
-    // Without a Kosovar text there is no place for its recording (it said a text that is gone now).
+    // Without a Gheg or Prishtina text there is no place for its recording (it said a text that is gone now).
     const audioKosovar = kosovar ? str(form, "audio_kosovo") : "";
-    if ([audio, audioKosovar].some((path) => path && !audioPathAllowed(path))) {
+    const audioGheg = gheg ? str(form, "audio_gheg") : "";
+    if ([audio, audioKosovar, audioGheg].some((path) => path && !audioPathAllowed(path))) {
       throw new UserError("Audio must be a path like /audio/g1.mp3 or an https:// link.");
     }
 
@@ -115,11 +125,11 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
       : null;
     if (original && !before) throw new UserError("Not saved: this phrase was deleted meanwhile.");
     // A recording says the text it was made for. If only the text changes, "Listen" would say the old one.
-    const saysOldText = (dialect: "standard" | "gheg", path: string, text: string) => {
+    const saysOldText = (dialect: (typeof DIALECT)[AlbanianForm], path: string, text: string) => {
       const said = before?.variants.find((v) => v.lang === "sq" && v.dialect === dialect);
       return !!path && said?.audio_path === path && normalizeForAudio(said.text) !== normalizeForAudio(text);
     };
-    const oldRecording = saysOldText("standard", audio, sq) || saysOldText("gheg", audioKosovar, kosovar);
+    const oldRecording = saysOldText("standard", audio, sq) || saysOldText("prishtina", audioKosovar, kosovar) || saysOldText("gheg", audioGheg, gheg);
 
     check(
       await db.rpc("admin_save_phrase", {
@@ -133,6 +143,8 @@ export async function savePhrase(_: ActionResult, form: FormData): Promise<Actio
         p_sort_order: 0, // placed right below
         p_sq_kosovo: kosovar || null,
         p_audio_kosovo: audioKosovar || null,
+        p_sq_gheg: gheg || null,
+        p_audio_gheg: audioGheg || null,
       }),
     );
     const moved = !!original && category !== str(form, "original_category"); // the position was meant for the old list
@@ -178,7 +190,8 @@ export async function saveReply(_: ActionResult, form: FormData): Promise<Action
         p_category: "reply",
         p_tr: required(form, "tr", "Turkish", 120),
         p_sq: sq,
-        p_sq_kosovo: kosovarText(form, sq, 120) || null,
+        p_sq_kosovo: otherText(form, "sq_kosovo", sq, 120) || null,
+        p_sq_gheg: otherText(form, "sq_gheg", sq, 120) || null,
       }),
     );
     refreshContent();
@@ -209,13 +222,13 @@ export type AudioUploadResult = { ok: boolean; message: string; url?: string };
 
 /**
  * Saves a native-speaker recording of a phrase (Admin → phrase → Record): uploads it to the
- * public "audio" bucket and sets it as the audio of the phrase's standard or Kosovar text, which the app
+ * public "audio" bucket and sets it as the audio of the phrase's standard, Gheg or Prishtina text, which the app
  * plays before the generated voice. Called from the recorder, not a form, so it returns the new URL too.
  */
 export async function uploadPhraseAudio(form: FormData): Promise<AudioUploadResult> {
   const id = str(form, "id");
   const file = form.get("file");
-  const dialect = str(form, "form") === "kosovan" ? "gheg" : "standard";
+  const dialect = DIALECT[ALBANIAN_FORMS.find((f) => f === str(form, "form")) ?? "standard"];
   let url = "";
   const result = await adminAction({ action: "content.phrase.audio", target: slugs.phrase(id) }, async ({ db }) => {
     if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new UserError("Unknown phrase.");

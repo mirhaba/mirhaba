@@ -64,6 +64,7 @@ supabase start            # local stack in Docker (ports 54421–54429, see supa
 npm run db:seed:generate  # rebuild seed.sql (plans only) from src/lib/plans.ts
 npm run db:reset          # re-apply all migrations + seed locally
 npm run db:import         # copy the starter content (src/content) into the database (needed after a reset)
+npm run db:import -- --new  # only the content added in December 2026 (src/content/more): for a database that is in use
 npm run db:test           # pgTAP: RLS and privilege tests
 supabase stop
 ```
@@ -73,7 +74,7 @@ check "Supabase Preview" on the commit; red means that the update it names, and 
 Supabase doesn't know about that and fails when it tries to install them again. (Did it happen anyway? `supabase link --project-ref <ref>`, then
 `supabase migration repair --status applied <number>` marks one as done. A migration that uses `if not exists` simply passes.)
 
-For a new hosted project: `supabase link --project-ref <ref>` then `supabase db push`. Run the seed (plans) once in the SQL editor, or `psql "$DB_URL" -f supabase/seed.sql`, then open **Admin → Import starter content** once.
+For a new hosted project: `supabase link --project-ref <ref>` then `supabase db push`. Run the seed (plans) once in the SQL editor, or `psql "$DB_URL" -f supabase/seed.sql`, then open **Admin → Import content → Import everything** once.
 
 ## Login (Supabase Auth)
 
@@ -125,7 +126,7 @@ Hosted setup when you go live (Supabase dashboard):
 
 ## Learn Albanian
 
-- `/[lang]/learn`: tracks → units → lessons from the database (starter content: `src/content/lessons.ts`, 3 tracks, 11 lessons;
+- `/[lang]/learn`: tracks → units → lessons from the database (starter content: `src/content/lessons.ts` and `src/content/more`, 10 tracks, 206 lessons;
   **needs native-speaker review**). To add a lesson, add its words in Admin → Lessons: exercises are generated.
 - Engine (`src/lib/learn/engine.ts`): learn cards in groups of 3, multiple choice, pair matching, word order,
   typing (ë/ç buttons; missing accents count as right but the spelling is shown). Wrong answers return once at the end.
@@ -195,7 +196,7 @@ Hosted setup when you go live (Supabase dashboard):
 - Index: `/tr/argo` and `/sq/zhargon`; one static page per word: `/tr/argo/<slug>`, `/sq/zhargon/<slug>`
   (wrong-language paths and the old `/dictionary` redirect with 308). Each page has its own title/description,
   canonical + hreflang, `DefinedTerm` JSON-LD, and is in the sitemap.
-- Starter content: `src/content/slang.ts` (Kosovo dialect forms, regional words, slang, Turkish loanwords used in Kosovo,
+- Starter content: `src/content/slang.ts` and `src/content/more/words.ts` (Prishtina forms, Gheg forms, regional words, slang, Turkish loanwords used in Kosovo,
   Turkish slang → Kosovan). Every entry lists its sources (`src/content/sources.ts`) and has `verified: false`
   until a native Prishtina speaker checks it; the pages say so. Albania/Tirana-only slang (e.g. "lali") is excluded on purpose.
 - The same entries feed the translation glossary. Since the admin dashboard, the database is the source of truth: edit words in **Admin → Dictionary** (src/content/slang.ts is only the starter import).
@@ -285,17 +286,21 @@ the admin dashboard itself doesn't use it, see `ADMIN_EMAILS`.)
 
 ## Albanian audio
 
-Quick Talk phrases have a standard text (`variants.dialect = 'standard'`, `sq` in the app) and, only where it is different, a Kosovar one
-(`gheg`, `sqKosovo`), each with its own recording. Which one people see is the `albanian` preference; `phraseIn()` in `src/lib/content/model.ts` picks it.
+Quick Talk phrases have a standard text (`variants.dialect = 'standard'`, `sq` in the app) and, only where they are different, a Gheg one
+(`gheg`, `sqGheg`) and a Prishtina one (`prishtina`, `sqKosovo`; called `kosovan` in the `albanian` preference), each with its own
+recording. Which one people see is the `albanian` preference; `phraseIn()` in `src/lib/content/model.ts` picks it. Gheg here is the general
+form of the northern dialect (asht, ban, nji, due, "me shkue"), Prishtina is street speech (osht', bon, ni, "me shku"): keep them apart.
+(Until migration `20261228120000_gheg_albanian` the Prishtina texts were stored as `gheg`.)
 
 Most phones have no Albanian voice, so the app ships its own. "Listen" plays, in this order:
 1. **A native-speaker recording**: Admin → Quick Talk → phrase → *Record* (microphone in the browser). Saved in the public
-   `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the `audio_path` of the text that was read (standard or Kosovar).
+   `audio` Storage bucket (`supabase/migrations/20261217120000_audio_bucket.sql`) and set as the `audio_path` of the text that was read (standard, Gheg or Prishtina).
    Phrases with fill-in options can't be recorded (one recording can't say every option).
    Quick Talk hands the recordings' URLs to the service worker, which keeps them for offline use; if a recording
    still can't play (offline before it was cached), "Listen" falls through to the generated audio, then the device voice.
 2. **Generated audio** in `public/audio/tts/` (ElevenLabs v4, see below, or Azure Speech, voice `sq-AL-AnilaNeural`), found by text (`src/lib/audio-key.ts`),
-   so it covers every fill-in option, reply button and lesson word. The service worker keeps all of it for offline use.
+   so it covers every fill-in option, reply button and lesson word. Phones keep only what they need for offline use (`keepSounds` in
+   `src/components/quick-talk/speak.ts`): Quick Talk in the chosen Albanian with its replies, every lesson that was opened, and what was listened to.
    Quick Talk writes some words the way people say them ("jom", "kom", "osht'"). A text without its own file uses the one of the standard
    spelling ("jam", "kam", "është"; `SPOKEN_FORMS` in `src/lib/audio-key.ts`).
 3. The device's own Albanian voice, if it has one.
@@ -307,7 +312,7 @@ Notes in brackets aren't spoken ("bir (1)" says "bir"), and "A / B" is read as t
 
 **Dictionary words** can be listened to by Premium members (`src/components/dictionary/word-rows.tsx`). The button only shows for a form that has a
 file or a voice on that phone; the pricing page says "coming soon" until the files are generated. They are listed under `dictionary` in
-`public/audio/tts/index.json`, apart from `keys`, because phones download everything in `keys` for offline use.
+`public/audio/tts/index.json`, apart from `keys`.
 
 Generate after adding or changing Albanian or Turkish texts: `npm run audio:generate` (new texts only; `-- --dry` lists them,
 `-- --prune` deletes unused files). Needs `TTS_API_KEY` and `TTS_REGION` (an Azure *Speech* resource, free F0 tier), then
@@ -318,6 +323,12 @@ commit `public/audio/tts`. To cover texts added in production, run it with the p
 index; wherever one exists, every "Listen" plays it instead of the Azure file. To hear Azure again, run the script with `ELEVENLABS_LANGS=none`.
 - **No Albanian**: v4 refuses the language code `sq`. Albanian is sent without a code, so v4 guesses the language and
   mispronounces some short phrases (tested 2026-12-24; accepted by the owner). `ELEVENLABS_LANGS=tr` puts Albanian back on Azure.
+- **Teaching it Albanian**: v4 reads phonetic spelling between slashes (`/ˈkafɛ/`, ElevenLabs docs → Text to Speech → Best practices), so it can be told
+  how each word sounds. `src/lib/pronunciation/albanian.ts` turns Albanian into IPA, with stress, for standard, Gheg and Prishtina
+  ([docs/PRONUNCIATION.md](docs/PRONUNCIATION.md); checked against published pronunciations by `npm test`). First `npm run audio:try`: it makes
+  versions of a few sentences for a native speaker to compare (about 400 characters; `-- --dry` costs nothing). Then set the winner as
+  `ELEVENLABS_IPA` (`light`, `letters`, `hard`, `words` or `phrase`; default `letters`,
+  chosen by ear on 2026-12-28) and run `npm run audio:generate`. The texts on the site don't change, only what the voice reads.
 - **Corrected by hand**: `scripts/audio-edited.json` lists recordings where only one sound was changed in the audio itself (a "k" swapped for "ch", a
   final ë cut), in the folder `<voice>_<version>`. Don't make them again with another spelling: v4 then reads the whole phrase with another melody.
   A later correction goes to the next folder (one version higher), because phones keep sounds by URL. A new recording of these texts needs the corrections again.
@@ -392,7 +403,13 @@ Hosting is Vercel. (Turnstile, the bot check, is a Cloudflare widget, not Cloudf
   (`src/lib/content/queries.ts`, `"use cache"` + `cacheTag("content")`). Pages stay prerendered; every admin save calls
   `updateTag("content")`, so the site shows the change on the next request. If the database is empty or unreachable the
   bundled starter content (`src/content/*.ts`) is shown, cached for a few minutes only.
-- **Starter content**: `src/content/*.ts` is only the first import (Admin → Import starter content, or `npm run db:import`).
+- **Grammar pages** (`lessons.guide_tr` / `guide_sq`): the rules a lesson shows before its exercises, plain text with a few marks
+  (`## heading`, `| table |`, `- list`, `> example = translation`, `! tip`, `**bold**`), parsed by `src/lib/learn/guide.ts` (never as HTML).
+  The two grammar courses are `src/content/more/grammar-albanian.ts` (only in "learn Albanian"; order after the Kosovo school programmes,
+  sources at the top of the file) and `grammar-turkish.ts` (only in "learn Turkish"; spelling rules after TDK).
+- **New content on a site in use**: Admin → Import content → *Add new content* (`importNewContent`) adds only `src/content/more` and Gheg texts
+  for older phrases. It changes no text and brings nothing back that was deleted.
+- **Starter content**: `src/content/*.ts` is only the first import (Admin → Import content → Import everything, or `npm run db:import`).
   It adds what's missing and fills empty fields, never overwrites admin edits. Don't edit those files to change the live site.
 - **UI text** (Admin → UI text): every string from `messages/tr.json` / `sq.json` can be overridden per language (e.g. `nav.quickTalk`
   = "Bisedë e shpejtë"). Overrides live in `ui_texts` and are laid over the JSON in `getDictionary` (cache tag `ui-text`).

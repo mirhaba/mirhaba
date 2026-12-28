@@ -5,6 +5,7 @@ import { z } from "zod";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { findGlossaryMatches } from "@/lib/glossary";
 import { glossaryFingerprint } from "@/lib/translate/engine";
+import { ALBANIAN_FORMS } from "@/lib/preferences-schema";
 import { FREE_TEXT_TRANSLATIONS_PER_DAY, MAX_TRANSLATION_CHARS, PAID_TEXT_TRANSLATIONS_PER_DAY } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withinAiBudget } from "@/lib/ai-budget";
@@ -36,7 +37,7 @@ const inputSchema = z.object({
   // Generous upper bound before whitespace is collapsed; the real limit is checked below.
   text: z.string().max(MAX_TRANSLATION_CHARS * 4),
   direction: z.enum(["tr-sq", "sq-tr"]),
-  variant: z.enum(["standard", "kosovan"]),
+  variant: z.enum(ALBANIAN_FORMS),
   /** Said, not typed (live conversation). */
   spoken: z.boolean().optional(),
 });
@@ -88,12 +89,12 @@ export async function translateText(raw: z.input<typeof inputSchema>): Promise<T
 
   // 4) Slang glossary for this text. Matched for every AI request and part of the cache key, so
   //    adding or fixing a glossary word takes effect at once instead of a cached answer winning.
-  const glossary = await findGlossaryMatches(text);
+  const glossary = await findGlossaryMatches(text, direction, variant);
 
   // 5) Cache: same text, same direction/style/reader language/glossary → same answer, no AI call.
   //    Only a hash of the input is stored, never the input itself.
   const hash = createHash("sha256")
-    .update([PROMPT_VERSION, direction, variant, lang, glossaryFingerprint(glossary), ...(spoken ? ["spoken"] : []), text].join("|"))
+    .update([PROMPT_VERSION, direction, variant, lang, glossaryFingerprint(glossary, variant), ...(spoken ? ["spoken"] : []), text].join("|"))
     .digest("hex");
   const { data: cached } = await admin.from("translation_cache").select("output, hits").eq("hash", hash).maybeSingle();
   if (cached) {
@@ -124,7 +125,7 @@ export async function translateText(raw: z.input<typeof inputSchema>): Promise<T
       admin.from("translation_cache").upsert({
         hash,
         source_lang: direction === "tr-sq" ? "tr" : "sq",
-        target_dialect: direction === "sq-tr" ? "standard" : variant === "kosovan" ? "gheg" : "standard",
+        target_dialect: variant === "kosovan" ? "prishtina" : variant,
         output: JSON.stringify({ translation: result.translation, notes: result.notes }),
       }),
     ]);
@@ -141,7 +142,7 @@ export async function translateText(raw: z.input<typeof inputSchema>): Promise<T
 
 const correctionSchema = z.object({
   direction: z.enum(["tr-sq", "sq-tr"]),
-  variant: z.enum(["standard", "kosovan"]).optional(),
+  variant: z.enum(ALBANIAN_FORMS).optional(),
   source: z.string().trim().min(1).max(MAX_TRANSLATION_CHARS),
   translation: z.string().trim().min(1).max(4000),
   suggestion: z.string().trim().min(1).max(1000),

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Check, Flame, RotateCcw, X } from "lucide-react";
+import { BookOpen, Check, Flame, RotateCcw, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Item } from "@/lib/content/model";
@@ -13,11 +13,14 @@ import { premiumReviewItems } from "@/lib/learn/review-action";
 import { usePreferences } from "@/lib/preferences";
 import { usePremium } from "@/lib/billing/use-premium";
 import { fill } from "@/lib/format";
+import { keepSounds } from "@/components/quick-talk/speak";
 import { Button } from "@/components/ui/button";
 import { StateView } from "@/components/state-view";
+import { Guide, GuideDialog } from "./guide";
 import { Choose, LearnCard, Match, nativeOf, Order, PromptTarget, TypeAnswer } from "./exercises";
 
 type T = Messages["learn"];
+type LessonGuide = { title: string; source: string; kind: "rules" | "text" };
 type Feedback = { correct: boolean; expected: string; accents?: boolean };
 
 /**
@@ -32,7 +35,8 @@ export function LessonPlayer({
   items,
   allItems,
   nextLesson,
-  albanianOnly = false,
+  only,
+  guide,
 }: {
   lang: Locale;
   t: T;
@@ -43,14 +47,16 @@ export function LessonPlayer({
   allItems: Item[];
   /** Slug of the following lesson in each course (the Turkish course leaves some tracks out). */
   nextLesson?: Partial<Record<Course, string>>;
-  /** Kosovan speech: there is nothing to mirror into a Turkish lesson. */
-  albanianOnly?: boolean;
+  /** Lessons that exist in one course only (grammar, Gheg, Kosovan speech): there is nothing to mirror. */
+  only?: Course;
+  /** Title and page to read before the exercises: rules, or a conversation or text ("text"). */
+  guide?: LessonGuide;
 }) {
   // The course (Albanian or Turkish) comes from the learner's preference, which only the browser
   // knows: show the skeleton until hydrated, so the other course never flashes.
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const chosen = courseOf(usePreferences().direction);
-  const course = albanianOnly ? "sq" : chosen;
+  const course = only ?? chosen;
   return hydrated ? (
     <CoursePlayer
       key={course}
@@ -62,6 +68,8 @@ export function LessonPlayer({
       allItems={allItems}
       nextLessonSlug={nextLesson?.[course]}
       course={course}
+      keepNotes={only === "tr"}
+      guide={guide}
     />
   ) : (
     <PlayerSkeleton label={t.loading} />
@@ -79,6 +87,8 @@ function CoursePlayer({
   allItems: rawAllItems,
   nextLessonSlug,
   course,
+  keepNotes,
+  guide,
 }: {
   lang: Locale;
   t: T;
@@ -88,8 +98,11 @@ function CoursePlayer({
   allItems: Item[];
   nextLessonSlug?: string;
   course: Course;
+  keepNotes: boolean;
+  guide?: LessonGuide;
 }) {
-  const items = useMemo(() => rawItems?.map((i) => itemFor(i, course)), [rawItems, course]);
+  const [readGuide, setReadGuide] = useState(!guide);
+  const items = useMemo(() => rawItems?.map((i) => itemFor(i, course, keepNotes)), [rawItems, course, keepNotes]);
   const allItems = useMemo(() => rawAllItems.map((i) => itemFor(i, course)), [rawAllItems, course]);
   // Words and labels of the Turkish course ("Choose the Turkish", "Write in Turkish"…).
   const courseT = useMemo<T>(() => (course === "tr" ? { ...t, player: { ...t.player, ...t.turkishCourse.player } } : t), [t, course]);
@@ -116,6 +129,11 @@ function CoursePlayer({
     };
   }, [mode, allItems, course, premium, reviewItems]);
 
+  // An opened lesson works offline, so its sounds have to be on the phone too. (`sq` is what is being learned, in both courses.)
+  useEffect(() => {
+    if (reviewItems?.length) void keepSounds(reviewItems.map((item) => ({ text: item.sq, lang: course }))).catch(() => {});
+  }, [reviewItems, course]);
+
   if (!reviewItems) return <PlayerSkeleton label={t.loading} />;
   if (mode === "review" && reviewItems.length === 0) {
     return (
@@ -129,9 +147,32 @@ function CoursePlayer({
     );
   }
 
+  if (guide && !readGuide) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/${lang}/learn`}
+            aria-label={t.player.close}
+            className="pressable -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground"
+          >
+            <X aria-hidden="true" className="h-6 w-6" />
+          </Link>
+          <p className="text-[15px] font-medium text-muted">{guide.kind === "text" ? t.player.guideText : t.player.guide}</p>
+        </div>
+        <h2 className="text-[28px] leading-tight font-bold">{guide.title}</h2>
+        <Guide source={guide.source} swap={guide.kind === "text" && course === "tr"} lang={lang} course={course} />
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col bg-background px-4 pt-2 pb-3 md:static md:mx-0 md:p-0">
+          <Button onClick={() => setReadGuide(true)}>{t.player.guideStart}</Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Session
       key={attempt}
+      guide={guide}
       lang={lang}
       t={courseT}
       course={course}
@@ -158,6 +199,7 @@ function Session({
   allItems,
   seed,
   nextLessonSlug,
+  guide,
   onRestart,
 }: {
   lang: Locale;
@@ -171,6 +213,7 @@ function Session({
   allItems: Item[];
   seed: number;
   nextLessonSlug?: string;
+  guide?: LessonGuide;
   onRestart: () => void;
 }) {
   const p = t.player;
@@ -194,6 +237,8 @@ function Session({
   const [choice, setChoice] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [chosenTiles, setChosenTiles] = useState<number[]>([]);
+
+  const [lookUp, setLookUp] = useState(false);
 
   const exercise = queue[index];
   const isRetry = index >= initial.length;
@@ -341,7 +386,20 @@ function Session({
         >
           <div className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${progress}%` }} />
         </div>
+        {guide && (
+          <button
+            type="button"
+            onClick={() => setLookUp(true)}
+            className="pressable -mr-2 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-accent-text"
+          >
+            <BookOpen aria-hidden="true" className="h-5 w-5" />
+            {guide.kind === "text" ? t.player.guideText : t.player.guide}
+          </button>
+        )}
       </div>
+      {guide && lookUp && (
+        <GuideDialog title={guide.title} source={guide.source} swap={guide.kind === "text" && course === "tr"} lang={lang} course={course} t={t.player} onClose={() => setLookUp(false)} />
+      )}
 
       {/* Exercise */}
       {/* No fixed min-height here: the parent's min-height already keeps the button at the bottom, and a

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftRight, Maximize2, Pencil, Square, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Pencil, Square, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
-import { albanianIn, fillSlot, hasTwoForms, phraseIn, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
+import { albanianIn, fillSlot, formsOf, phraseIn, type Phrase, type QuickTalkContent, type Reply } from "@/lib/content/model";
 import { albanianReading, turkishReading } from "@/lib/text";
-import { usePreferences } from "@/lib/preferences";
+import { usePreferences, type AlbanianForm } from "@/lib/preferences";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
 import { speakAlbanian, speakTurkish, stopSpeaking } from "./speak";
 import { ShowFullScreen } from "./show-fullscreen";
@@ -45,8 +45,12 @@ export function PhraseSheet({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const prefs = usePreferences();
-  const [form, setForm] = useState(prefs.albanian);
+  const [form, setForm] = useState<AlbanianForm>(prefs.albanian);
   const phrase = phraseIn(original, form);
+  const forms = formsOf(original);
+  /** What is on screen: the standard text where the chosen form has none of its own. */
+  const shownForm = forms.includes(form) ? form : "standard";
+  const formNames: Record<AlbanianForm, string> = { standard: t.formStandard, gheg: t.formGheg, kosovan: t.formKosovan };
   const [slotIndex, setSlotIndex] = useState(0);
   const [answer, setAnswer] = useState<Reply | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -82,11 +86,11 @@ export function PhraseSheet({
     setSlotIndex(index);
   };
 
-  /** Standard ↔ Kosovar: other words, so stop reading the old ones. */
-  const switchForm = () => {
+  /** Standard, Gheg or Prishtina: other words, so stop reading the old ones. */
+  const switchForm = (next: AlbanianForm) => {
     stopSpeaking();
     setSpeaking(false);
-    setForm(form === "kosovan" ? "standard" : "kosovan");
+    setForm(next);
   };
 
   /** They tapped an answer: show it, and read it out in the language of the person holding the phone. */
@@ -131,19 +135,22 @@ export function PhraseSheet({
         </div>
 
         <div className="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-hairline">
-          {hasTwoForms(original) && (
-            <div className="-mt-2 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <p aria-live="polite" className="text-[13px] font-medium text-muted">
-                {form === "kosovan" ? t.formKosovan : t.formStandard}
-              </p>
-              <button
-                type="button"
-                onClick={switchForm}
-                className="pressable inline-flex h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 text-[14px] font-semibold text-accent-text"
-              >
-                <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
-                {form === "kosovan" ? t.switchToStandard : t.switchToKosovan}
-              </button>
+          {forms.length > 1 && (
+            <div role="radiogroup" aria-label={t.formLabel} className="-mx-2 -mt-2 mb-4 flex rounded-xl bg-surface-2 p-1">
+              {forms.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={f === shownForm}
+                  onClick={() => f !== shownForm && switchForm(f)}
+                  className={`pressable min-h-10 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-[14px] leading-tight font-semibold ${
+                    f === shownForm ? "bg-surface text-foreground shadow-card" : "text-muted"
+                  }`}
+                >
+                  {formNames[f]}
+                </button>
+              ))}
             </div>
           )}
           {/* Scales down on narrow phones so long words ("Përshëndetje") stay whole on the screen shown to the other person. */}

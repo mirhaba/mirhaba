@@ -1,4 +1,4 @@
-import type { Track } from "@/lib/content/model";
+import { TRACK_ICON_KEYS, type Track } from "@/lib/content/model";
 import { Field, Grid, inputClass, PositionField, Select, textareaClass } from "../_ui/ui";
 
 export function TrackFields({ track, position }: { track?: Track; position?: number }) {
@@ -25,9 +25,11 @@ export function TrackFields({ track, position }: { track?: Track; position?: num
         )}
         <Field label="Icon">
           <Select name="icon" defaultValue={track?.icon ?? "message"}>
-            <option value="plane">plane</option>
-            <option value="map">map</option>
-            <option value="message">message</option>
+            {TRACK_ICON_KEYS.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
           </Select>
         </Field>
         <PositionField position={position} />

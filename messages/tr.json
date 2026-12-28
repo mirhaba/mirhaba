@@ -81,9 +81,9 @@
     "fullScreenHint": "Kapatmak için ekrana dokun",
     "rotateHint": "Daha büyük yazı için telefonu yan çevir",
     "formStandard": "Standart",
-    "formKosovan": "Kosova ağzı",
-    "switchToStandard": "Standarda geç",
-    "switchToKosovan": "Kosova ağzına geç"
+    "formGheg": "Gegce",
+    "formKosovan": "Priştine",
+    "formLabel": "Arnavutça türü"
   },
   "offline": {
     "title": "İnternet yok",
@@ -330,8 +330,9 @@
     "trToSq": "Türkçe → Arnavutça",
     "sqToTr": "Arnavutça → Türkçe",
     "style": "Arnavutça türü",
-    "kosovan": "Kosova",
     "standard": "Standart",
+    "gheg": "Gegce",
+    "kosovan": "Priştine",
     "inputLabelTr": "Türkçe metin",
     "inputLabelSq": "Arnavutça metin",
     "placeholderTr": "örn. Kanka, 10 dakikaya kapıdayım",
@@ -446,12 +447,14 @@
     "filters": "Tür",
     "all": "Tümü",
     "kosovan": "Kosova ağzı",
+    "gheg": "Gegce",
     "regional": "Yerel kelimeler",
     "slang": "Argo",
     "loanword": "Türkçeden geçenler",
     "turkish_slang": "Türk argosu → Arnavutça",
     "kindHint": {
       "kosovan": "Standart Arnavutça kelimelerin Kosova ve Priştine'deki günlük söylenişi. Bazılarının anlamı bağlama göre değişir.",
+      "gheg": "Gegce (gegërisht), Arnavutçanın kuzey lehçesidir: Kosova'da, Kuzey Arnavutluk'ta ve Kuzey Makedonya'da konuşulur. Burada Priştine sokak ağzı değil, lehçenin genel biçimi var.",
       "regional": "Kosova'da standart kelimenin yerine kullanılan yerel kelimeler.",
       "slang": "Gerçek sokak ve gençlik argosu; bazıları kaba ya da aşağılayıcıdır.",
       "loanword": "Türkçeden geçmiş, Kosova'da hâlâ kullanılan kelimeler. Bunları zaten biliyorsun!",
@@ -492,6 +495,7 @@
     "back": "Sözlüğe dön",
     "tryTranslate": "Çeviri'de dene",
     "tryQuickTalk": "Hızlı Konuş'u aç",
+    "pronunciation": "Okunuşu",
     "titleSq": "{term} ne demek? Anlamı ve Türkçesi",
     "titleTr": "{term} Arnavutça nasıl söylenir?",
     "descSq": "{term}: Kosova Arnavutçasında \"{tr}\" anlamına gelir. Standart Arnavutça: {std}.",
@@ -513,7 +517,7 @@
       },
       {
         "title": "Çeviri",
-        "body": "Türkçe ↔ Arnavutça, Kosova ağzı ya da standart. Argo, anlamına göre çevrilir."
+        "body": "Türkçe ↔ Arnavutça: standart, Gegce ya da Priştine ağzı. Argo, anlamına göre çevrilir."
       },
       {
         "title": "Kosova Sözlüğü",
@@ -658,7 +662,7 @@
       },
       {
         "q": "Kosova Arnavutçası standart Arnavutçadan farklı mı?",
-        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hangisini görmek istediğini kendin seçersin: Hızlı Konuş cümleleri ve çeviriler Kosova ağzıyla ya da standart Arnavutçayla gösterilir."
+        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hangisini görmek istediğini kendin seçersin: Hızlı Konuş cümleleri ve çeviriler standart Arnavutçayla, Gegceyle (kuzey lehçesinin genel biçimi: \"Çka po ban?\") ya da Priştine sokak ağzıyla (\"Çka po bon?\") gösterilir."
       },
       {
         "q": "Çeviriler ne kadar doğru?",
@@ -692,7 +696,7 @@
   "learn": {
     "title": "Arnavutça öğren",
     "subtitle": "Gerçek durumlar için 5 dakikalık dersler, Türkçe anlatımla.",
-    "metaDescription": "Sıfırdan Arnavutça: selamlaşma, kapıda teslimat, alışveriş ve Kosova ağzı. 5 dakikalık dersler, Türkçe anlatım, internetsiz çalışır.",
+    "metaDescription": "Sıfırdan Arnavutça: selamlaşma, kapıda teslimat, alışveriş, Gegce ve Kosova ağzı. 5 dakikalık dersler, Türkçe anlatım, internetsiz çalışır.",
     "streak": "{n} günlük seri",
     "streakZero": "Bugün bir ders bitir, serini başlat.",
     "longest": "En uzun seri: {n} gün",
@@ -708,6 +712,7 @@
     "locked": "Premium",
     "lessons": "{n} ders",
     "lessonsOne": "1 ders",
+    "unitProgress": "{n} / {total} ders bitti",
     "minutes": "~5 dk",
     "deviceNote": "İlerlemen bu cihazda saklanır ve internetsiz de çalışır.",
     "player": {
@@ -740,7 +745,11 @@
       "percent": "%{n}",
       "again": "Tekrar yap",
       "backToLessons": "Derslere dön",
-      "nextLesson": "Sıradaki ders"
+      "nextLesson": "Sıradaki ders",
+      "guide": "Kural",
+      "guideText": "Metin",
+      "guideStart": "Alıştırmalara geç",
+      "guideClose": "Kapat"
     },
     "reviewTitle": "Tekrar",
     "reviewEmptyTitle": "Tekrar edilecek kelime yok",
@@ -1033,10 +1042,12 @@
     "directionUi": "Arayüzü de {language} yap",
     "albanianLabel": "Hangi Arnavutça?",
     "albanianHint": "Hızlı Konuş ve çeviriler böyle gösterilir. Açık bir cümlede istediğin an değiştirebilirsin.",
-    "albanianKosovan": "Kosova Arnavutçası",
-    "albanianKosovanHint": "Sokakta konuşulan: “Jom te dera.”",
     "albanianStandard": "Standart Arnavutça",
-    "albanianStandardHint": "Okul ve yazı dili: “Jam te dera.”",
+    "albanianStandardHint": "Okul ve yazı dili: “Çfarë po bën?”",
+    "albanianGheg": "Gegce (kuzey lehçesi)",
+    "albanianGhegHint": "Kuzeyde konuşulan lehçe: “Çka po ban?”",
+    "albanianKosovan": "Priştine sokak ağzı",
+    "albanianKosovanHint": "Sokakta duyduğun: “Çka po bon?”",
     "goalLabel": "Günlük hedef",
     "goalHint": "Günde kaç ders bitirmek istiyorsun?",
     "goalNames": {
@@ -1143,7 +1154,7 @@
           "“Sesli oku” ile telefon cümleyi Arnavutça okur. “Tam ekran” ile yazı çok büyür; telefonu yan çevirirsen daha da büyür. Kapatmak için ekrana dokun.",
           "Telefonu karşındakine uzat: alttaki cevap düğmelerine (Evet, Hayır, Biraz bekle, 2. kat…) o dokunur, sen cevabın Türkçesini görürsün.",
           "Cümlenin yıldızına dokun: en üstteki “Sık kullandıklarım” listesine eklenir (en fazla 6).",
-          "Açık bir cümlede “Kosova ağzına geç” ya da “Standarda geç” düğmesiyle Arnavutça türünü değiştir. Her zaman hangisini göreceğini hesabındaki Tercihler'den seçersin."
+          "Açık bir cümlede üstteki “Standart”, “Gegce” ve “Priştine” düğmeleriyle Arnavutça türünü değiştir. Her zaman hangisini göreceğini hesabındaki Tercihler'den seçersin."
         ],
         "tip": "Arnavutçanın altındaki gri satır okunuşudur, Türk harfleriyle: “Jom te dera” → “yom te dera”. Tercihler'den kapatabilirsin.",
         "cta": "Hızlı Konuş'u aç"
@@ -1166,7 +1177,7 @@
         "steps": [
           "Giriş yap (ücretsiz hesap yeter) ve Çeviri'yi aç.",
           "Yönü seç: Türkçe → Arnavutça ya da Arnavutça → Türkçe. Yönü değiştirince son çeviri yeni metnin olur.",
-          "Türkçeden çeviriyorsan Arnavutça türünü seç: “Kosova” (günlük konuşma) ya da “Standart” (resmî yazışma).",
+          "Türkçeden çeviriyorsan Arnavutça türünü seç: “Standart” (resmî yazışma), “Gegce” (kuzey lehçesi) ya da “Priştine” (sokakta konuşulan).",
           "Metni yaz, yapıştır ya da mikrofona dokunup söyle (en fazla {maxChars} karakter) ve “Çevir”e dokun.",
           "Sonucu kopyala, tam ekranda karşındakine göster ya da “Cümlelerime ekle” ile kaydet: sonra internetsiz de elinin altında olur. Metinde argo varsa altında “Anlamı” notları çıkar.",
           "Çeviri yanlışsa “Yanlış çeviri mi?”ye dokun ve doğrusunu yaz. Ekibimiz inceler."
@@ -1205,7 +1216,7 @@
         "intro": "qysh, çka, bon, kerr… Kosova sokağında duyduğun kelimelerin bağlama göre gerçek anlamı ve Türkçeden geçen kelimeler.",
         "steps": [
           "Kosova Sözlüğü'nü aç ve kelimeyi ara. Harf hatası yapsan da bulur (ç yerine c yazmak gibi).",
-          "Filtrelerle daralt: “Kosova ağzı”, “Yerel kelimeler”, “Argo”, “Türkçeden geçenler”, “Türk argosu → Arnavutça”.",
+          "Filtrelerle daralt: “Kosova ağzı”, “Gegce”, “Yerel kelimeler”, “Argo”, “Türkçeden geçenler”, “Türk argosu → Arnavutça”.",
           "Bir kelimeye dokun: anlamı, örnek cümle, nereden geldiği ve kaynakları açılır.",
           "Sayfanın altındaki “Çeviri'de dene” düğmesi kelimeyi doğrudan Çeviri'ye götürür."
         ],

@@ -7,6 +7,7 @@
 
 import { audioKeysFor, audioUrls, TTS_INDEX, type AudioIndex, type AudioLang } from "@/lib/audio-key";
 import { readPreferences, SPEECH_RATE } from "@/lib/preferences";
+import { savesData } from "@/lib/saves-data";
 
 let current: HTMLAudioElement | null = null;
 /** Kept while it speaks: some browsers drop an utterance nobody holds on to, and its end is never reported. */
@@ -42,6 +43,19 @@ function generatedSrc(text: string, lang: AudioLang = "sq"): string | undefined 
   if (!generated) return undefined;
   const key = audioKeysFor(text, lang).find((k) => generated!.has(k));
   return key && generated.get(key);
+}
+
+/**
+ * Keeps the generated files of these texts on the phone, so "Listen" works offline: Quick Talk in the chosen Albanian, and the
+ * lesson that is open. Not everything at once: all sounds together are more than 60 MB. Nothing with "data saver" on.
+ */
+export async function keepSounds(texts: { text: string; lang: AudioLang }[]): Promise<void> {
+  if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator) || savesData()) return;
+  await audioReady();
+  const urls = [...new Set(texts.map(({ text, lang }) => generatedSrc(text, lang)).filter((url) => !!url))];
+  if (!urls.length) return;
+  const { active } = await navigator.serviceWorker.ready;
+  active?.postMessage({ type: "CACHE_SOUNDS", urls });
 }
 
 /** Voice speed chosen in Preferences (slow / normal / fast). */

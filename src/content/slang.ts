@@ -1,9 +1,10 @@
 // Slang & dialect dictionary (Kosovo / Prishtina Albanian ↔ Turkish).
 //
-// Five kinds of entries. Keep them apart: dialect is not slang, and a loanword is not slang either.
+// Six kinds of entries. Keep them apart: dialect is not slang, and a loanword is not slang either.
 //  - "kosovan":       Kosovo / Prishtina everyday forms of standard words (qysh, çka, tash, bon, kah…).
 //                     Many depend on context ("bon": does / is it OK / may I / costs): the meaning
 //                     line lists each use with its Turkish intent.
+//  - "gheg":          Gheg, the northern dialect in its general form (asht, ban, nji, me shkue…), not street speech.
 //  - "regional":      local vocabulary used in Kosovo instead of the standard word (kerr, gepek, kompirë…)
 //  - "slang":         genuine slang: street or youth words, often rude (quzë, nub, fryfq…)
 //  - "loanword":      Turkish words still used in Kosovo Albanian ("you already know these")
@@ -17,10 +18,11 @@
 // (src/lib/glossary.ts) and the database seed (scripts/generate-seed.ts).
 
 import type { Bilingual } from "./quick-talk";
+import { ghegWords, newWords } from "./more/words.ts";
 
 export type Register = "neutral" | "casual" | "vulgar";
 export type Origin = "albanian" | "turkish" | "serbian" | "german" | "english" | "latin";
-export type Kind = "kosovan" | "regional" | "slang" | "loanword" | "turkish_slang";
+export type Kind = "kosovan" | "gheg" | "regional" | "slang" | "loanword" | "turkish_slang";
 
 export type SlangEntry = {
   /** URL slug (ASCII): /tr/argo/<slug>, /sq/zhargon/<slug> */
@@ -34,8 +36,10 @@ export type SlangEntry = {
   tr: string;
   /** Standard (school) Albanian. */
   sqStandard: string;
-  /** How it is said in Kosovo, when different from standard. */
+  /** How it is said in Kosovo (Prishtina), when different from standard. */
   sqKosovo?: string;
+  /** Gheg, the northern dialect in its general form, when different from standard. */
+  sqGheg?: string;
   /** One line: what it means / how it's used. */
   meaning: Bilingual;
   example?: { sq: string; tr: string };
@@ -47,7 +51,8 @@ export type SlangEntry = {
 
 const e = (entry: Omit<SlangEntry, "verified">): SlangEntry => ({ ...entry, verified: false });
 
-export const slang: SlangEntry[] = [
+/** The first words. More were added in December 2026: src/content/more/words.ts. */
+export const firstWords: SlangEntry[] = [
   // ---------------------------------------------------------------- Kosovan everyday words
   e({
     slug: "qysh",
@@ -684,5 +689,7 @@ export const slang: SlangEntry[] = [
     sources: ["team"],
   }),
 ];
+
+export const slang: SlangEntry[] = [...firstWords.map((w) => (ghegWords[w.slug] ? { ...w, sqGheg: ghegWords[w.slug] } : w)), ...newWords];
 
 export const slangBySlug: Record<string, SlangEntry> = Object.fromEntries(slang.map((s) => [s.slug, s]));

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
+import { TRACK_ICON_KEYS } from "@/lib/content/model";
 import { placeInList, positionOf, requireImported } from "@/lib/admin/data";
 import { adminAction, check, checkSaved, jsonList, ok, refreshContent, required, slugOf, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
@@ -15,7 +16,7 @@ export async function saveTrack(_: ActionResult, form: FormData): Promise<Action
   const slug = original || slugOf(form, "slug");
   return adminAction({ action: original ? "content.track.update" : "content.track.create", target: slug }, async ({ db }) => {
     const icon = str(form, "icon");
-    if (!["plane", "map", "message"].includes(icon)) throw new UserError("Pick an icon.");
+    if (!(TRACK_ICON_KEYS as string[]).includes(icon)) throw new UserError("Pick an icon.");
     const row = {
       title_tr: required(form, "title_tr", "Turkish title", 120),
       title_sq: required(form, "title_sq", "Albanian title", 120),
@@ -89,6 +90,13 @@ export async function deleteUnit(_: ActionResult, form: FormData): Promise<Actio
 
 // ---------------------------------------------------------------- Lessons
 
+/** The grammar page, empty for lessons without one. */
+function guideText(form: FormData, field: "guide_tr" | "guide_sq"): string | null {
+  const text = str(form, field);
+  if (text.length > 6000) throw new UserError("Grammar page: at most 6000 characters.");
+  return text || null;
+}
+
 export async function saveLesson(_: ActionResult, form: FormData): Promise<ActionResult> {
   const original = str(form, "original");
   const slug = original || slugOf(form, "slug");
@@ -104,6 +112,8 @@ export async function saveLesson(_: ActionResult, form: FormData): Promise<Actio
       title_sq: required(form, "title_sq", "Albanian title", 120),
       situation: str(form, "situation_tr"),
       situation_sq: str(form, "situation_sq"),
+      guide_tr: guideText(form, "guide_tr"),
+      guide_sq: guideText(form, "guide_sq"),
     };
 
     // Words: blank ids get a new stable id. Ids must stay the same once learners have progress on them.

@@ -10,23 +10,30 @@
 //
 // IMPORTANT: every Albanian line must be checked by native Prishtina speakers before launch.
 
+import { ghegReplies, ghegTexts, newCategories, newPhrases, newReplies } from "./more/quick-talk.ts";
+
 export type Bilingual = { tr: string; sq: string };
 
-/** `sq` is standard Albanian; `sqKosovo` is how it is said in Kosovo, only where that is different. */
-export type WithKosovar = Bilingual & { sqKosovo?: string };
+/**
+ * One meaning, up to three kinds of Albanian. `sq` is standard; `sqGheg` is Gheg, the northern dialect in its general form
+ * (asht, ban, nji, "me shkue"); `sqKosovo` is what people say in the streets of Prishtina (osht', bon, ni, "me shku").
+ * The last two are only there where they differ from the standard text.
+ */
+export type WithKosovar = Bilingual & { sqKosovo?: string; sqGheg?: string };
 
 export type Reply = WithKosovar & { id: string };
 
 export type Phrase = WithKosovar & {
   id: string;
-  /** Fill-in options. `{slot}` in `tr` / `sq` / `sqKosovo` is replaced by the chosen option. */
+  /** Fill-in options. `{slot}` in `tr` / `sq` / `sqGheg` / `sqKosovo` is replaced by the chosen option. */
   slot?: WithKosovar[];
   /** Reply button ids the Kosovan can tap to answer. */
   replies?: string[];
   /** Recorded native audio of `sq` (public path). Falls back to generated audio, then device TTS. */
   audio?: string;
-  /** The same for `sqKosovo`. */
+  /** The same for `sqKosovo` and `sqGheg`. */
   audioKosovo?: string;
+  audioGheg?: string;
 };
 
 export type Category = {
@@ -39,7 +46,8 @@ export type Category = {
   phrases: Phrase[];
 };
 
-export const replies: Record<string, Reply> = Object.fromEntries(
+/** The first reply buttons and phrases. More were added in December 2026: src/content/more/quick-talk.ts. */
+export const firstReplies: Record<string, Reply> = Object.fromEntries(
   (
     [
       { id: "yes", sq: "Po", tr: "Evet" },
@@ -68,7 +76,7 @@ export const replies: Record<string, Reply> = Object.fromEntries(
 
 const yesNo = ["yes", "no", "wait", "dontUnderstand"];
 
-export const categories: Category[] = [
+export const firstCategories: Category[] = [
   {
     slug: "greetings",
     name: { tr: "Selamlaşma", sq: "Përshëndetje" },
@@ -280,6 +288,32 @@ export const categories: Category[] = [
       { id: "e6", tr: "Türk vatandaşıyım, lütfen büyükelçiliği arayın.", sq: "Jam shtetas i Turqisë. Ju lutem, thirrni ambasadën turke.", sqKosovo: "Jom shtetas i Turqisë. Ju lutem, thirrni ambasadën turke." },
     ],
   },
+];
+
+/** The Gheg text of a first phrase, where there is one for exactly this meaning. */
+function withGheg(phrase: Phrase): Phrase {
+  const g = ghegTexts.find((x) => x.id === phrase.id && x.tr.includes(phrase.tr));
+  if (!g) return phrase;
+  return {
+    ...phrase,
+    ...(g.gheg ? { sqGheg: g.gheg } : {}),
+    ...(g.slot && phrase.slot ? { slot: phrase.slot.map((o) => (g.slot![o.sq] ? { ...o, sqGheg: g.slot![o.sq] } : o)) } : {}),
+  };
+}
+
+export const replies: Record<string, Reply> = {
+  ...Object.fromEntries(
+    Object.values(firstReplies).map((r) => {
+      const gheg = ghegReplies.find((g) => g.id === r.id)?.gheg;
+      return [r.id, gheg ? { ...r, sqGheg: gheg } : r];
+    }),
+  ),
+  ...newReplies,
+};
+
+export const categories: Category[] = [
+  ...firstCategories.map((c) => ({ ...c, phrases: [...c.phrases.map(withGheg), ...(newPhrases[c.slug] ?? [])] })),
+  ...newCategories,
 ];
 
 export const phraseById: Record<string, { phrase: Phrase; category: Category }> = Object.fromEntries(

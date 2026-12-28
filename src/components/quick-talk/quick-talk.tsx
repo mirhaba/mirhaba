@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ChevronRight, Search, SearchX, Star, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
-import { fillSlot, indexPhrases, phraseIn, type Phrase, type QuickTalkContent } from "@/lib/content/model";
+import { albanianIn, fillSlot, indexPhrases, phraseIn, type Phrase, type QuickTalkContent } from "@/lib/content/model";
 import { usePreferences } from "@/lib/preferences";
 import { listFavorites, toggleFavorite } from "@/lib/offline-db";
 import { normalizeForSearch } from "@/lib/text";
@@ -12,6 +12,7 @@ import { CategoryIcon } from "@/components/icons";
 import { StateView } from "@/components/state-view";
 import { Toast } from "@/components/toast";
 import { PhraseSheet } from "./phrase-sheet";
+import { keepSounds } from "./speak";
 import { MyPhrases, PhraseEditor } from "./my-phrases";
 import { VoiceSearchButton } from "./voice-search";
 import { listCustomPhrases, OWN_PREFIX, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
@@ -62,8 +63,8 @@ export function QuickTalk({
         c.phrases.map((p) => ({
           phrase: p,
           haystack: normalizeForSearch(
-            // Both Albanian forms, whichever one is shown.
-            `${[p, ...(p.slot ?? [])].map((x) => `${x.tr} ${x.sq} ${x.sqKosovo ?? ""}`).join(" ")} ${c.name.tr} ${c.name.sq}`,
+            // Every Albanian form, whichever one is shown.
+            `${[p, ...(p.slot ?? [])].map((x) => `${x.tr} ${x.sq} ${x.sqGheg ?? ""} ${x.sqKosovo ?? ""}`).join(" ")} ${c.name.tr} ${c.name.sq}`,
           ),
         })),
       ),
@@ -72,10 +73,27 @@ export function QuickTalk({
   // Native-speaker recordings live in Supabase Storage (another origin): hand their URLs to the
   // service worker so "Listen" plays them offline too. Phrases with fill-in options never use theirs.
   useEffect(() => {
-    const urls = categories.flatMap((c) => c.phrases.filter((p) => !p.slot?.length).flatMap((p) => [p.audio, p.audioKosovo].filter((url) => !!url)));
+    const urls = categories.flatMap((c) => c.phrases.filter((p) => !p.slot?.length).flatMap((p) => [p.audio, p.audioGheg, p.audioKosovo].filter((url) => !!url)));
     if (!urls.length || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: "CACHE_RECORDINGS", urls })).catch(() => {});
   }, [categories]);
+
+  // The generated sounds as well: every phrase in the language of the other person (Albanian of the chosen kind), and the reply
+  // buttons in the language of the person holding the phone. The other kinds of Albanian are kept once they were played.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const theirs = lang === "tr" ? "sq" : "tr";
+      const phrases = categories.flatMap((c) =>
+        c.phrases.flatMap((original) => {
+          const p = phraseIn(original, albanian);
+          return (p.slot?.length ? p.slot : [undefined]).map((option) => ({ text: fillSlot(p[theirs], option?.[theirs]), lang: theirs }) as const);
+        }),
+      );
+      const answers = Object.values(replies).map((r) => ({ text: lang === "tr" ? r.tr : albanianIn(r, albanian), lang }));
+      void keepSounds([...phrases, ...answers]).catch(() => {});
+    }, 3000); // after the first screen has settled
+    return () => clearTimeout(timer);
+  }, [categories, replies, albanian, lang]);
 
   const [categorySlug, setCategorySlug] = useState(categories[0]?.slug ?? "");
   const [query, setQuery] = useState("");

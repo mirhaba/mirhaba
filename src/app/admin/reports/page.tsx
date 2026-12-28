@@ -30,7 +30,7 @@ function parse(r: ReportRow) {
   if (r.source_text) {
     return {
       direction: (r.direction === "sq-tr" ? "sq-tr" : "tr-sq") as "tr-sq" | "sq-tr",
-      variant: r.variant === "standard" ? "standard" : "kosovan",
+      variant: r.variant ?? "kosovan",
       source: r.source_text,
       translation: r.output_text ?? "",
     };
@@ -138,7 +138,8 @@ export default async function ReportsAdmin({ searchParams }: PageProps<"/admin/r
                     {p.direction === "tr-sq" && (
                       <Field label="Albanian style">
                         <Select name="variant" defaultValue={p.variant} className={`${inputClass} max-w-xs`}>
-                          <option value="kosovan">Kosovan</option>
+                          <option value="kosovan">Prishtina</option>
+                          <option value="gheg">Gheg</option>
                           <option value="standard">Standard</option>
                         </Select>
                       </Field>

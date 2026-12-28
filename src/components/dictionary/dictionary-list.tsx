@@ -6,20 +6,23 @@ import { ChevronRight, Search, SearchX, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Kind, SlangEntry } from "@/content/slang";
+import { albanianIn } from "@/lib/content/model";
 import { usePreferences, type AlbanianForm } from "@/lib/preferences";
 import { dictionaryPath } from "@/lib/site";
 import { normalizeForSearch } from "@/lib/text";
 import { StateView } from "@/components/state-view";
 
 type T = Messages["dictionary"];
-const KINDS: (Kind | "all")[] = ["all", "kosovan", "regional", "slang", "loanword", "turkish_slang"];
+/** What the list shows and searches. Meanings and examples stay on the word pages, so the list loads fast on a phone. */
+export type ListedWord = Pick<SlangEntry, "slug" | "kind" | "term" | "register" | "tr" | "sqStandard" | "sqKosovo" | "sqGheg">;
+const KINDS: (Kind | "all")[] = ["all", "kosovan", "gheg", "regional", "slang", "loanword", "turkish_slang"];
 
 /** What to show next to the headword: the other language's equivalent, Albanian in the form chosen in Preferences. */
-function equivalentOf(entry: SlangEntry, form: AlbanianForm): string {
-  return entry.term.lang === "sq" ? entry.tr : (form === "kosovan" && entry.sqKosovo) || entry.sqStandard;
+function equivalentOf(entry: ListedWord, form: AlbanianForm): string {
+  return entry.term.lang === "sq" ? entry.tr : albanianIn({ tr: entry.tr, sq: entry.sqStandard, sqKosovo: entry.sqKosovo, sqGheg: entry.sqGheg }, form);
 }
 
-export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entries: SlangEntry[] }) {
+export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entries: ListedWord[] }) {
   const { albanian } = usePreferences();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind | "all">("all");
@@ -29,7 +32,7 @@ export function DictionaryList({ lang, t, entries }: { lang: Locale; t: T; entri
     () =>
       entries.map((entry) => ({
         entry,
-        haystack: normalizeForSearch([entry.term.text, entry.tr, entry.sqStandard, entry.sqKosovo ?? ""].join(" ")),
+        haystack: normalizeForSearch([entry.term.text, entry.tr, entry.sqStandard, entry.sqKosovo ?? "", entry.sqGheg ?? ""].join(" ")),
       })),
     [entries],
   );

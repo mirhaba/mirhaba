@@ -10,6 +10,7 @@ import { PREFERENCES_KEY as KEY } from "./preferences-boot";
 import { DEFAULT_PREFERENCES, sanitizePreferences as sanitize, type Preferences, type SpeechSpeed } from "./preferences-schema";
 
 export {
+  ALBANIAN_FORMS,
   DAILY_GOALS,
   DEFAULT_PREFERENCES,
   sanitizePreferences,

@@ -4,8 +4,9 @@
 export type Direction = "tr-sq" | "sq-tr";
 export type Theme = "system" | "light" | "dark";
 export type SpeechSpeed = "slow" | "normal" | "fast";
-/** Which Albanian someone wants to see: the way it is spoken in Kosovo, or standard Albanian. */
-export type AlbanianForm = "kosovan" | "standard";
+/** Which Albanian someone wants to see: standard, Gheg (the northern dialect) or "kosovan", the way people talk in Prishtina. */
+export const ALBANIAN_FORMS = ["standard", "gheg", "kosovan"] as const;
+export type AlbanianForm = (typeof ALBANIAN_FORMS)[number];
 
 export type Preferences = {
   /** Who is learning what: a Turkish speaker learning Albanian (default) or the other way round. */
@@ -48,7 +49,7 @@ export function sanitizePreferences(raw: unknown): Preferences {
     allowed.includes(value as T) ? (value as T) : fallback;
   return {
     direction: pick(p.direction, ["tr-sq", "sq-tr"] as const, DEFAULT_PREFERENCES.direction),
-    albanian: pick(p.albanian, ["kosovan", "standard"] as const, DEFAULT_PREFERENCES.albanian),
+    albanian: pick(p.albanian, ALBANIAN_FORMS, DEFAULT_PREFERENCES.albanian),
     theme: pick(p.theme, ["system", "light", "dark"] as const, DEFAULT_PREFERENCES.theme),
     largeText: typeof p.largeText === "boolean" ? p.largeText : DEFAULT_PREFERENCES.largeText,
     reduceMotion: typeof p.reduceMotion === "boolean" ? p.reduceMotion : DEFAULT_PREFERENCES.reduceMotion,

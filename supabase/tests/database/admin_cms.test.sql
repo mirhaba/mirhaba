@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(21);
+select plan(26);
 
 create function pg_temp.act_as(uid uuid) returns void language plpgsql as $$
 begin
@@ -48,18 +48,34 @@ select admin_save_phrase('qt-cms2', 'cms-test', 'Kapıdayım', 'Jam te dera', nu
 select is(
   (select string_agg(v.dialect || '=' || v.text || '@' || v.audio_path, ', ' order by v.dialect) from phrases p
    join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms2'),
-  'standard=Jam te dera@/audio/std.mp3, gheg=Jom te dera@/audio/ks.mp3', 'both Albanian forms saved with their recordings');
+  'standard=Jam te dera@/audio/std.mp3, prishtina=Jom te dera@/audio/ks.mp3', 'standard and Prishtina saved with their recordings');
 select admin_save_phrase('qt-cms2', 'cms-test', 'Kapıdayım', 'Jam te dera', null, '{}', null, 0);
 select is(
   (select string_agg(v.dialect::text, ',') from phrases p join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms2'),
   'standard', 'an empty Kosovar text is removed');
 
--- The starter phrases: standard text in one row, Kosovar in the other.
+-- Three kinds of Albanian, each text with its own recording.
+select admin_save_phrase('qt-cms3', 'cms-test', 'Ne yapıyorsun?', 'Çfarë po bën?', null, '{}', '/audio/s.mp3', 1, 'Çka po bon?', null, 'Çka po ban?', '/audio/g.mp3');
+select is(
+  (select string_agg(v.dialect || '=' || v.text || '@' || coalesce(v.audio_path, '-'), ', ' order by v.dialect) from phrases p
+   join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms3'),
+  'standard=Çfarë po bën?@/audio/s.mp3, gheg=Çka po ban?@/audio/g.mp3, prishtina=Çka po bon?@-', 'standard, Gheg and Prishtina are three texts');
+select admin_save_phrase('qt-cms3', 'cms-test', 'Ne yapıyorsun?', 'Çfarë po bën?', null, '{}', null, 1, 'Çka po bon?');
+select is(
+  (select string_agg(v.dialect::text, ',' order by v.dialect) from phrases p join variants v on v.expression_id = p.expression_id and v.lang = 'sq' where p.slug = 'qt-cms3'),
+  'standard,prishtina', 'an empty Gheg text is removed, the Prishtina one stays');
+select lives_ok($$ insert into fixed_translations (direction, variant, source_text, translation) values ('tr-sq', 'gheg', 'Test cümlesi', 'Fjali prove') $$, 'fixed translations can be in Gheg');
+
+-- Grammar pages of lessons.
+select lives_ok($$ update lessons set guide_tr = '## Kural', guide_sq = '## Rregulla' where slug = 'cms-lesson' $$, 'a lesson can have a grammar page');
+select throws_ok($$ update lessons set guide_tr = repeat('x', 6001) where slug = 'cms-lesson' $$, '23514', null, 'a grammar page has a length limit');
+
+-- The starter phrases: standard, Gheg (where it is different) and Prishtina.
 select is((select string_agg(v.text, ' / ' order by v.dialect) from expressions e join variants v on v.expression_id = e.id and v.lang = 'sq' where e.slug = 'qt-d2'),
-  'Jam te dera. / Jom te dera.', 'starter phrase has both forms');
+  'Jam te dera. / Jom te dera.', 'starter phrase: no Gheg text, because it is the same as the standard one');
 select is((select string_agg(v.text, ' / ' order by v.dialect) from expressions e join variants v on v.expression_id = e.id and v.lang = 'sq' where e.slug = 'reply-cash'),
-  'Para në dorë / Kesh', 'starter reply has both forms');
-select is(has_function_privilege('authenticated', 'admin_save_phrase(text, text, text, text, jsonb, text[], text, int, text, text)', 'execute'), false,
+  'Para në dorë / Me pare në dorë / Kesh', 'starter reply has all three forms');
+select is(has_function_privilege('authenticated', 'admin_save_phrase(text, text, text, text, jsonb, text[], text, int, text, text, text, text)', 'execute'), false,
   'only the server can save phrases');
 
 -- ---------- Lesson items: replace keeps ids and removes dropped words ----------

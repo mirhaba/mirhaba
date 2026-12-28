@@ -4,26 +4,53 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tracks } from "../src/content/lessons.ts";
 import { buildLesson, buildReview, checkOrder, checkTyped, matchOrder, retryOf, type Exercise } from "../src/lib/learn/engine.ts";
+import { onlyCourse } from "../src/lib/learn/course.ts";
 import { emptySnapshot, learnedSince, mergeSnapshots, sessionsPerDay, type Snapshot } from "../src/lib/learn/merge.ts";
 
 type Item = { id: string; sq: string; tr: string };
-const lessons = tracks.flatMap((t) => t.units.flatMap((u) => u.lessons));
-/** Both courses: the Turkish one shows the same words the other way round. */
-const courses = lessons.flatMap((l) => [
-  { name: `sq ${l.slug}`, items: l.items as Item[] },
-  { name: `tr ${l.slug}`, items: l.items.map((i) => ({ id: `tr:${i.id}`, sq: i.tr, tr: i.sq })) },
-]);
-const pool = lessons.flatMap((l) => l.items as Item[]);
+const mirrored = (items: Item[]) => items.map((i) => ({ id: `tr:${i.id}`, sq: i.tr, tr: i.sq }));
+/**
+ * Every lesson in each course it belongs to (the Turkish one shows the same words the other way round), with the words its wrong
+ * answers may come from: those of its own track, as on the lesson page.
+ */
+const courses = tracks.flatMap((track) => {
+  const only = onlyCourse(track);
+  const lessons = track.units.flatMap((u) => u.lessons);
+  const words = lessons.flatMap((l) => l.items as Item[]);
+  return (["sq", "tr"] as const)
+    .filter((course) => (only ?? course) === course)
+    .flatMap((course) => {
+      const pool = course === "sq" ? words : mirrored(words);
+      return lessons.map((l) => ({ name: `${course} ${l.slug}`, items: course === "sq" ? (l.items as Item[]) : mirrored(l.items as Item[]), pool }));
+    });
+});
+const pool = courses[0].pool;
 const seeds = [1, 2, 3, 42, 2026];
-const same = (a: string, b: string) => a.toLocaleLowerCase("tr") === b.toLocaleLowerCase("tr");
+const fold = (text: string) => text.toLocaleLowerCase("tr");
 
-function eachExercise(check: (e: Exercise, where: string, items: Item[]) => void) {
-  for (const { name, items } of courses) {
-    const extra = name.startsWith("tr") ? pool.map((i) => ({ id: `tr:${i.id}`, sq: i.tr, tr: i.sq })) : pool;
-    for (const seed of seeds) {
-      for (const e of [...buildLesson(items, seed, extra), ...buildReview(items, seed, extra)]) check(e, `${name} #${seed}`, items);
+/** For each track and direction: a text → every answer that is right for it. */
+const rightAnswers = new Map<Item[], Record<"sq" | "tr", Map<string, Set<string>>>>();
+function answersFor(words: Item[]) {
+  let known = rightAnswers.get(words);
+  if (!known) {
+    known = { sq: new Map(), tr: new Map() };
+    for (const i of words) {
+      for (const [ask, answer] of [["sq", "tr"], ["tr", "sq"]] as const) {
+        const key = fold(i[ask]);
+        known[ask].set(key, (known[ask].get(key) ?? new Set()).add(fold(i[answer])));
+      }
     }
+    rightAnswers.set(words, known);
   }
+  return known;
+}
+
+/** Built once: four tests look at the same exercises. */
+const built = courses.flatMap(({ name, items, pool }) =>
+  seeds.map((seed) => ({ where: `${name} #${seed}`, pool, exercises: [...buildLesson(items, seed, pool), ...buildReview(items, seed, pool)] })),
+);
+function eachExercise(check: (e: Exercise, where: string, pool: Item[]) => void) {
+  for (const { where, pool, exercises } of built) for (const e of exercises) check(e, where, pool);
 }
 
 test("lessons done on another phone count for the day, without counting this phone's own twice", () => {
@@ -36,16 +63,17 @@ test("lessons done on another phone count for the day, without counting this pho
 });
 
 test("the same lesson and seed always give the same exercises (server and browser agree)", () => {
-  for (const { items } of courses) assert.deepEqual(buildLesson(items, 7, pool), buildLesson(items, 7, pool));
+  for (const { items, pool } of courses) assert.deepEqual(buildLesson(items, 7, pool), buildLesson(items, 7, pool));
 });
 
 test("multiple choice has exactly one right answer, and no option twice", () => {
-  eachExercise((e, where, items) => {
+  eachExercise((e, where, pool) => {
     if (e.kind !== "choose") return;
     const [ask, answer] = e.direction === "sq-tr" ? (["sq", "tr"] as const) : (["tr", "sq"] as const);
     assert.equal(new Set(e.options.map((o) => o.toLocaleLowerCase("tr"))).size, e.options.length, `${where}: ${e.options}`);
     assert.ok(e.options.length >= 2, `${where}: ${e.item.sq}`);
-    const right = e.options.filter((o) => [...items, ...pool].some((i) => same(i[ask], e.item[ask]) && same(i[answer], o)));
+    const accepted = answersFor(pool)[ask].get(fold(e.item[ask]));
+    const right = e.options.filter((o) => accepted?.has(fold(o)));
     assert.deepEqual(right, [e.item[answer]], `${where}: "${e.item[ask]}" also fits ${right}`);
   });
 });

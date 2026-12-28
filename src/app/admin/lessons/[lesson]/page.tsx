@@ -4,7 +4,7 @@ import { wordIsSilent } from "@/lib/admin/audio";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getTracks } from "@/lib/content/queries";
 import { ActionForm, RowsEditor } from "../../_ui/form";
-import { Card, Field, Grid, inputClass, PageHeader, PositionField, Select } from "../../_ui/ui";
+import { Card, Field, Grid, inputClass, PageHeader, PositionField, Select, textareaClass } from "../../_ui/ui";
 import { deleteLesson, saveLesson } from "../actions";
 
 export const metadata = { title: "Lesson" };
@@ -75,6 +75,21 @@ export default async function LessonAdmin({ params, searchParams }: PageProps<"/
                 hint={isNew ? undefined : "1 = first. The others move along. In a new unit it goes to the end."}
               />
             </Grid>
+            <details className="rounded-2xl bg-surface-2 px-4 py-3" open={!!lesson?.guide}>
+              <summary className="cursor-pointer text-[15px] font-semibold">Grammar page (optional): shown before the exercises</summary>
+              <p className="my-3 text-[14px] text-muted">
+                Start a line with <code>##</code> for a heading, <code>-</code> for a list, <code>|</code> for a table row (the first one is the head),{" "}
+                <code>&gt;</code> for an example (<code>&gt; Jam mirë. = İyiyim.</code>) or <code>!</code> for a tip. <code>**word**</code> is bold.
+              </p>
+              <Grid cols={2}>
+                <Field label="Rules, in Turkish">
+                  <textarea name="guide_tr" rows={16} maxLength={6000} defaultValue={lesson?.guide?.tr} className={`${textareaClass} min-h-80 font-mono text-[14px]`} />
+                </Field>
+                <Field label="Rules, in Albanian">
+                  <textarea name="guide_sq" rows={16} maxLength={6000} defaultValue={lesson?.guide?.sq} className={`${textareaClass} min-h-80 font-mono text-[14px]`} />
+                </Field>
+              </Grid>
+            </details>
             {silent.length > 0 && (
               <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-[14px] text-amber-800 dark:text-amber-200">
                 No sound yet for: {silent.join(", ")}. The voice is made with <code>npm run audio:generate</code>.

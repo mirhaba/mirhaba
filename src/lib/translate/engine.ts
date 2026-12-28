@@ -7,11 +7,12 @@
 
 import { createHash } from "node:crypto";
 import type { SlangEntry } from "../../content/slang.ts";
+import { UNDERSTAND_ONLY } from "../../content/more/words.ts";
 import { normalizeForSearch } from "../text.ts";
 
 export type Direction = "tr-sq" | "sq-tr";
 /** Albanian output style for tr→sq. Ignored for sq→tr (always natural Turkish). */
-export type AlbanianVariant = "standard" | "kosovan";
+export type AlbanianVariant = "standard" | "gheg" | "kosovan";
 export type ReaderLang = "tr" | "sq";
 export type Note = { term: string; meaning: string };
 
@@ -114,22 +115,35 @@ const formPattern = (form: string) =>
  * idioms of 5+ characters ("kolay gelsin"), so everyday words like "ne" or "si" don't.
  */
 function triggers(entry: SlangEntry): RegExp[] {
-  const all = new Set([...forms([entry.term.text, entry.sqKosovo], 2), ...forms([entry.tr, entry.sqStandard], 5)]);
+  const all = new Set([...forms([entry.term.text, entry.sqKosovo, entry.sqGheg], 2), ...forms([entry.tr, entry.sqStandard], 5)]);
   return [...all].map(formPattern);
 }
 
+/**
+ * The model must use the words the glossary gives. From Turkish it therefore only gets words to say: not Gheg forms (unless Gheg
+ * is wanted) and not words that are good to understand but would sound odd as the everyday choice ("sabah" for "mëngjes").
+ */
+const isForSaying = (entry: SlangEntry, variant?: AlbanianVariant) =>
+  entry.kind === "gheg" ? variant === "gheg" : !UNDERSTAND_ONLY.has(entry.slug);
+
 /** Glossary entries whose words appear in the text (accent-insensitive, inflected forms included). */
-export function matchGlossary(text: string, entries: SlangEntry[]): SlangEntry[] {
+export function matchGlossary(
+  text: string,
+  entries: SlangEntry[],
+  { direction, variant }: { direction?: Direction; variant?: AlbanianVariant } = {},
+): SlangEntry[] {
   const haystack = toWords(text);
   if (!haystack) return [];
-  return entries.filter((entry) => triggers(entry).some((re) => re.test(haystack))).slice(0, MAX_GLOSSARY_MATCHES);
+  const usable = direction === "tr-sq" ? entries.filter((entry) => isForSaying(entry, variant)) : entries;
+  return usable.filter((entry) => triggers(entry).some((re) => re.test(haystack))).slice(0, MAX_GLOSSARY_MATCHES);
 }
 
-/** Compact, model-readable glossary lines for the prompt. */
-export function glossaryForPrompt(entries: SlangEntry[]): string {
+/** Compact, model-readable glossary lines for the prompt. For Gheg, the Gheg word takes the place of the Prishtina one. */
+export function glossaryForPrompt(entries: SlangEntry[], variant?: AlbanianVariant): string {
   return entries
     .map((e) => {
-      const sq = [`standard "${e.sqStandard}"`, e.sqKosovo && `Kosovo "${e.sqKosovo}"`].filter(Boolean).join(", ");
+      const local = variant === "gheg" ? e.sqGheg && `Gheg "${e.sqGheg}"` : e.sqKosovo && `Kosovo "${e.sqKosovo}"`;
+      const sq = [`standard "${e.sqStandard}"`, local].filter(Boolean).join(", ");
       return `- "${e.term.text}" [${e.register}] Turkish: "${e.tr}" | Albanian: ${sq} | meaning: ${e.meaning.tr}`;
     })
     .join("\n");
@@ -156,8 +170,11 @@ export type TranslationRequest = {
 /** Only sent with spoken text, so typed translations (and the regression run) stay exactly as they were. */
 const SPOKEN_NOTE = `The text was spoken and written down by speech recognition: words may be misheard, joined or misspelled, and punctuation may be missing. Read it aloud, work out what the person most likely said in a face-to-face conversation, and translate that. In Albanian the question word "A" is often glued to the next word: "Abon me…" is "A bon me…" (may I…?), "Aflet kush…" is "A flet kush…" (does anyone speak…?), "Akeni…" is "A keni…" (do you have…?). If a word makes no sense, go by its sound, never invent facts, numbers or names, and never mention the recognition.`;
 
+/** Only sent when Gheg is wanted, so standard and Prishtina translations (and the regression run) stay exactly as they were. */
+const GHEG_NOTE = `Target style "Gheg Albanian": the northern dialect in its general written form, as in Gheg literature and radio. It is not standard Albanian and not Prishtina street speech. Use: "asht" (është), "baj, ban, bajmë" (bëj, bën, bëjmë), "nji" (një), "qysh" (si), "çka" (çfarë), "tash" (tani), "kurrgja" (asgjë), "ma" (më, for comparison), "na" (ne); "me + participle" instead of "të + verb" ("due me shkue", "duhet me pague", "a mundem me hy?"); the future with "kam me" ("kam me ardhë"); participles like shkue, pague, dërgue, ardhë, marrë, folë, ba. Keep "jam" and "kam". Never write "jom, kom, osht', bon, bo, ni, o'" or cut vowels with apostrophes: those are Prishtina slang. Keep polite "ju" for strangers, customers and officials.`;
+
 export function targetName(direction: Direction, variant: AlbanianVariant) {
-  return direction === "sq-tr" ? "Turkish" : variant === "kosovan" ? "Kosovan Albanian" : "standard Albanian";
+  return direction === "sq-tr" ? "Turkish" : variant === "kosovan" ? "Kosovan Albanian" : variant === "gheg" ? "Gheg Albanian" : "standard Albanian";
 }
 
 /** The user message: request settings, the matched glossary, then the text. */
@@ -166,7 +183,8 @@ export function buildUserMessage({ text, direction, variant, uiLang, glossary, s
   return [
     `Translate from ${source} into ${targetName(direction, variant)}.`,
     `Reader's language for notes: ${LANGUAGE_NAME[uiLang]}.`,
-    glossary.length ? `Glossary (use these words):\n${glossaryForPrompt(glossary)}` : "",
+    direction === "tr-sq" && variant === "gheg" ? GHEG_NOTE : "",
+    glossary.length ? `Glossary (use these words):\n${glossaryForPrompt(glossary, variant)}` : "",
     spoken ? SPOKEN_NOTE : "",
     `<text>\n${text}\n</text>`,
   ]
@@ -249,8 +267,8 @@ export function promptFingerprint(model: string): string {
 }
 
 /** Changes whenever a glossary entry that applies to the text changes: part of the cache key. */
-export function glossaryFingerprint(entries: SlangEntry[]): string {
-  return createHash("sha256").update(glossaryForPrompt(entries)).digest("hex").slice(0, 16);
+export function glossaryFingerprint(entries: SlangEntry[], variant?: AlbanianVariant): string {
+  return createHash("sha256").update(glossaryForPrompt(entries, variant)).digest("hex").slice(0, 16);
 }
 
 // ---------------------------------------------------------------- Calling a provider

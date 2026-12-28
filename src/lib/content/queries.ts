@@ -14,17 +14,29 @@ import { slugs, type Category, type QuickTalkContent, type SlangEntry, type Sour
  * database, and cached until an admin saves a change (`updateTag(CONTENT_TAG)` in the admin
  * actions). Pages stay prerendered and fast; edits show up on the next request.
  *
- * If the database is unreachable or still empty (before "Import starter content"), the
+ * If the database is unreachable or still empty (before "Import content → Import everything"), the
  * bundled starter content from src/content is used, cached only briefly.
  */
 export const CONTENT_TAG = "content";
+
+/**
+ * Who reads: the build, or the running site. It is part of the cache key on purpose. Next.js puts a copy of what the build
+ * read into the prepared frame of every "[lesson]" and "[slug]" page, and doesn't notice there that an admin changed the
+ * content since: the first visit after an edit showed the old text, and sometimes that old page was even kept. With another
+ * key, the running site never finds the build's copy and asks its own cache, which `updateTag` does empty.
+ * (The argument must be used inside, or Next.js leaves it out of the key: hence the extra tag.)
+ */
+type ReadBy = "read-by-build" | "read-by-site";
+const readBy = (): ReadBy => (process.env.NEXT_PHASE === "phase-production-build" ? "read-by-build" : "read-by-site");
 
 type VariantRow = { lang: "tr" | "sq"; dialect: string; text: string; audio_path?: string | null };
 
 function publicDb() {
   // No cookies: content is public (RLS "public read"), and cached scopes can't read cookies anyway.
   return createClient(supabaseUrl, supabasePublishableKey, {
-    global: { fetch: fetchWithin(10_000) },
+    // "no-store": the answers are already cached by "use cache" below. Without it, a build would also reuse the database
+    // answers of a build up to 15 minutes earlier, and publish content from before the last change.
+    global: { fetch: (input, init) => fetchWithin(10_000)(input, { ...init, cache: "no-store" }) },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
@@ -32,17 +44,39 @@ function publicDb() {
 const text = (variants: VariantRow[] | null | undefined, lang: "tr" | "sq", dialects = ["standard"]) =>
   variants?.find((v) => v.lang === lang && dialects.includes(v.dialect));
 
-/** Kosovar Albanian, only when it is written differently from the standard text. */
-const kosovar = (variants: VariantRow[] | null | undefined) => {
-  const row = text(variants, "sq", ["gheg"]);
+/** One of the other kinds of Albanian, only when it is written differently from the standard text. */
+const other = (variants: VariantRow[] | null | undefined, dialect: "prishtina" | "gheg") => {
+  const row = text(variants, "sq", [dialect]);
   return row && row.text !== text(variants, "sq")?.text ? row : undefined;
 };
 
+/**
+ * Before migration 20261228120000 the Prishtina texts were stored as 'gheg'. A new version of the site can be built a moment
+ * before the database gets that update: read them as what they are, and ask again soon. True when that was the case.
+ */
+function relabelOldTexts(lists: (VariantRow[] | null | undefined)[]): boolean {
+  const all = lists.flatMap((list) => list ?? []).filter((v) => v.lang === "sq");
+  if (all.some((v) => v.dialect === "prishtina")) return false;
+  const old = all.filter((v) => v.dialect === "gheg");
+  for (const v of old) v.dialect = "prishtina";
+  return old.length > 0;
+}
+
 // ---------------------------------------------------------------- Quick Talk
 
-export async function getQuickTalk(): Promise<QuickTalkContent> {
+type PhraseRow = {
+  slug: string;
+  slots: { tr: string; sq: string; sqKosovo?: string; sqGheg?: string }[] | null;
+  sort_order: number;
+  expressions: { variants: VariantRow[] } | null;
+  reply_buttons: { sort_order: number; expressions: { slug: string } | null }[];
+};
+
+export const getQuickTalk = () => readQuickTalk(readBy());
+
+async function readQuickTalk(by: ReadBy): Promise<QuickTalkContent> {
   "use cache";
-  cacheTag(CONTENT_TAG);
+  cacheTag(CONTENT_TAG, by);
   try {
     const db = publicDb();
     const [cats, reps] = await Promise.all([
@@ -60,25 +94,24 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
       return { categories: starterCategories, replies: starterReplies };
     }
 
+    const oldLabels = relabelOldTexts([
+      ...(reps.data as { variants: VariantRow[] }[]).map((r) => r.variants),
+      ...(cats.data as unknown as { phrases: PhraseRow[] }[]).flatMap((c) => c.phrases.map((p) => p.expressions?.variants)),
+    ]);
     const replies: QuickTalkContent["replies"] = {};
     for (const row of reps.data as { slug: string; variants: VariantRow[] }[]) {
       const id = slugs.replyId(row.slug);
-      const ks = kosovar(row.variants);
+      const ks = other(row.variants, "prishtina");
+      const gheg = other(row.variants, "gheg");
       replies[id] = {
         id,
         tr: text(row.variants, "tr")?.text ?? "",
         sq: text(row.variants, "sq")?.text ?? "",
         ...(ks ? { sqKosovo: ks.text } : {}),
+        ...(gheg ? { sqGheg: gheg.text } : {}),
       };
     }
 
-    type PhraseRow = {
-      slug: string;
-      slots: { tr: string; sq: string; sqKosovo?: string }[] | null;
-      sort_order: number;
-      expressions: { variants: VariantRow[] } | null;
-      reply_buttons: { sort_order: number; expressions: { slug: string } | null }[];
-    };
     const categories: Category[] = (cats.data as unknown as (Record<string, unknown> & { phrases: PhraseRow[] })[]).map((c) => ({
       slug: c.slug as string,
       name: { tr: c.name_tr as string, sq: c.name_sq as string },
@@ -88,7 +121,8 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((p) => {
           const sq = text(p.expressions?.variants, "sq");
-          const ks = kosovar(p.expressions?.variants);
+          const ks = other(p.expressions?.variants, "prishtina");
+          const gheg = other(p.expressions?.variants, "gheg");
           const replyIds = [...p.reply_buttons]
             .sort((a, b) => a.sort_order - b.sort_order)
             .map((r) => (r.expressions ? slugs.replyId(r.expressions.slug) : ""))
@@ -98,14 +132,17 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
             tr: text(p.expressions?.variants, "tr")?.text ?? "",
             sq: sq?.text ?? "",
             ...(ks ? { sqKosovo: ks.text } : {}),
+            ...(gheg ? { sqGheg: gheg.text } : {}),
             ...(p.slots?.length ? { slot: p.slots } : {}),
             ...(replyIds.length ? { replies: replyIds } : {}),
             ...(sq?.audio_path ? { audio: sq.audio_path } : {}),
             ...(ks?.audio_path ? { audioKosovo: ks.audio_path } : {}),
+            ...(gheg?.audio_path ? { audioGheg: gheg.audio_path } : {}),
           };
         }),
     }));
-    cacheLife("max");
+    if (oldLabels) cacheLife("minutes");
+    else cacheLife("max");
     return { categories, replies };
   } catch (error) {
     console.error("content: Quick Talk from database failed, using starter content", error);
@@ -116,9 +153,11 @@ export async function getQuickTalk(): Promise<QuickTalkContent> {
 
 // ---------------------------------------------------------------- Dictionary
 
-export async function getDictionaryEntries(): Promise<SlangEntry[]> {
+export const getDictionaryEntries = () => readDictionaryEntries(readBy());
+
+async function readDictionaryEntries(by: ReadBy): Promise<SlangEntry[]> {
   "use cache";
-  cacheTag(CONTENT_TAG);
+  cacheTag(CONTENT_TAG, by);
   try {
     const { data, error } = await publicDb()
       .from("expressions")
@@ -133,11 +172,13 @@ export async function getDictionaryEntries(): Promise<SlangEntry[]> {
       cacheLife("minutes");
       return starterSlang;
     }
+    const oldLabels = relabelOldTexts((data as unknown as { variants: VariantRow[] }[]).map((row) => row.variants));
     const entries = (data as unknown as (Record<string, string | null> & { variants: VariantRow[]; sources: string[]; verified: boolean })[]).map(
       (row): SlangEntry => {
         const tr = text(row.variants, "tr", ["standard", "turkish_slang"])?.text ?? "";
         const sqStandard = text(row.variants, "sq")?.text ?? "";
-        const sqKosovo = text(row.variants, "sq", ["gheg"])?.text;
+        const sqKosovo = text(row.variants, "sq", ["prishtina"])?.text;
+        const sqGheg = text(row.variants, "sq", ["gheg"])?.text;
         const termLang = (row.term_lang as "tr" | "sq" | null) ?? "sq";
         return {
           slug: slugs.wordSlug(row.slug as string),
@@ -148,6 +189,7 @@ export async function getDictionaryEntries(): Promise<SlangEntry[]> {
           tr,
           sqStandard,
           ...(sqKosovo ? { sqKosovo } : {}),
+          ...(sqGheg ? { sqGheg } : {}),
           meaning: { tr: row.notes_tr ?? "", sq: row.notes_sq ?? "" },
           ...(row.example_sq || row.example_tr ? { example: { sq: row.example_sq ?? "", tr: row.example_tr ?? "" } } : {}),
           sources: row.sources ?? [],
@@ -155,7 +197,8 @@ export async function getDictionaryEntries(): Promise<SlangEntry[]> {
         };
       },
     );
-    cacheLife("max");
+    if (oldLabels) cacheLife("minutes");
+    else cacheLife("max");
     return entries;
   } catch (error) {
     console.error("content: dictionary from database failed, using starter content", error);
@@ -164,9 +207,11 @@ export async function getDictionaryEntries(): Promise<SlangEntry[]> {
   }
 }
 
-export async function getSources(): Promise<Sources> {
+export const getSources = () => readSources(readBy());
+
+async function readSources(by: ReadBy): Promise<Sources> {
   "use cache";
-  cacheTag(CONTENT_TAG);
+  cacheTag(CONTENT_TAG, by);
   try {
     const { data, error } = await publicDb().from("content_sources").select("id, label, url").order("sort_order");
     if (error) throw error;
@@ -185,17 +230,25 @@ export async function getSources(): Promise<Sources> {
 
 // ---------------------------------------------------------------- Lessons
 
-export async function getTracks(): Promise<Track[]> {
+export const getTracks = () => readTracks(readBy());
+
+async function readTracks(by: ReadBy): Promise<Track[]> {
   "use cache";
-  cacheTag(CONTENT_TAG);
+  cacheTag(CONTENT_TAG, by);
   try {
-    const { data, error } = await publicDb()
-      .from("courses")
-      .select(
-        "slug, title_tr, title_sq, description_tr, description_sq, icon, sort_order, units(slug, title_tr, title_sq, is_free, sort_order, lessons(slug, title_tr, title_sq, situation, situation_sq, sort_order, lesson_items(id, sq, tr, note_tr, note_sq, sort_order)))",
-      )
-      .order("sort_order");
+    const read = (guide: string) =>
+      publicDb()
+        .from("courses")
+        .select(
+          `slug, title_tr, title_sq, description_tr, description_sq, icon, sort_order, units(slug, title_tr, title_sq, is_free, sort_order, lessons(slug, title_tr, title_sq, situation, situation_sq, ${guide}sort_order, lesson_items(id, sq, tr, note_tr, note_sq, sort_order)))`,
+        )
+        .order("sort_order");
+    let { data, error } = await read("guide_tr, guide_sq, ");
+    // Database without migration 20261228120000 yet: the lessons as they are, and ask again soon.
+    const noGuides = error?.code === "42703";
+    if (noGuides) ({ data, error } = await read(""));
     if (error) throw error;
+    if (!data) throw new Error("no answer");
     if (!data.length) {
       cacheLife("minutes");
       return starterTracks;
@@ -215,6 +268,7 @@ export async function getTracks(): Promise<Track[]> {
           slug: l.slug as string,
           title: { tr: l.title_tr as string, sq: l.title_sq as string },
           situation: { tr: (l.situation as string) ?? "", sq: l.situation_sq as string },
+          ...(l.guide_tr || l.guide_sq ? { guide: { tr: ((l.guide_tr || l.guide_sq) as string) ?? "", sq: ((l.guide_sq || l.guide_tr) as string) ?? "" } } : {}),
           items: bySort(l.lesson_items as Row[]).map((i) => ({
             id: i.id as string,
             sq: i.sq as string,
@@ -224,7 +278,8 @@ export async function getTracks(): Promise<Track[]> {
         })),
       })),
     }));
-    cacheLife("max");
+    if (noGuides) cacheLife("minutes");
+    else cacheLife("max");
     return tracks;
   } catch (error) {
     console.error("content: lessons from database failed, using starter content", error);
@@ -238,9 +293,11 @@ export async function getTracks(): Promise<Track[]> {
 export const UI_TEXT_TAG = "ui-text";
 
 /** Admin overrides for messages/<locale>.json, as { "dotted.key": "value" }. */
-export async function getUiTextOverrides(locale: "tr" | "sq"): Promise<Record<string, string>> {
+export const getUiTextOverrides = (locale: "tr" | "sq") => readUiTextOverrides(locale, readBy());
+
+async function readUiTextOverrides(locale: "tr" | "sq", by: ReadBy): Promise<Record<string, string>> {
   "use cache";
-  cacheTag(UI_TEXT_TAG);
+  cacheTag(UI_TEXT_TAG, by);
   try {
     const { data, error } = await publicDb().from("ui_texts").select("key, value").eq("locale", locale);
     if (error) throw error;

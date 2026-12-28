@@ -4,7 +4,7 @@
 import type { Bilingual, Category, Phrase, Reply, WithKosovar } from "@/content/quick-talk";
 import type { SlangEntry } from "@/content/slang";
 import type { Item, Lesson, Track, Unit } from "@/content/lessons";
-import type { AlbanianForm } from "@/lib/preferences-schema";
+import { ALBANIAN_FORMS, type AlbanianForm } from "../preferences-schema.ts";
 
 export type { Bilingual, Category, Item, Lesson, Phrase, Reply, SlangEntry, Track, Unit };
 
@@ -45,20 +45,32 @@ export const slugs = {
   wordSlug: (slug: string) => slug.replace(/^slang-/, ""),
 };
 
-/** The Albanian text in the form someone wants to see; the standard one where Kosovo says it the same. */
-export const albanianIn = (text: WithKosovar, form: AlbanianForm) => (form === "kosovan" && text.sqKosovo) || text.sq;
+/** Pictures a lesson track can have (Admin → Lessons, TRACK_ICONS on the learn page, the check in the database). */
+export const TRACK_ICON_KEYS: Track["icon"][] = ["plane", "map", "message", "book", "briefcase", "heart", "mountain"];
 
-/** Is this phrase (or one of its fill-in options) said differently in Kosovo? Only then there is something to switch. */
-export const hasTwoForms = (p: WithKosovar & { slot?: WithKosovar[] }) => [p, ...(p.slot ?? [])].some((x) => !!x.sqKosovo && x.sqKosovo !== x.sq);
+/** The Albanian text in the form someone wants to see; the standard one where that form says it the same. */
+export const albanianIn = (text: WithKosovar, form: AlbanianForm) =>
+  (form === "kosovan" && text.sqKosovo) || (form === "gheg" && text.sqGheg) || text.sq;
+
+type Speakable = WithKosovar & { slot?: WithKosovar[] };
+
+/** The forms in which this phrase (or one of its fill-in options) has its own text, standard first. */
+export const formsOf = (p: Speakable): AlbanianForm[] =>
+  ALBANIAN_FORMS.filter((form) => form === "standard" || [p, ...(p.slot ?? [])].some((x) => albanianIn(x, form) !== x.sq));
+
+/** Is there anything to switch? */
+export const hasTwoForms = (p: Speakable) => formsOf(p).length > 1;
 
 /** The phrase with `sq`, its options and its recording in the chosen form, so the rest only has to look at `sq` and `audio`. */
-export function phraseIn<P extends WithKosovar & { slot?: WithKosovar[]; audio?: string; audioKosovo?: string }>(phrase: P, form: AlbanianForm): P {
-  if (form === "standard" || !hasTwoForms(phrase)) return phrase;
+export function phraseIn<P extends Speakable & { audio?: string; audioKosovo?: string; audioGheg?: string }>(phrase: P, form: AlbanianForm): P {
+  if (form === "standard" || !formsOf(phrase).includes(form)) return phrase;
+  // A recording of the standard text is only right where this form has no text of its own.
+  const [text, audio] = form === "gheg" ? [phrase.sqGheg, phrase.audioGheg] : [phrase.sqKosovo, phrase.audioKosovo];
   return {
     ...phrase,
     sq: albanianIn(phrase, form),
     slot: phrase.slot?.map((option) => ({ ...option, sq: albanianIn(option, form) })),
-    audio: phrase.sqKosovo ? phrase.audioKosovo : phrase.audio,
+    audio: text ? audio : phrase.audio,
   };
 }
 

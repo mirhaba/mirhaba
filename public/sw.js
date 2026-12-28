@@ -11,7 +11,8 @@
  *   signed-out copy is never shown to a signed-in user (or the reverse) and no personal
  *   data stays on the device. Offline they get the offline page.
  * - /_next/static (hashed, immutable): cache first.
- * - Generated Albanian and Turkish audio (/audio/tts): the page asks for all of it once, so "Listen" works offline.
+ * - Generated Albanian and Turkish audio (/audio/tts): Quick Talk (in the chosen Albanian) and an opened lesson send the
+ *   sounds they need, so "Listen" works offline there. Any other sound is kept once someone has listened to it.
  * - Native-speaker recordings (Supabase Storage, public "audio" bucket): Quick Talk sends their URLs once;
  *   cache first (a recording's URL never changes, a new take gets a new one).
  * - Other same-origin GETs (icons, the audio index): stale-while-revalidate.
@@ -85,7 +86,8 @@ self.addEventListener("message", (event) => {
   const { type, urls, path, save } = event.data ?? {};
   if (type === "PAGE_OPENED") event.waitUntil(pageOpened(path, save !== false));
   else if (type === "CACHE_URLS" && Array.isArray(urls)) event.waitUntil(saveAssets(urls));
-  else if (type === "CACHE_AUDIO") event.waitUntil(saveAudio().catch(() => {}));
+  else if (type === "CACHE_AUDIO") event.waitUntil(refreshSounds().catch(() => {}));
+  else if (type === "CACHE_SOUNDS" && Array.isArray(urls)) event.waitUntil(saveSounds(urls).catch(() => {}));
   else if (type === "CACHE_RECORDINGS" && Array.isArray(urls)) event.waitUntil(saveRecordings(urls).catch(() => {}));
 });
 
@@ -223,8 +225,8 @@ function isRecording(value) {
   }
 }
 
-/** The page asks for the generated audio once per visit; only files not saved yet are downloaded. */
-async function saveAudio() {
+/** Once per visit: the newest list of sounds, and away with saved ones that no longer exist. */
+async function refreshSounds() {
   const response = await fetch("/audio/tts/index.json");
   if (!response.ok) return;
   const { keys, dictionary = [], v4 = {} } = await response.clone().json();
@@ -235,10 +237,22 @@ async function saveAudio() {
   // Texts read by ElevenLabs v4 have their file in the folder of the voice (same rule as audioUrls in src/lib/audio-key.ts).
   const folder = new Map(Object.entries(v4).flatMap(([voice, voiceKeys]) => voiceKeys.map((key) => [key, `v4/${voice}/`])));
   const files = (list) => list.filter((key) => /^[0-9a-f]{16}$/.test(key)).map((key) => `/audio/tts/${folder.get(key) ?? ""}${key}.mp3`);
-  // Dictionary words are only kept once someone has listened to them (that is part of Premium).
   const known = new Set(files([...keys, ...dictionary]));
   for (const request of await cache.keys()) if (!known.has(new URL(request.url).pathname)) await cache.delete(request);
-  for (const url of files(keys)) if (!(await cache.match(url))) await cache.add(url).catch(() => {});
+}
+
+/** The sounds of the page that is open. One after the other, so they never compete with what the person is doing. */
+async function saveSounds(urls) {
+  const cache = await caches.open(AUDIO);
+  const wanted = urls.flatMap((value) => {
+    try {
+      const url = new URL(value, self.location.origin);
+      return isGeneratedAudio(url) ? [url.pathname] : [];
+    } catch {
+      return [];
+    }
+  });
+  for (const path of wanted.slice(0, 1000)) if (!(await cache.match(path))) await cache.add(path).catch(() => {});
 }
 
 /** Quick Talk sends the recordings it shows; only ones not saved yet are downloaded. */

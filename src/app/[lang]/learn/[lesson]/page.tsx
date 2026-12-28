@@ -7,7 +7,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { indexLessons, type Item, type LessonRef } from "@/lib/content/model";
 import { getTracks } from "@/lib/content/queries";
-import { isAlbanianOnly, tracksFor, type Course } from "@/lib/learn/course";
+import { onlyCourse, tracksFor, type Course } from "@/lib/learn/course";
 import { getEntitlement } from "@/lib/billing/entitlement";
 import { StateView } from "@/components/state-view";
 import { LessonPlayer } from "../player/lesson-player";
@@ -56,8 +56,16 @@ async function Lesson({ params }: { params: PageProps<"/[lang]/learn/[lesson]">[
     return index === -1 ? undefined : list[index + 1]?.lesson.slug;
   };
   const next = { sq: nextIn("sq"), tr: nextIn("tr") };
-  // Wrong-answer options: words from free units plus this lesson (Premium words never reach free lessons).
-  const allItems = [...new Map(lessonList.filter((r) => r.unit.isFree || r === ref).flatMap((r) => r.lesson.items).map((i) => [i.id, i])).values()];
+  // Wrong-answer options: words from the free units of this track plus this lesson (Premium words never reach free lessons).
+  // Only used when the lesson itself has too few, so the rest of the course doesn't have to be downloaded with every lesson.
+  const allItems = [
+    ...new Map(
+      lessonList
+        .filter((r) => r === ref || (r.track === ref.track && r.unit.isFree))
+        .flatMap((r) => r.lesson.items)
+        .map(({ id, sq, tr }) => [id, { id, sq, tr }]),
+    ).values(),
+  ];
   const heading = <h1 className="sr-only">{ref.lesson.title[lang]}</h1>; // the player itself has no page title
 
   // A lesson saved in the admin without words yet: say so instead of starting an empty player.
@@ -110,7 +118,15 @@ function Player({ lang, t, lessonRef, allItems, next }: PlayerProps & { t: Messa
       items={lessonRef.lesson.items}
       allItems={allItems}
       nextLesson={next}
-      albanianOnly={isAlbanianOnly(lessonRef.track)}
+      only={onlyCourse(lessonRef.track)}
+      guide={
+        lessonRef.lesson.guide && {
+          title: lessonRef.lesson.title[lang],
+          source: lessonRef.lesson.guide[lang],
+          // Rules explain one language, so they only exist in one course; everything else to read is in both languages.
+          kind: onlyCourse(lessonRef.track) ? "rules" : "text",
+        }
+      }
     />
   );
 }

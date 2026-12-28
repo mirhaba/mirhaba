@@ -26,7 +26,7 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
     <>
       <PageHeader
         title={isNew ? "New phrase" : phrase!.tr}
-        description={isNew ? undefined : [phrase!.sq, phrase!.sqKosovo].filter(Boolean).join(" · ")}
+        description={isNew ? undefined : [phrase!.sq, phrase!.sqGheg, phrase!.sqKosovo].filter(Boolean).join(" · ")}
         back={{ href: `/admin/quick-talk/${slug}`, label: category.name.tr }}
       />
       <div className="flex flex-col gap-6">
@@ -34,14 +34,17 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
           <ActionForm action={savePhrase} submitLabel={isNew ? "Add phrase" : "Save"}>
             {!isNew && <input type="hidden" name="original" value={id} />}
             <input type="hidden" name="original_category" value={slug} />
-            <Grid cols={3}>
+            <Grid cols={2}>
               <Field label="Turkish" hint="What the user means.">
                 <textarea name="tr" required maxLength={500} defaultValue={phrase?.tr} className={textareaClass} />
               </Field>
               <Field label="Standard Albanian">
                 <textarea name="sq" required maxLength={500} defaultValue={phrase?.sq} lang="sq" className={textareaClass} />
               </Field>
-              <Field label="Kosovar Albanian (slang)" hint="How it's said in Kosovo. Leave empty if it's the same.">
+              <Field label="Gheg Albanian" hint="The northern dialect (asht, ban, me shkue). Leave empty if it's the same.">
+                <textarea name="sq_gheg" maxLength={500} defaultValue={phrase?.sqGheg} lang="sq" className={textareaClass} />
+              </Field>
+              <Field label="Prishtina slang" hint="How it's said in the street. Leave empty if it's the same.">
                 <textarea name="sq_kosovo" maxLength={500} defaultValue={phrase?.sqKosovo} lang="sq" className={textareaClass} />
               </Field>
             </Grid>
@@ -74,10 +77,10 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
 
             <Field
               group
-              label="Recording of the Kosovar text (optional)"
+              label="Recording of the Prishtina text (optional)"
               hint="Record a Prishtina speaker reading it, or paste an https:// link. Played instead of the generated voice. Press Save after removing one."
             >
-              {/* key: when the Kosovar text goes away, its recording does too. */}
+              {/* key: when the Prishtina text goes away, its recording does too. */}
               <AudioField
                 key={phrase?.sqKosovo ? "text" : "none"}
                 name="audio_kosovo"
@@ -88,7 +91,18 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
                 hasSlots={!!phrase?.slot?.length}
               />
             </Field>
-            <Field group label="Recording of the standard text (optional)" hint="Also used for the Kosovar text when that field is empty.">
+            <Field group label="Recording of the Gheg text (optional)">
+              <AudioField
+                key={phrase?.sqGheg ? "text" : "none"}
+                name="audio_gheg"
+                form="gheg"
+                phraseId={isNew ? undefined : id}
+                sq={phrase?.sqGheg}
+                initial={phrase?.audioGheg}
+                hasSlots={!!phrase?.slot?.length}
+              />
+            </Field>
+            <Field group label="Recording of the standard text (optional)" hint="Also used for the Gheg and Prishtina texts when those fields are empty.">
               <AudioField
                 name="audio"
                 form="standard"
@@ -106,9 +120,10 @@ export default async function PhraseAdmin({ params }: PageProps<"/admin/quick-ta
                 columns={[
                   { key: "tr", label: "Turkish", placeholder: "3" },
                   { key: "sq", label: "Standard Albanian", placeholder: "3" },
-                  { key: "sqKosovo", label: "Kosovar (if different)" },
+                  { key: "sqGheg", label: "Gheg (if different)" },
+                  { key: "sqKosovo", label: "Prishtina (if different)" },
                 ]}
-                initial={(phrase?.slot ?? []).map((s) => ({ tr: s.tr, sq: s.sq, sqKosovo: s.sqKosovo ?? "" }))}
+                initial={(phrase?.slot ?? []).map((s) => ({ tr: s.tr, sq: s.sq, sqGheg: s.sqGheg ?? "", sqKosovo: s.sqKosovo ?? "" }))}
               />
             </Field>
 

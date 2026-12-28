@@ -68,10 +68,15 @@ function options(item: Item, lessonItems: Item[], extraPool: Item[], field: "sq"
   const usable = (p: Item) => p.id !== item.id && !sameText(p.sq, item.sq) && !sameText(p.tr, item.tr);
   const sameShape = (p: Item) => isPhrase(p) === isPhrase(item);
   const wrong: string[] = [];
-  for (const p of [...shuffle(lessonItems.filter(usable), random), ...shuffle(extraPool.filter((p) => usable(p) && sameShape(p)), random)]) {
-    if (!wrong.some((other) => sameText(other, p[field]))) wrong.push(p[field]);
-    if (wrong.length === 3) break;
-  }
+  const take = (candidates: Item[]) => {
+    for (const p of candidates) {
+      if (wrong.length === 3) return;
+      if (!wrong.some((other) => sameText(other, p[field]))) wrong.push(p[field]);
+    }
+  };
+  take(shuffle(lessonItems.filter(usable), random));
+  // Other lessons only when this one has too few: there can be hundreds of words, for every single question.
+  if (wrong.length < 3) take(shuffle(extraPool.filter((p) => usable(p) && sameShape(p)), random));
   return shuffle([item[field], ...wrong], random);
 }
 

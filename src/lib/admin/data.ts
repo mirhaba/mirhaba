@@ -14,7 +14,7 @@ export async function contentNotImported(table: "phrase_categories" | "courses" 
 /** As long as a section is empty in the database the site shows the built-in content: the first item added would replace all of it. */
 export async function requireImported(table: Parameters<typeof contentNotImported>[0]) {
   if (await contentNotImported(table)) {
-    throw new UserError("Import the starter content first (menu: Import starter content). Otherwise this one item would replace everything the site shows now.");
+    throw new UserError("Import the starter content first (menu: Import content → Import everything). Otherwise this one item would replace everything the site shows now.");
   }
 }
 

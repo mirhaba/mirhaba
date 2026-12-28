@@ -1,0 +1,213 @@
+// npm test: Albanian spelling → sound, compared with published pronunciations. No network.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isHard, markStress, toSpokenIpa, wordIpa, type Variety } from "../src/lib/pronunciation/albanian.ts";
+
+/** Different transcribers, one notation: [ɽ ɹ] = ɾ, [lˠ] = ɫ, [ɜ] = ə, [e o] = ɛ ɔ, /c ɟ/ = tɕ dʑ; ties, dots and (optional) sounds left out. */
+const same = (ipa: string) =>
+  ipa
+    .replace(/[͡.̃ʲ]/g, "").replace(/cɕ/g, "c").replace(/c/g, "tɕ").replace(/ɟʝ|ɟ/g, "dʑ")
+    .replace(/[ɽɹ]/g, "ɾ").replace(/lˠ/g, "ɫ").replace(/ɜ/g, "ə").replace(/e/g, "ɛ").replace(/o/g, "ɔ").replace(/ɪ/g, "i").replace(/g/g, "ɡ");
+/** A final ë may or may not be written in the source; ours is silent. Length is only compared where the source gives it. */
+const variants = (ipa: string) => {
+  const s = same(ipa).replace(/\((.)\)$/, "$1");
+  return new Set([s, s.replace(/ə$/, "")]);
+};
+
+const check = (variety: Variety, list: string, onlyStressIfGiven = true) => {
+  const wrong: string[] = [];
+  for (const line of list.trim().split("\n")) {
+    const [word, ...sources] = line.trim().split(/\s+/);
+    const ours = wordIpa(word, variety);
+    const ok = sources.some((source) => {
+      const expected = variants(source);
+      const forms = [ours, ours.replace(/ː/g, "")].flatMap((o) => (onlyStressIfGiven && !source.includes("ˈ") ? [o.replace("ˈ", "")] : [o, o.replace(/^ˈ/, "")]));
+      // One syllable: marking the stress or not says the same.
+      if (!ours.includes("ˈ")) forms.push(`ˈ${ours}`);
+      return forms.some((o) => expected.has(o) || expected.has(o.replace("ˈ", "")) && !source.includes("ˈ"));
+    });
+    if (!ok) wrong.push(`${word}: ${ours}, published ${sources.join(" ")}`);
+  }
+  return wrong;
+};
+
+test("standard words sound as published (JIPA 2023, Wikipedia, Wiktionary)", () => {
+  assert.deepEqual(
+    check(
+      "standard",
+      `
+      pata pata
+      bari baɽi
+      tapa tapa
+      data data
+      kati kati
+      gati ɡati
+      çaji tʃaji
+      xhaja dʒaja
+      njerka ɲeɽka
+      rrapi rapi
+      rashë ɽaʃɜ
+      fati fati
+      thatë θatɜ
+      dhatë ðatɜ
+      salla salˠa
+      zalli zalˠi
+      shava ʃava
+      zhaba ʒaba
+      hanë hanɜ
+      janë janɜ
+      lava lava
+      llava lˠava
+      xixa dzidza
+      pikë pikɜ
+      pykë pykɜ
+      peri peɽi
+      për pɜɽ
+      por pɔɽ
+      liri liˈɽi
+      mulliri muˈlˠiɽi
+      flutura ˈflutuɽa
+      gjahtar ɟahˈtaɾ
+      qen cɛn
+      gjuhë ˈɟuhə
+      shqip ʃcip
+      çelës ˈtʃɛləs
+      xhami dʒaˈmi
+      mal mal
+      mall maɫ
+      rrugë ˈruɡə
+      derë deːɾ
+      shtëpi ʃtəˈpi
+      ujë ˈujə
+      qytet cyˈtet
+      libër ˈlibəɾ
+      nënë nənə
+      vajzë ˈvajzə
+      faleminderit falɛminˈdɛɹit
+      zog zɔɡ
+      diell ˈdi.eɫ
+      një ɲə
+      dy dy
+      tre tɾe
+      katër ˈkatəɾ
+      pesë pɛs
+      gjashtë ɟaʃt
+      shtatë ˈʃtat
+      tetë tɛt
+      nëntë nənt
+      dhjetë ðjetə
+      yll yɫ
+      hënë ˈhən
+      kafe ˈkafɛ
+      shkollë ˈʃkoɫ
+      njeri ɲeˈɾi
+      xixë ˈdziːdz
+      punoj puˈnɔj
+      mirë ˈmiɾə
+      Shqipëri ʃcipəˈɾi
+      Prishtinë pɾiˈʃtinə
+      Kosovë kɔˈsoːv
+      është ˈəʃtə
+      jam ˈjam
+      kam kam
+      kompjuter komˈpjuteɾ kompjuˈteɾ
+      telefon teleˈfon
+      mësues məˈsues
+      këtu kəˈtu
+      tani taˈni
+      sot sot
+      ëndërr ˈəndər
+      vëlla vəˈɫa
+      babai baˈbai
+      kala kaˈla
+      dhe ðe
+      `,
+    ),
+    [],
+  );
+});
+
+test("Kosovo: q = ç, gj = xh, and the short forms of Prishtina", () => {
+  assert.deepEqual(
+    check(
+      "gheg",
+      `
+      shqip ʃtʃip
+      qen tʃɛn
+      gjumë dʒumə
+      asht aʃt ˈaːʃt
+      një ɲɔ ɲə
+      `,
+    ),
+    [],
+  );
+  const prishtina = (w: string) => wordIpa(w, "prishtina");
+  assert.equal(prishtina("Qysh"), "tʃyʃ");
+  assert.equal(prishtina("jom"), "jɔm");
+  assert.equal(prishtina("osht'"), "ɔːʃt");
+  assert.equal(prishtina("punu"), "puˈnuː");
+  assert.equal(prishtina("n'qytet"), "ntʃyˈtɛt");
+  assert.equal(prishtina("t'lutna"), "ˈtlutna");
+});
+
+test("stress stays on the stem when endings are added", () => {
+  for (const row of [
+    "shtëpI shtëpIa shtëpInë shtëpIsë",
+    "shOk shOku shOkun shOkut shOkë",
+    "qytEt qytEti qytEtit qytEte",
+    "punOj punOn punOjmë punOni punOjnë punUar punOva punOi",
+    "flUtur flUtura",
+    "mësUes mësUesi mësUese",
+    "me shkUe me pagUe",
+    "tregO tregOni tregOj",
+    "qUmësht qUmështi",
+    "mirupAfshim",
+  ]) {
+    for (const marked of row.split(" ")) {
+      const word = marked.toLocaleLowerCase("sq");
+      if ((word.match(/[aeëiouy]/g) ?? []).length > 1) assert.equal(markStress(word), marked);
+    }
+  }
+});
+
+test("the stress mark stands before the whole start of the syllable", () => {
+  for (const [word, ipa] of [["shqipe", "ˈʃtɕipɛ"], ["mëngjes", "mənˈdʑɛs"], ["ambasadë", "ambaˈsaːd"], ["kontratë", "kɔnˈtɾat"], ["dëshmitar", "dəʃmiˈtaɾ"]]) {
+    assert.equal(wordIpa(word), ipa);
+  }
+});
+
+test("sentences for a voice: numbers, names of things and punctuation stay", () => {
+  assert.equal(toSpokenIpa("Si je?"), "/si/ /jɛ/?");
+  assert.equal(toSpokenIpa("Si je, Agim?", { mode: "phrase" }), "/si jɛ/, /aˈɡim/?");
+  assert.equal(toSpokenIpa("Sa kushton kjo?", { mode: "hard" }), "Sa kushton /kjɔ/?");
+  assert.equal(toSpokenIpa("Për 10 minuta jam aty.", { mode: "phrase" }), "/pəɾ/ 10 /miˈnuta jam aˈty/.");
+  assert.match(toSpokenIpa("Cili është fjalëkalimi i Wi-Fi-t?"), /Wi-Fi-/);
+  // before / money
+  assert.match(toSpokenIpa("para derës"), /ˈpaɾa/);
+  assert.match(toSpokenIpa("Dua të dërgoj para."), /paˈɾa/);
+  assert.ok(isHard("jam") && isHard("Qysh") && !isHard("banka"));
+});
+
+test("light spelling only touches what the voice says wrong by itself (listened to on 2026-12-28)", () => {
+  const light = (text: string, variety: Variety = "standard") => toSpokenIpa(text, { variety, mode: "light" });
+  // Right as plain text: stays plain.
+  for (const text of ["Mirëdita, si jeni?", "Dua një çaj pa sheqer, ju lutem.", "Shtëpia ime është afër xhamisë.", "Kam me ardhë nesër në mëngjes."])
+    assert.equal(light(text), text);
+  // Right with help.
+  assert.equal(light("Jam te dera."), "/jam/ te dera.");
+  assert.equal(light("Nalu qitu, t'lutna.", "prishtina"), "/ˈnalu/ /tʃiˈtuː/, t'lutna.");
+  // The versions the owner chose in the second round.
+  const letters = (text: string, variety: Variety = "standard") => toSpokenIpa(text, { variety, mode: "letters" });
+  assert.equal(letters("Qysh je? Çka po bon?", "prishtina"), "Çysh je? Çka po /bɔːn/?");
+  assert.equal(letters("Nalu qitu, t'lutna.", "prishtina"), "/ˈnalʲu/ çitú, t'lutna!");
+  assert.equal(wordIpa("nalu", "prishtina"), "ˈnalu"); // the dictionary shows the real pronunciation
+  assert.equal(letters("A munesh me m'qu n'qit adresë?", "prishtina"), "A munesh me m'çú n'çit adresë?");
+  assert.equal(letters("Jo, jam prej Turqisë."), "Yo, yam prej Turçisë.");
+  assert.equal(letters("Majtas, pastaj djathtas."), "Maytas, pastaj djathtas.");
+  // Third round: gj.
+  assert.equal(letters("Gjithë ditën jam në punë."), "Gjithë ditën yam në punë.");
+  assert.equal(letters("Gjuha shqipe është e bukur."), "/ˈdʑuha/ shçipe është e bukur.");
+  assert.equal(letters("Gjysmë kile djathë, ju lutem."), "Djysmë kile djathë, ju lutem.");
+  assert.equal(letters("në mëngjes"), "në mëngjes");
+});

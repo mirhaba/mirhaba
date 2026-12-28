@@ -13,7 +13,8 @@ import { TERMS_VERSION } from "@/lib/consent";
 import { checkLimit } from "@/lib/rate-limit";
 import { REFERRAL_COOKIE } from "@/lib/referral";
 import { freeWordIds } from "@/lib/content/model";
-import { albanianIn, hasTwoForms } from "@/lib/content/model";
+import { albanianIn, formsOf } from "@/lib/content/model";
+import type { AlbanianForm } from "@/lib/preferences-schema";
 import { getQuickTalk, getTracks } from "@/lib/content/queries";
 import { AccountSettings } from "./account-settings";
 import { Dashboard, type DailyPhrase, type Tab } from "./dashboard";
@@ -124,12 +125,16 @@ function phraseOfTheDay(content: Awaited<ReturnType<typeof getQuickTalk>> | null
   const day = Math.floor(Date.now() / 86_400_000);
   const p = phrases[(day * 7919) % phrases.length];
   const option = p.slot?.[0];
+  const said = (form: AlbanianForm) =>
+    formsOf(p).includes(form) ? albanianIn(p, form).replace("{slot}", option ? albanianIn(option, form) : "…") : undefined;
   return {
     tr: p.tr.replace("{slot}", option?.tr ?? "…"),
     sq: p.sq.replace("{slot}", option?.sq ?? "…"),
-    sqKosovo: hasTwoForms(p) ? albanianIn(p, "kosovan").replace("{slot}", option ? albanianIn(option, "kosovan") : "…") : undefined,
+    sqKosovo: said("kosovan"),
+    sqGheg: said("gheg"),
     audio: option ? undefined : p.audio,
     audioKosovo: option ? undefined : p.audioKosovo,
+    audioGheg: option ? undefined : p.audioGheg,
   };
 }
 

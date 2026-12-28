@@ -78,7 +78,8 @@ export default async function WordAdmin({ params, searchParams }: PageProps<"/ad
               )}
               <Field label="Kind">
                 <Select name="kind" defaultValue={e?.kind ?? (prefill.term_lang === "tr" ? "turkish_slang" : "kosovan")}>
-                  <option value="kosovan">Kosovo dialect form (qysh, çka, bon…)</option>
+                  <option value="kosovan">Kosovo / Prishtina form (qysh, çka, bon…)</option>
+                  <option value="gheg">Gheg form (asht, ban, nji…)</option>
                   <option value="regional">Regional word used in Kosovo (kerr, gepek…)</option>
                   <option value="slang">Slang (quzë, nub…)</option>
                   <option value="loanword">Turkish loanword used in Kosovo</option>
@@ -108,7 +109,10 @@ export default async function WordAdmin({ params, searchParams }: PageProps<"/ad
               <Field label="Standard Albanian">
                 <input name="sq_standard" required defaultValue={e?.sqStandard ?? prefill.sq_standard} className={inputClass} />
               </Field>
-              <Field label="How it's said in Kosovo (if different)">
+              <Field label="Gheg (if different)">
+                <input name="sq_gheg" defaultValue={e?.sqGheg} className={inputClass} />
+              </Field>
+              <Field label="How it's said in Kosovo / Prishtina (if different)">
                 <input name="sq_kosovo" defaultValue={e?.sqKosovo} className={inputClass} />
               </Field>
             </Grid>

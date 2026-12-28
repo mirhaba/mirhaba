@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { MAX_PHRASE_CHARS } from "@/lib/custom-phrases/merge";
 import { saveCustomPhrase, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
 import { callAction } from "@/lib/call-action";
-import { usePreferences } from "@/lib/preferences";
+import { ALBANIAN_FORMS, usePreferences, type AlbanianForm } from "@/lib/preferences";
 import { useEarlyInput } from "@/lib/use-early-input";
 import { useOnline } from "@/lib/use-online";
 import { ErrorText, type Problem } from "./error-text";
@@ -25,7 +25,7 @@ type VoiceTexts = { voiceSearch: string; listening: string; voiceError: string; 
 /** Shared with Quick Talk: the translation can be shown and kept like a phrase. */
 type ShowTexts = Pick<Messages["quickTalk"], "fullScreen" | "fullScreenHint" | "rotateHint" | "phrasesFull" | "saveError">;
 type Direction = "tr-sq" | "sq-tr";
-type Variant = "standard" | "kosovan";
+type Variant = AlbanianForm;
 type Result = { source: string; direction: Direction; variant: Variant; translation: string; notes: { term: string; meaning: string }[] };
 
 /** What someone typed before signing in: kept in this tab only, until they are back. */
@@ -178,23 +178,23 @@ export function Translator({
       </div>
 
       {direction === "tr-sq" && (
-        <div className="fade-in flex items-center gap-3">
+        <div className="fade-in flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span id="variant-label" className="text-[13px] font-medium text-muted">
             {t.style}
           </span>
           <div role="radiogroup" aria-labelledby="variant-label" className="flex rounded-xl bg-surface-2 p-1">
-            {(["kosovan", "standard"] as const).map((v) => (
+            {ALBANIAN_FORMS.map((v) => (
               <button
                 key={v}
                 type="button"
                 role="radio"
                 aria-checked={variant === v}
                 onClick={() => setVariant(v)}
-                className={`pressable h-9 rounded-lg px-4 text-[15px] font-semibold ${
+                className={`pressable min-h-9 rounded-lg px-3 text-[15px] sm:px-4 font-semibold ${
                   variant === v ? "bg-surface text-foreground shadow-card" : "text-muted"
                 }`}
               >
-                {v === "kosovan" ? t.kosovan : t.standard}
+                {t[v]}
               </button>
             ))}
           </div>

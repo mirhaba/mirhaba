@@ -44,6 +44,36 @@ test("the glossary goes into the request sent to the model", () => {
   assert.match(user, /"naber"/);
 });
 
+test("Gheg: its own note and words, and nothing changes for the other two", () => {
+  const ask = (variant: "standard" | "gheg" | "kosovan", text = "Naber?") =>
+    buildUserMessage({ text, direction: "tr-sq", variant, uiLang: "tr", glossary: matchGlossary(text, slang, { direction: "tr-sq", variant }) });
+  assert.match(ask("gheg"), /into Gheg Albanian/);
+  assert.match(ask("gheg"), /Never write "jom, kom/);
+  for (const variant of ["standard", "kosovan"] as const) assert.doesNotMatch(ask(variant), /Gheg "|Target style "Gheg/);
+  assert.match(ask("gheg", "Şimdi geliyorum"), /Gheg "tash"/);
+});
+
+test("words that are only good to understand never tell the model what to write", () => {
+  const to = (text: string, direction: "tr-sq" | "sq-tr") => matchGlossary(text, slang, { direction, variant: "kosovan" }).map((e) => e.slug);
+  for (const [text, slug] of [["Sabah görüşürüz", "sabah"], ["Kusura bakma, geç kaldım", "kusur"], ["Pazar günü gelirim", "pazar"], ["Burada bekle", "qitu"], ["Hesap açmak istiyorum", "hesap"]]) {
+    assert.ok(!to(text, "tr-sq").includes(slug), text);
+  }
+  for (const [text, slug] of [["Nalu qitu", "qitu"], ["Le kusurin", "kusur"], ["Çka asht kjo", "asht"], ["Osht' top!", "top"]]) assert.ok(to(text, "sq-tr").includes(slug), text);
+});
+
+test("ordinary Turkish words never pull an Albanian look-alike into the prompt", () => {
+  // "ve" is an egg in Prishtina, "sen" a thing, "top" great, "na" we.
+  const everyday = "ve sen ben biz siz o bu şu ne kim da de mi çok az var yok gel git al ver dal kal as at et it on üç su ay yaz kış top tel kos sok koş şok dur bak her hep hiç iki gün yol iş ev el göz baş".split(" ");
+  for (const variant of ["standard", "kosovan", "gheg"] as const) {
+    const wrong = everyday.flatMap((word) =>
+      matchGlossary(word, slang, { direction: "tr-sq", variant })
+        .filter((e) => !e.tr.toLocaleLowerCase("tr").split(/[^\p{L}]+/u).includes(word))
+        .map((e) => `${variant}: ${word} → ${e.slug}`),
+    );
+    assert.deepEqual(wrong, []);
+  }
+});
+
 test("short glossary words only match whole words", () => {
   assert.ok(!terms("Nerede kaldın?").includes("çka"));
   assert.ok(!terms("abiye elbise").includes("abi"));

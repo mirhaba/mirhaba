@@ -1,12 +1,13 @@
-// Copies the starter content (src/content/*.ts) into the database: adds what's missing and fills
-// empty fields, never overwrites edits made in the admin dashboard. Same as Admin → Import.
+// Copies the built-in content (src/content) into the database: adds what's missing and fills empty fields, never overwrites
+// edits made in the admin dashboard. Same as Admin → Import.
 //
-//   npm run db:import            (local database, reads .env.local)
+//   npm run db:import            (local database, reads .env.local: everything)
+//   npm run db:import -- --new   (only what was added in December 2026: for a database that is in use)
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY.
 
 import { createClient } from "@supabase/supabase-js";
-import { importStarterContent } from "../src/lib/content/starter.ts";
+import { importNewContent, importStarterContent } from "../src/lib/content/starter.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY;
@@ -16,5 +17,5 @@ if (!url || !key) {
 }
 
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-const report = await importStarterContent(db);
+const report = await (process.argv.includes("--new") ? importNewContent : importStarterContent)(db);
 console.log("Imported:", report);

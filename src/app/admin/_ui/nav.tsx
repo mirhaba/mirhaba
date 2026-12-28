@@ -36,7 +36,7 @@ const items: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin/payments", label: "Payments", Icon: CreditCard },
   { href: "/admin/waitlist", label: "Premium waitlist", Icon: Bell },
   { href: "/admin/activity", label: "Activity log", Icon: Activity },
-  { href: "/admin/import", label: "Import starter content", Icon: Download },
+  { href: "/admin/import", label: "Import content", Icon: Download },
   { href: "/admin/system", label: "System check", Icon: Gauge },
 ];
 

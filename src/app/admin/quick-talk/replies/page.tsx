@@ -31,7 +31,10 @@ export default async function RepliesAdmin() {
               <Field label="Standard Albanian" className="w-44">
                 <input name="sq" lang="sq" defaultValue={r.sq} required maxLength={120} className={inputClass} />
               </Field>
-              <Field label="Kosovar (if different)" className="w-44">
+              <Field label="Gheg (if different)" className="w-44">
+                <input name="sq_gheg" lang="sq" defaultValue={r.sqGheg} maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Prishtina (if different)" className="w-44">
                 <input name="sq_kosovo" lang="sq" defaultValue={r.sqKosovo} maxLength={120} className={inputClass} />
               </Field>
             </ActionForm>
@@ -42,7 +45,7 @@ export default async function RepliesAdmin() {
         ))}
         <Card title="New reply button" className="mt-3">
           <ActionForm action={saveReply} submitLabel="Add reply">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               <Field label="Id" hint="a-z, 0-9, -  e.g. later">
                 <input name="id" required pattern="[a-z0-9\-]{1,80}" className={inputClass} />
               </Field>
@@ -52,7 +55,10 @@ export default async function RepliesAdmin() {
               <Field label="Standard Albanian">
                 <input name="sq" lang="sq" required maxLength={120} className={inputClass} />
               </Field>
-              <Field label="Kosovar Albanian (slang)" hint="Empty if it's the same.">
+              <Field label="Gheg" hint="Empty if it's the same.">
+                <input name="sq_gheg" lang="sq" maxLength={120} className={inputClass} />
+              </Field>
+              <Field label="Prishtina slang" hint="Empty if it's the same.">
                 <input name="sq_kosovo" lang="sq" maxLength={120} className={inputClass} />
               </Field>
             </div>

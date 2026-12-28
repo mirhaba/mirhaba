@@ -34,7 +34,7 @@ export default async function LearnPage({ params }: PageProps<"/[lang]/learn">) 
       <LearnHome
         lang={lang}
         t={t}
-        tracks={tracks.map((tr) => ({ ...tr, units: tr.units.map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, items: [] })) })) }))}
+        tracks={tracks.map((tr) => ({ ...tr, units: tr.units.map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, items: [], guide: undefined })) })) }))}
         wordIds={freeWordIds(tracks)}
       />
       <p className="text-[13px] text-muted">{t.deviceNote}</p>

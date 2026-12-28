@@ -9,10 +9,12 @@ import type { Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { getDictionaryEntries, getSources } from "@/lib/content/queries";
 import type { SlangEntry } from "@/lib/content/model";
+import { toSpokenIpa } from "@/lib/pronunciation/albanian";
 import { dictionaryPath, siteUrl } from "@/lib/site";
+import { albanianReading } from "@/lib/text";
 import { BetaNote } from "@/components/feedback/beta";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
-import { DictionaryList } from "./dictionary-list";
+import { DictionaryList, type ListedWord } from "./dictionary-list";
 import { WordRows } from "./word-rows";
 
 type T = Messages["dictionary"];
@@ -32,6 +34,10 @@ export function wordDescription(entry: SlangEntry, t: T) {
     ks: entry.sqKosovo ?? entry.sqStandard,
   });
 }
+
+/** How the headword sounds: Gheg words in Gheg, everything else the way it is said in Kosovo. "A / B" and "…" as written. */
+const ipaOf = (entry: SlangEntry) =>
+  toSpokenIpa(entry.term.text, { variety: entry.kind === "gheg" ? "gheg" : "prishtina", mode: "phrase" }).replace(/\/(?! )|(?<! )\//g, "");
 
 const languages = (slug?: string) => ({
   tr: dictionaryPath("tr", slug),
@@ -55,6 +61,9 @@ export async function dictionaryIndexMetadata(lang: Locale): Promise<Metadata> {
 
 export async function DictionaryIndexPage({ lang }: { lang: Locale }) {
   const { dictionary: t, beta } = await getDictionary(lang);
+  const listed = (await getDictionaryEntries()).map(
+    ({ slug, kind, term, register, tr, sqStandard, sqKosovo, sqGheg }): ListedWord => ({ slug, kind, term, register, tr, sqStandard, sqKosovo, sqGheg }),
+  );
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -62,7 +71,7 @@ export async function DictionaryIndexPage({ lang }: { lang: Locale }) {
         <p className="mt-1 mb-3 text-[15px] text-muted">{t.subtitle}</p>
         <BetaNote lang={lang} t={beta} feature="dictionary" />
       </div>
-      <DictionaryList lang={lang} t={t} entries={await getDictionaryEntries()} />
+      <DictionaryList lang={lang} t={t} entries={listed} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLd({
@@ -104,6 +113,7 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
   const rows: { label: string; value: string; lang: "tr" | "sq" }[] = [
     { label: t.turkish, value: entry.tr, lang: "tr" },
     { label: t.standard, value: entry.sqStandard, lang: "sq" },
+    ...(entry.sqGheg && entry.sqGheg !== entry.sqStandard ? [{ label: t.gheg, value: entry.sqGheg, lang: "sq" as const }] : []),
     ...(entry.sqKosovo && entry.sqKosovo !== entry.sqStandard ? [{ label: t.kosovo, value: entry.sqKosovo, lang: "sq" as const }] : []),
   ];
 
@@ -123,6 +133,15 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
         <h1 lang={entry.term.lang} className="mt-1 text-[40px] leading-tight font-bold break-words">
           {entry.term.text}
         </h1>
+        {entry.term.lang === "sq" && (
+          <p className="mt-1 text-[17px] text-muted">
+            <span className="sr-only">{t.pronunciation}: </span>
+            {albanianReading(entry.term.text)}{" "}
+            <span lang="sq-fonipa" className="ml-1 text-[15px]">
+              [{ipaOf(entry)}]
+            </span>
+          </p>
+        )}
         <p className="mt-1 text-[17px] text-muted">{wordTitle(entry, t)}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Chip tone={entry.register === "vulgar" ? "accent" : "neutral"}>
@@ -247,7 +266,7 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
           name: entry.term.text,
           inLanguage: entry.term.lang,
           description: entry.meaning[lang],
-          alternateName: [entry.tr, entry.sqStandard, entry.sqKosovo].filter((v): v is string => !!v && v !== entry.term.text),
+          alternateName: [entry.tr, entry.sqStandard, entry.sqGheg, entry.sqKosovo].filter((v): v is string => !!v && v !== entry.term.text),
           url: `${siteUrl}${dictionaryPath(lang, entry.slug)}`,
           inDefinedTermSet: { "@type": "DefinedTermSet", name: t.title, url: `${siteUrl}${dictionaryPath(lang)}` },
         })}

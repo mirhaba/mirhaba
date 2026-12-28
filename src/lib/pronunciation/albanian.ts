@@ -1,0 +1,248 @@
+// How Albanian is pronounced: spelling → IPA, with stress, in the three kinds the site shows. For voices that don't know Albanian
+// (ElevenLabs v4 has no Albanian, but reads IPA between slashes): scripts/generate-audio.ts and scripts/try-voice.ts.
+//
+// Sounds after Coretta, Riverin-Coutlée, Kapia & Nichols, "Northern Tosk Albanian", Journal of the International Phonetic
+// Association 53(3), 2023 (doi 10.1017/S0025100322000044, CC BY 4.0) and Wikipedia's "Help:IPA/Albanian"; what is different in
+// Kosovo after Wikipedia's "Gheg Albanian" and the dialect labels in Wiktionary. tests/pronunciation.test.ts compares the result
+// with the pronunciations given there.
+//
+//  - q and gj are affricates (never plain k, g): [tɕ dʑ] in standard speech, in Kosovo the same as ç and xh [tʃ dʒ].
+//  - ë at the end of a word is not heard; a voiced consonant before it makes the stressed vowel long: derë [deːɾ].
+//  - n before k and g is [ŋ]; ll is dark [ɫ], l clear; r is a tap [ɾ], rr is rolled [r]; y is [y] (Turkish ü), j is [j] (Turkish y).
+//  - Stress is not written in Albanian and can't be read off the spelling alone. It stays on the stem when endings are added.
+//    The rules below cover regular words; STEMS lists the rest. An unknown word may still come out wrong: check it by ear.
+
+export type Variety = "standard" | "gheg" | "prishtina";
+
+const LETTERS: [string, string][] = [
+  ["dh", "ð"], ["gj", "dʑ"], ["ll", "ɫ"], ["nj", "ɲ"], ["rr", "r"], ["sh", "ʃ"], ["th", "θ"], ["xh", "dʒ"], ["zh", "ʒ"],
+  ["a", "a"], ["b", "b"], ["c", "ts"], ["ç", "tʃ"], ["d", "d"], ["e", "ɛ"], ["ë", "ə"], ["f", "f"], ["g", "ɡ"], ["h", "h"], ["i", "i"],
+  ["j", "j"], ["k", "k"], ["l", "l"], ["m", "m"], ["n", "n"], ["o", "ɔ"], ["p", "p"], ["q", "tɕ"], ["r", "ɾ"], ["s", "s"], ["t", "t"],
+  ["u", "u"], ["v", "v"], ["x", "dz"], ["y", "y"], ["z", "z"], ["w", "v"],
+];
+const SOUND = new Map(LETTERS);
+const VOWEL = /^[aeëiouy]$/;
+const isVowel = (letter: string | undefined) => !!letter && VOWEL.test(letter);
+/** In Kosovo q = ç and gj = xh. */
+const KOSOVO: Record<string, string> = { tɕ: "tʃ", dʑ: "dʒ" };
+const VOICED = new Set(["b", "d", "dh", "g", "gj", "l", "ll", "m", "n", "nj", "r", "rr", "v", "x", "xh", "z", "zh", "j"]);
+
+/** The word in letters of the alphabet: "shqip" → sh, q, i, p. */
+function letters(word: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < word.length; i++) {
+    const two = word.slice(i, i + 2);
+    if (two.length === 2 && SOUND.has(two)) {
+      out.push(two);
+      i++;
+    } else if (SOUND.has(word[i])) out.push(word[i]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Stress
+
+/** Endings that never take the stress from the stem. */
+const ENDING =
+  /^(?:|[aeëiou]|ja|je|jen|jes|jet|jën|jës|n|t|në|të|s|së|sh|ve|vet|ut|un|uni|in|it|ish|is|ën|ës|ët|et|at|ave|eve|ëve|ive|ash|esh|ësh|in[ëe]|inj|m|më|mi|ni|im|ëm|ëmë|nin|nit|nte|te|ta|tën|tës|tat|un[ëi]|os|on|or|ur|ura|urit?|r|ri|rit|rin|ra|rat|re|rën|rës|rave|l|li|lit|lin|la|lat|h|sha|she|shin|shit|shim|hen|hem|hesh|het|hemi|heni|em|emi|eni|en|esh|ej|eja|ohu|u|eje|n[ëi]n|jnë|jmë|j)$/;
+
+/**
+ * Stems whose stress the rules would get wrong, or not know: the stressed vowel has an accent (ë́ = ë + accent). A word gets this
+ * stress when it is the stem or the stem with one of the endings above.
+ */
+const STEMS = `
+  aí ajó atá ató atë́ atý atjé këtá këtó këtë́ këtú atú kështú ashtú asgjë́ asnjë́ ndonjë́ dikú diçká gjithçká gjithséj sidó sapó sepsé përsé përsërí
+  edhé apó taní këndéj sivjét njëzét dyzét vërtét aló
+  shtëpí njerí kufí fjalí kredí taksí urí alergjí bashkí baterí begatí energjí farmací fotografí kënaqësí kokëfortësí llogarí policí porosí
+  rëndësí shalqí shqipërí shtetësí stuhí turqí turshí xhamí zotërí çmendurí pavarësí lirí partí mirësí dashurí bukurí qershí gjithësí historí
+  tregó telefonó ndihmó dërgó shikó nxitó shqetësó punó mësó provó kërkó
+  babá vëllá budallá kalá shaká qirá xhaxhá kinemá kafené xhezvé 
+  ahmét avokát bankomát bakshísh hajdút jastë́k kujdés krevát kusúr mëkát mëngjés mirëmëngjés pëlqén pirún prizrén problém qytét rehát rubinét
+  shëndét termín internét tualét bilét
+  qúmësht çélës árr bárn lój príndër kikirík autobús fëmíj obórr líndj skúqur
+  flútur páko pákoj párking éuro májtas djáthtas ánash fálas
+  asnjí njizét zjarrmí kukú pushó kallxó qikjó qiký qatý pagú nálu ndálu úlu lójn bójau dërgú parkú tóruen rúej shkúemj
+  éjan garancí gjeografí hápen kurséj kryeqytét lagështí liqén majmún megjithatë́ mrekullí qeverí qíell shkathtësí arrín ujít
+  belésh rakí kabúll jabanxhí dyqanxhí qiraxhí myzhdé bilé marifét hilé zahmét
+  avllí axhamí belá bereqét dynjá fukará hajrlí havá hyzmét ibrét komshí kësmét legén muhabét múnden múneni múndem myshterí pomfrít qerratá
+  rahát sahát sakát shporét shtéker shrafcíger tepsí terzí ustá zanát çarshí çádërr shtruár
+  díell míell dúar grúa përzíer mérren qúhen shíhemi mbájen mbúshen úlun lúanim lúan júaj túaj múaj mirupáfshim pýet pikëpýetj shkëlqýesh
+`;
+
+type Stem = { text: string; at: number };
+const ACCENT = "\u0301";
+const stems: Stem[] = STEMS.split(/\s+/)
+  .filter(Boolean)
+  .map((marked) => {
+    const d = marked.normalize("NFD").replace(/e\u0308/g, "ë").replace(/c\u0327/g, "ç");
+    const at = d.indexOf(ACCENT) - 1;
+    return { text: d.replace(ACCENT, ""), at };
+  })
+  .sort((a, b) => b.text.length - a.text.length);
+
+/** Endings that carry the stress themselves, and where: punój, punúar, shkóva, mësúes, përdóret… */
+const STRESSED_ENDINGS: [RegExp, number][] = [
+  [/(?:oj|on|ojmë|oni|ojnë|ova|ove|oi|osh|ojë|oja|oje|onte|onim|onit|onin|ofsh|oftë|ofshi|ofshin|ohem|ohesh|ohet|ohemi|oheni|ohen|ohej)$/, 0],
+  [/(?:uart|uar|uara|uam|uat|uan|uaj|uajmë|uani|uajnë|ues|uese|uesi|uesin|uesit|uesja|uesen|uesit)$/, 0],
+  [/(?:uem|ueme|ue|uej|uen|uet|uejtë|uert)$/, 0], // Gheg: shkúe, pagúe, i lëndúem
+  [/(?:yer|yen|yet|ye|oe)$/, 0], // krýe, dýer, vóe
+  [/(?:im|imi|imin|imit|ime|imet|imeve)$/, 0],
+  [/(?:tar|tari|tarë|tare|tarin|tarit|tor|tori|torë|tore|torja|torin|torit|tarja)$/, 1],
+  [/(?:isht|ist|isti|iste|istë|or|ore|ar|are|ier|iere|al|ale|iv|ive|ant|ent|ion|ioni|ionin|ionit)$/, 0],
+  [/(?:ia|inë|isë|ie|ive)$/, 0],
+];
+
+/** Which vowel of the word (position in its letters) is stressed. */
+function stressed(word: string, all: string[]): number {
+  const nuclei = all.flatMap((l, i) => (isVowel(l) ? [i] : []));
+  if (nuclei.length <= 1) return nuclei[0] ?? -1;
+  /** Position in the spelling → position in the letters. */
+  const letterAt = (at: number) => {
+    let seen = 0;
+    for (let i = 0; i < all.length; i++) {
+      if (at < seen + all[i].length) return i;
+      seen += all[i].length;
+    }
+    return all.length - 1;
+  };
+  const stem = stems.find((s) => word.startsWith(s.text) && ENDING.test(word.slice(s.text.length)));
+  if (stem) return letterAt(stem.at);
+  for (const [ending, offset] of STRESSED_ENDINGS) {
+    const at = word.search(ending);
+    // -ua- carries the stress even in short words (rúaj, shkúam); the others only after another syllable (not "lója", "jónë").
+    if (at > 0 && ("uyo".includes(word[at]) && /[aeëiouy]/.test(word[at + 1] ?? "") || /[aeëiouy]/.test(word.slice(0, at + offset)))) return letterAt(at + offset);
+  }
+  // Verbs as they are said in Prishtina: me punú, me vazhdú. (Nouns in -u end in -ku, -gu, -hu: shóku.)
+  if (/[^aeëiouykghq]u$/.test(word)) return nuclei[nuclei.length - 1];
+  const last = nuclei[nuclei.length - 1];
+  const before = nuclei[nuclei.length - 2];
+  const open = last === all.length - 1;
+  // Open last syllable: an ending, or a weak vowel. Closed: only the weak endings leave the stress further left.
+  if (open || /(?:ë[a-zç]{1,2}|ur|ull|in|it|un|ut|at|et|en|em|esh|es|ej|ish)$/.test(word)) return before;
+  return last;
+}
+
+/** Clusters a syllable can start with, for the place of the stress mark: "pɾiˈʃtin", "komˈpjuteɾ". */
+const ONSET = /^(?:s|sh|z|zh)?(?:[pbtdkgfvhmqcç]|th|dh|gj|xh)?(?:r|l|j|ll)?$/;
+
+// ---------------------------------------------------------------- Words
+
+/** Spoken otherwise than written, by variety. */
+const SAID: Partial<Record<Variety, Record<string, string>>> = {
+  gheg: { asht: "aːʃt" },
+  prishtina: { "osht'": "ɔːʃt", osht: "ɔːʃt", "o'": "ɔː", bon: "bɔːn" },
+};
+
+const clean = (raw: string) => raw.toLocaleLowerCase("sq").replace(/’/g, "'").normalize("NFC");
+
+/** Letters and stressed vowel. The short words glued to the front don't count for the stress: n'qytét, t'lútna, m'pëlqén. */
+function analyse(word: string): { all: string[]; at: number } {
+  const [, front = "", rest = word] = /^((?:[a-zç]{1,2}')+)(.*[aeëiouy].*)$/.exec(word) ?? [];
+  const head = letters(front.replace(/'/g, ""));
+  const tail = letters(rest.replace(/'/g, ""));
+  const at = stressed(rest.replace(/'/g, ""), tail);
+  return { all: [...head, ...tail], at: at < 0 ? at : at + head.length };
+}
+
+/** One word, without slashes: "shqip" → "ʃtɕip", "punoj" → "puˈnɔj". */
+export function wordIpa(raw: string, variety: Variety = "standard"): string {
+  const word = clean(raw);
+  const said = SAID[variety]?.[word];
+  if (said) return said;
+  const { all, at } = analyse(word);
+  const nuclei = all.filter(isVowel).length;
+  let sounds = all.map((l) => SOUND.get(l)!);
+
+  for (let i = 0; i < all.length - 1; i++) if (all[i] === "n" && (all[i + 1] === "k" || all[i + 1] === "g")) sounds[i] = "ŋ";
+  if (variety !== "standard") sounds = sounds.map((s) => KOSOVO[s] ?? s);
+
+  // The silent ë at the end (not in "një", "zë", "gjë", where it is the only vowel, or where it is stressed).
+  const end = all.length - 1;
+  if (all[end] === "ë" && nuclei > 1 && at !== end) {
+    sounds[end] = "";
+    if (at === end - 2 && VOICED.has(all[end - 1]) && at >= 0) sounds[at] += "ː";
+  } else if (variety === "prishtina" && at === end && /(?:u|a|o)$/.test(all[end]) && nuclei > 1) sounds[end] += "ː"; // me punu, me pagu
+
+  if (nuclei > 1 && at >= 0) {
+    let start = at;
+    while (start > 0 && !isVowel(all[start - 1]) && (start === at || ONSET.test(all.slice(start - 1, at).join("")))) start--;
+    // Never leave the whole cluster to the next syllable when only a part can start one.
+    sounds[start] = `ˈ${sounds[start]}`;
+  }
+  return sounds.join("");
+}
+
+/** The word with its stressed vowel in capitals ("shtëpi" → "shtëpI"): to read a list over. */
+export function markStress(raw: string): string {
+  const { all, at } = analyse(clean(raw));
+  return all.map((l, i) => (i === at ? l.toLocaleUpperCase("sq") : l)).join("");
+}
+
+// ---------------------------------------------------------------- Sentences for a voice
+
+/**
+ * How much of a sentence is spelled out for the voice. "light": only what v4 says wrong by itself, as IPA. "letters": the same words,
+ * but with letters it does read right (qitu → çitu). "hard": every word with a difficult letter. "words": all. "phrase": all, in one piece.
+ * The owner listened on 2026-12-28: "words" and "phrase" were never right, "letters" was best in every sentence.
+ */
+export type IpaMode = "light" | "letters" | "hard" | "words" | "phrase";
+
+/** Not Albanian words: read by the voice as they are. */
+const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
+
+/**
+ * Letters that sound otherwise in most languages a voice may guess: q, x, c, ç, j, y, ë, and the pairs dh, gj, nj, th, xh, zh, ll.
+ * The corrected ElevenLabs recordings (scripts/audio-edited.json) all contain one of them: "jam", "jo", "majtas", "qysh", "muj".
+ */
+export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
+
+/** What v4 gets wrong by itself: q (said as k), j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
+const WRONG_BY_ITSELF = /q|^j|^gj|^(?:m[au]j|buj|ejv)|^(?:bon|nalu)$/i;
+/** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
+const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
+export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
+
+/** Only right in IPA, also in "letters": "bon" sounded French, "gjuha" is best with [dʑ], "nalu" had an English l. */
+const ONLY_IPA = /^(?:bon|nalu|gjuh.*)$/i;
+/** For the voice only: not how the word is written in IPA, but what makes v4 say it right (soft l). */
+const FOR_THE_VOICE: Record<string, string> = { nalu: "ˈnalʲu" };
+
+/** The same sounds in letters v4 reads right: ç as in "çaj", dj as in "djathtas", y as in Turkish; ú where a short word in -u is stressed (qitú). */
+const respell = (word: string) =>
+  word
+    .replace(/(?<=q.*)u$/i, "ú")
+    .replace(/(?<![ngd])j/gi, (j) => (j === "J" ? "Y" : "y"))
+    .replace(/gj/g, "dj").replace(/Gj/g, "Dj")
+    .replace(/q/g, "ç").replace(/Q/g, "Ç");
+
+/** "para": money is pará (after a verb, or before "në dorë"), "before" is pára (para derës). */
+const MONEY = /^\s*(?:$|[.,!?;:…]|(?:në|n')\s*dorë|të vogla|për)/iu;
+
+/**
+ * An Albanian sentence with its words in IPA between slashes, as ElevenLabs v4 reads them:
+ * "Si je?" → "/si/ /jɛ/?". Numbers, punctuation and foreign words stay.
+ */
+export function toSpokenIpa(text: string, { variety = "standard", mode = "words" }: { variety?: Variety; mode?: IpaMode } = {}): string {
+  const normal = text.normalize("NFC").replace(/’/g, "'");
+  // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
+  const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
+  // "Stop here" to a driver: with a full stop v4 says it too softly.
+  if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
+  const spoken = pieces.map((piece, i) => {
+    if (i % 2 === 0) return { ipa: false, text: piece };
+    if (AS_WRITTEN.test(piece) || /^\p{Lu}{1,3}$/u.test(piece)) return { ipa: false, text: piece };
+    if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };
+    if ((mode === "light" || mode === "letters") && !needsHelp(piece)) return { ipa: false, text: piece };
+    if (mode === "letters" && !ONLY_IPA.test(piece)) return { ipa: false, text: respell(piece) };
+    const money = piece.toLowerCase() === "para" && i > 1 && MONEY.test(pieces.slice(i + 1).join(""));
+    const forTheVoice = mode === "letters" ? FOR_THE_VOICE[piece.toLowerCase()] : undefined;
+    if (forTheVoice) return { ipa: true, text: forTheVoice };
+    return { ipa: true, text: money ? "paˈɾa" : wordIpa(piece, /^gjuh/i.test(piece) ? "standard" : variety) };
+  });
+  if (mode !== "phrase") return spoken.map((p) => (p.ipa ? `/${p.text}/` : p.text)).join("");
+  // Words that follow each other share one pair of slashes, so the voice keeps the melody of the sentence.
+  return spoken
+    .map((p) => (p.ipa ? `/${p.text}/` : p.text))
+    .join("")
+    .replace(/\/ \//g, " ");
+}

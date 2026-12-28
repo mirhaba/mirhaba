@@ -2,11 +2,9 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { savesData } from "@/lib/saves-data";
 
 const enabled = () => process.env.NODE_ENV === "production" && "serviceWorker" in navigator;
-
-/** People with "data saver" on didn't ask for background downloads: they get sounds and pages when they open them. */
-const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
 /** While developing: a worker left from `npm run start` on the same address would keep serving its old files. */
 async function removeLeftovers() {
@@ -21,7 +19,7 @@ async function tell(message: { type: string; [key: string]: unknown }) {
 }
 
 /**
- * Registers /sw.js in production, hands it the files this page already loaded, asks it to keep the audio,
+ * Registers /sw.js in production, hands it the files this page already loaded, asks it to refresh the list of sounds,
  * and reports every page that is opened: tapping a link doesn't reload the page, so the service worker
  * wouldn't notice, and the page would be missing the next time the app is opened offline.
  */
@@ -39,7 +37,7 @@ export function ServiceWorker() {
           .map((e) => e.name)
           .filter((u) => u.startsWith(location.origin));
         await tell({ type: "CACHE_URLS", urls });
-        // Albanian and Turkish audio for Quick Talk and lessons, so "Listen" works offline too.
+        // The list of sounds; the pages ask for the sounds themselves (keepSounds in quick-talk/speak.ts).
         if (!savesData()) await tell({ type: "CACHE_AUDIO" });
       })
       .catch(() => {

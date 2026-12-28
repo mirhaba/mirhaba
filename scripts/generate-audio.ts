@@ -1,11 +1,10 @@
 // Generates the audio the app plays when there is no recorded native audio, with ElevenLabs v4 or Azure Speech:
-//  - Albanian: every Quick Talk phrase (standard and Kosovar, each fill-in option too) and every lesson word.
+//  - Albanian: every Quick Talk phrase (standard, Gheg and Prishtina, each fill-in option too) and every lesson word.
 //  - Both: Quick Talk reply buttons (read to the person holding the phone).
 //  - Turkish: Quick Talk phrases (dashboard card)
 //    and every lesson word (the "Learn Turkish" course). Phones' own Turkish voices vary a lot
 //    and some Androids have none until it is downloaded.
-//  - Both: every form of every dictionary word (listening there is part of Premium). Listed apart in the
-//    index, so phones don't download them in advance for offline use.
+//  - Both: every form of every dictionary word (listening there is part of Premium). Listed apart in the index.
 //
 //   npm run audio:generate              (reads .env.local; only new texts)
 //   npm run audio:generate -- --prune   (also deletes files no text uses any more)
@@ -18,6 +17,9 @@
 // ELEVENLABS_LANGS says which languages ElevenLabs reads (default "tr,sq"; "tr" for Turkish only, "none" for neither);
 // Azure reads the rest. Eleven v4 has no Albanian: it refuses the language code "sq", so Albanian is sent without one.
 // v4 then guesses the language and mispronounces some short phrases. The owner chose it knowing that (2026-12-24).
+// ELEVENLABS_IPA tells v4 how Albanian sounds: words are sent in phonetic spelling (src/lib/pronunciation/albanian.ts), which v4
+// reads between slashes. "letters" (default, chosen by the owner by ear: only the words it says wrong, in letters it reads right), "light"
+// (those words in IPA), "hard" (every difficult word), "words", "phrase" (whole sentences in one piece) or "off" (the text as it is written). Listen first with `npm run audio:try`, then choose.
 // Some of these recordings were corrected by hand (scripts/audio-edited.json): this script lists them and leaves them alone.
 // Voices: ELEVENLABS_VOICE (Albanian) and ELEVENLABS_VOICE_TR, both voice IDs. Needs ELEVENLABS_API_KEY.
 // The Free plan is non-commercial: before Premium goes on sale, make all files again on a paid plan (README, "Licence").
@@ -33,6 +35,7 @@ import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { audioKey, normalizeForAudio, type AudioIndex, type AudioLang } from "../src/lib/audio-key.ts";
+import { toSpokenIpa, type IpaMode, type Variety } from "../src/lib/pronunciation/albanian.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
@@ -71,6 +74,8 @@ const SARAH = "EXAVITQu4vr4xnSDxMaL";
 const elevenVoices: Record<AudioLang, string> = { sq: env("ELEVENLABS_VOICE") || SARAH, tr: env("ELEVENLABS_VOICE_TR") || SARAH };
 for (const voice of Object.values(elevenVoices)) if (!/^\w+$/.test(voice)) fail(`"${voice}" is not an ElevenLabs voice ID.`);
 const usesEleven = (lang: AudioLang) => elevenLangs.includes(lang);
+const ipaMode = env("ELEVENLABS_IPA") || "letters";
+if (!["off", "light", "letters", "hard", "words", "phrase"].includes(ipaMode)) fail(`ELEVENLABS_IPA: "${ipaMode}" is not one of off, light, letters, hard, words, phrase.`);
 
 if (!url || !secret) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
 
@@ -99,30 +104,35 @@ const db = createClient(url, secret, { auth: { persistSession: false, autoRefres
 
 type Variant = { lang: string; dialect: string; text: string };
 type PhraseRow = {
-  slots: { sq: string; tr: string; sqKosovo?: string }[] | null;
+  slots: { sq: string; tr: string; sqKosovo?: string; sqGheg?: string }[] | null;
   expressions: { variants: Variant[] } | null;
   reply_buttons: { expressions: { variants: Variant[] } | null }[] | null;
 };
 
-type Wanted = { text: string; lang: AudioLang; places: Set<Place> };
+/** `variety`: which Albanian it is, for the pronunciation. */
+type Wanted = { text: string; lang: AudioLang; places: Set<Place>; variety: Variety };
+const varietyOf = (dialect: string): Variety => (dialect === "gheg" || dialect === "prishtina" ? dialect : "standard");
+/** Lessons in a dialect, by track. */
+const TRACK_VARIETY: Record<string, Variety> = { "gheg-albanian": "gheg", "kosovo-speech": "prishtina" };
 
 async function wantedTexts(): Promise<Map<string, Wanted>> {
   const wanted = new Map<string, Wanted>();
-  const add = (t: string, lang: AudioLang, place: Place) => {
+  const add = (t: string, lang: AudioLang, place: Place, variety: Variety = "standard") => {
     const text = normalizeForAudio(t);
     if (!text) return;
     const key = audioKey(text, lang);
     const known = wanted.get(key);
     if (known) known.places.add(place);
-    else wanted.set(key, { text, lang, places: new Set([place]) });
+    else wanted.set(key, { text, lang, places: new Set([place]), variety });
   };
   const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
     if (v.lang !== "sq" && v.lang !== "tr") return;
     const lang = v.lang;
-    // Kosovar Albanian (dialect "gheg") uses the options as they are said in Kosovo.
-    const option = (s: NonNullable<PhraseRow["slots"]>[number]) => (v.dialect === "gheg" && s.sqKosovo) || s[lang];
-    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang, "quick-talk");
-    else add(v.text, lang, "quick-talk");
+    // Prishtina and Gheg use the options as they are said there.
+    const option = (s: NonNullable<PhraseRow["slots"]>[number]) =>
+      (v.dialect === "prishtina" && s.sqKosovo) || (v.dialect === "gheg" && s.sqGheg) || s[lang];
+    if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang, "quick-talk", varietyOf(v.dialect));
+    else add(v.text, lang, "quick-talk", varietyOf(v.dialect));
   };
 
   const phrases = await db.from("phrases").select("slots, expressions(variants(lang, dialect, text)), reply_buttons(expressions(variants(lang, dialect, text)))");
@@ -133,20 +143,24 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
     for (const r of p.reply_buttons ?? []) for (const v of r.expressions?.variants ?? []) addVariant(v, null);
   }
 
-  const items = await db.from("lesson_items").select("sq, tr");
-  if (items.error) fail(`Reading lesson words failed: ${items.error.message}`);
-  for (const i of items.data) {
-    add(i.sq, "sq", "lessons");
-    add(i.tr, "tr", "lessons");
+  // The database hands out at most 1000 rows at a time.
+  for (let from = 0, more = true; more; from += 1000) {
+    const items = await db.from("lesson_items").select("sq, tr, lessons(units(courses(slug)))").order("id").range(from, from + 999);
+    if (items.error) fail(`Reading lesson words failed: ${items.error.message}`);
+    for (const i of items.data as unknown as { sq: string; tr: string; lessons: { units: { courses: { slug: string } | null } | null } | null }[]) {
+      add(i.sq, "sq", "lessons", TRACK_VARIETY[i.lessons?.units?.courses?.slug ?? ""]);
+      add(i.tr, "tr", "lessons");
+    }
+    more = items.data.length === 1000;
   }
 
   // The "test the voice" button in Preferences.
-  add("Mirëdita, qysh jeni?", "sq", "quick-talk");
+  add("Mirëdita, qysh jeni?", "sq", "quick-talk", "prishtina");
 
   const words = await db.from("expressions").select("variants(lang, dialect, text)").like("category", "slang:%");
   if (words.error) fail(`Reading the dictionary failed: ${words.error.message}`);
   for (const w of words.data as { variants: Variant[] }[]) {
-    for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, "dictionary");
+    for (const v of w.variants) if (v.lang === "sq" || v.lang === "tr") add(v.text, v.lang, "dictionary", varietyOf(v.dialect));
   }
   return wanted;
 }
@@ -196,13 +210,20 @@ async function synthesize(text: string, lang: AudioLang): Promise<Buffer> {
 /** Thrown when the plan's characters are used up: what was made so far still goes into the index. */
 class OutOfCredits extends Error {}
 
-async function synthesizeEleven(text: string, lang: AudioLang): Promise<Buffer> {
+/** What ElevenLabs gets to read. */
+function elevenText({ text, lang, variety }: Pick<Wanted, "text" | "lang" | "variety">): string {
+  const spoken = spokenText(text);
+  return lang === "sq" && ipaMode !== "off" ? toSpokenIpa(spoken, { variety, mode: ipaMode as IpaMode }) : spoken;
+}
+
+async function synthesizeEleven(wanted: Wanted): Promise<Buffer> {
+  const { lang } = wanted;
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${elevenVoices[lang]}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": elevenKey, "Content-Type": "application/json" },
       // The seed keeps the voice alike from one short phrase to the next. v4 answers 400 to language_code "sq".
-      body: JSON.stringify({ text: spokenText(text), model_id: "eleven_v4", seed: 7, ...(lang === "sq" ? {} : { language_code: lang }) }),
+      body: JSON.stringify({ text: elevenText(wanted), model_id: "eleven_v4", seed: 7, ...(lang === "sq" ? {} : { language_code: lang }) }),
     });
     if (res.ok) return Buffer.from(await res.arrayBuffer());
     const answer = await res.text();
@@ -233,9 +254,9 @@ let missing = [...wanted]
 
 // ElevenLabs bills what it reads aloud: keep within --max-chars.
 let chars = 0;
-missing = missing.filter(([, { text, lang }]) => {
-  if (!usesEleven(lang)) return true;
-  const length = spokenText(text).length;
+missing = missing.filter(([, w]) => {
+  if (!usesEleven(w.lang)) return true;
+  const length = elevenText(w).length;
   if (chars + length > maxChars) return false;
   chars += length;
   return true;
@@ -249,7 +270,10 @@ for (const lang of ["sq", "tr"] as const) {
 }
 if (chars) console.log(`ElevenLabs characters needed: ${chars}.`);
 if (dry) {
-  for (const [, { text, lang }] of missing) console.log(`  [${lang}] ${text}`);
+  for (const [, w] of missing) {
+    const sent = usesEleven(w.lang) ? elevenText(w) : w.text;
+    console.log(`  [${w.lang}] ${w.text}${sent !== w.text ? `   ${sent}` : ""}`);
+  }
   process.exit(0);
 }
 
@@ -274,7 +298,7 @@ await Promise.all(
     for (let next = queue.shift(); next && !problem; next = queue.shift()) {
       const [key, w] = next;
       try {
-        save(key, w, await synthesizeEleven(w.text, w.lang));
+        save(key, w, await synthesizeEleven(w));
       } catch (error) {
         problem = error instanceof OutOfCredits ? "The ElevenLabs plan has no characters left. The rest keeps the voice it has now." : (error as Error).message;
       }

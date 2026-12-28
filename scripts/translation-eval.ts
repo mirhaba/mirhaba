@@ -133,7 +133,7 @@ ${error.message}`);
 const concurrency = tpm ? 1 : Math.max(1, Number(args.concurrency) || (onGroq ? 4 : 2));
 
 async function runCase(c: EvalCase): Promise<CaseResult> {
-  const glossary = matchGlossary(c.source, slang);
+  const glossary = matchGlossary(c.source, slang, { direction: c.direction, variant: c.variant });
   const base = { id: c.id, source: c.source, expected: c.expected, glossary: glossary.map((g) => g.term.text) };
   try {
     const result = await pacedTranslation(

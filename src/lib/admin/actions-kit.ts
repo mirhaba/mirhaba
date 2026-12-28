@@ -1,5 +1,6 @@
 import "server-only";
-import { refresh, updateTag } from "next/cache";
+import { refresh, revalidateTag, updateTag } from "next/cache";
+import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONTENT_TAG, UI_TEXT_TAG } from "@/lib/content/queries";
 import { requireAdmin, type Admin } from "./auth";
@@ -64,10 +65,22 @@ export function checkSaved(result: { data: unknown[] | null; error: { message: s
 
 /** After any content change: the public site shows it on the next request. */
 export function refreshContent() {
-  updateTag(CONTENT_TAG);
+  showChange(CONTENT_TAG);
 }
 export function refreshUiText() {
-  updateTag(UI_TEXT_TAG);
+  showChange(UI_TEXT_TAG);
+}
+
+/**
+ * Twice: a page that was being made at the very moment of the change may have read the old text and still be stored after it,
+ * and would then stay old until the next change. A moment later such pages are finished, and the second round catches them.
+ */
+function showChange(tag: string) {
+  updateTag(tag);
+  after(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    revalidateTag(tag, { expire: 0 });
+  });
 }
 
 // ---- Form helpers

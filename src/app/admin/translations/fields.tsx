@@ -4,7 +4,7 @@ import { Field, Grid, Select, textareaClass } from "../_ui/ui";
 export type FixedTranslation = {
   id: string;
   direction: "tr-sq" | "sq-tr";
-  variant: "standard" | "kosovan";
+  variant: "standard" | "gheg" | "kosovan";
   source_text: string;
   translation: string;
   notes: { term: string; meaning_tr?: string; meaning_sq?: string }[];
@@ -24,7 +24,8 @@ export function FixedTranslationFields({ value }: { value?: FixedTranslation }) 
         </Field>
         <Field label="Albanian style (Turkish → Albanian only)">
           <Select name="variant" defaultValue={value?.variant ?? "kosovan"}>
-            <option value="kosovan">Kosovan</option>
+            <option value="kosovan">Prishtina</option>
+            <option value="gheg">Gheg</option>
             <option value="standard">Standard</option>
           </Select>
         </Field>

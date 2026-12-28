@@ -11,7 +11,8 @@ export const metadata = { title: "Dictionary" };
 export const instant = false;
 
 const KIND_LABEL = {
-  kosovan: "Kosovo dialect",
+  kosovan: "Kosovo / Prishtina form",
+  gheg: "Gheg form",
   regional: "Regional word",
   slang: "Slang",
   loanword: "Turkish loanword",
@@ -26,7 +27,7 @@ export default async function DictionaryAdmin({ searchParams }: PageProps<"/admi
   const shown = entries.filter(
     (e) =>
       (!kind || e.kind === kind) &&
-      (!needle || normalizeForSearch(`${e.slug} ${e.term.text} ${e.tr} ${e.sqStandard} ${e.sqKosovo ?? ""}`).includes(needle)),
+      (!needle || normalizeForSearch(`${e.slug} ${e.term.text} ${e.tr} ${e.sqStandard} ${e.sqKosovo ?? ""} ${e.sqGheg ?? ""}`).includes(needle)),
   );
 
   return (
@@ -64,7 +65,7 @@ export default async function DictionaryAdmin({ searchParams }: PageProps<"/admi
         items={shown.map((e) => ({
           href: `/admin/dictionary/${e.slug}`,
           title: e.term.text,
-          subtitle: `${e.tr} · ${e.sqKosovo ?? e.sqStandard}`,
+          subtitle: `${e.tr} · ${e.sqKosovo ?? e.sqGheg ?? e.sqStandard}`,
           meta: (
             <span className="flex gap-1">
               <Badge>{KIND_LABEL[e.kind]}</Badge>

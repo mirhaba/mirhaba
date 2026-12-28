@@ -43,3 +43,6 @@ next-env.d.ts
 
 # /brag launch-video output (also keeps Tailwind from scanning its browser profile)
 brag-output*/
+
+# listening tests (npm run audio:try)
+/audio-try/

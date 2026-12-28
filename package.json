@@ -16,7 +16,8 @@
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\"",
     "eval": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings scripts/translation-eval.ts",
     "eval:check": "node --experimental-strip-types --no-warnings scripts/translation-eval-check.ts",
-    "audio:generate": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/generate-audio.ts"
+    "audio:generate": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/generate-audio.ts",
+    "audio:try": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings scripts/try-voice.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.16.0",

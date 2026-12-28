@@ -12,6 +12,12 @@
 // Where possible items reuse Quick Talk phrases and dictionary words.
 
 import type { Bilingual } from "./quick-talk";
+import { albanianGrammar } from "./more/grammar-albanian.ts";
+import { turkishGrammar } from "./more/grammar-turkish.ts";
+import { dialogues } from "./more/dialogues.ts";
+import { albanianLevel2, albanianPronunciation, turkishLevel2 } from "./more/grammar-2.ts";
+import { newTracks as topicTracks, newUnits } from "./more/topics.ts";
+import { wordsTrack } from "./more/topics-2.ts";
 
 export type Item = {
   /** Stable id: progress and weak-word stats are keyed by it, so never reuse or rename. */
@@ -27,6 +33,8 @@ export type Lesson = {
   title: Bilingual;
   /** The real-life situation this lesson is for. */
   situation: Bilingual;
+  /** Grammar lessons: the rules shown before the exercises (marks: src/lib/learn/guide.ts). */
+  guide?: Bilingual;
   items: Item[];
 };
 
@@ -43,11 +51,24 @@ export type Track = {
   title: Bilingual;
   description: Bilingual;
   /** Lucide icon key, see TRACK_ICONS in the learn home. */
-  icon: "plane" | "map" | "message";
+  icon: "plane" | "map" | "message" | "book" | "briefcase" | "heart" | "mountain";
   units: Unit[];
 };
 
-export const tracks: Track[] = [
+/** Alphabet and grammar from zero: one for each course. */
+export const grammarTracks: Track[] = [
+  {
+    ...albanianGrammar,
+    units: [...albanianGrammar.units.map((u, i) => (i ? u : { ...u, lessons: [...u.lessons, ...albanianPronunciation] })), albanianLevel2],
+  },
+  { ...turkishGrammar, units: [...turkishGrammar.units, turkishLevel2] },
+];
+
+/** Tracks added in December 2026, besides the grammar courses and the new units of the first tracks. */
+export const newTracks: Track[] = [dialogues, wordsTrack, ...topicTracks];
+
+/** The first lessons. More were added in December 2026: src/content/more. */
+export const firstTracks: Track[] = [
   {
     slug: "before-you-move",
     title: { tr: "Taşınmadan önce", sq: "Para se të vish" },
@@ -257,6 +278,13 @@ export const tracks: Track[] = [
       },
     ],
   },
+];
+
+/** Everything: the grammar courses first, then the first tracks with their new units, then the new tracks. */
+export const tracks: Track[] = [
+  ...grammarTracks,
+  ...firstTracks.map((track) => ({ ...track, units: [...track.units, ...(newUnits[track.slug] ?? [])] })),
+  ...newTracks,
 ];
 
 export type LessonRef = { track: Track; unit: Unit; lesson: Lesson; index: number };

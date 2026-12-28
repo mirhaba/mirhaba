@@ -52,7 +52,7 @@ jobs:
             echo "TRANSLATION_MOCK=1"
           } > .env.local
 
-      # The database tests count the starter content (11 categories, 72 phrases…).
+      # The database tests count the starter content (28 categories, 391 phrases…).
       - run: npm run db:import
       - run: npx supabase test db
 

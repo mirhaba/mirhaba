@@ -15,16 +15,18 @@ export function courseOf(direction: Direction): Course {
   return direction === "sq-tr" ? "tr" : "sq";
 }
 
-/** Tracks that only make sense for learning Albanian (Kosovan slang) are left out of the Turkish course. */
-const ALBANIAN_ONLY_TRACKS = new Set(["kosovo-speech"]);
+/** Tracks that only make sense for learning Albanian (its grammar, Gheg, Kosovan slang) are left out of the Turkish course. */
+const ALBANIAN_ONLY_TRACKS = new Set(["kosovo-speech", "gheg-albanian", "albanian-grammar"]);
+/** …and the grammar of Turkish out of the Albanian one. */
+const TURKISH_ONLY_TRACKS = new Set(["turkish-grammar"]);
 
-export function tracksFor(tracks: Track[], course: Course): Track[] {
-  return course === "sq" ? tracks : tracks.filter((t) => !ALBANIAN_ONLY_TRACKS.has(t.slug));
+/** The only course a track belongs to. Undefined: it works in both directions. */
+export function onlyCourse(track: Track): Course | undefined {
+  return ALBANIAN_ONLY_TRACKS.has(track.slug) ? "sq" : TURKISH_ONLY_TRACKS.has(track.slug) ? "tr" : undefined;
 }
 
-/** Lessons of these tracks are always taught as Albanian, whatever course the learner has chosen. */
-export function isAlbanianOnly(track: Track): boolean {
-  return ALBANIAN_ONLY_TRACKS.has(track.slug);
+export function tracksFor(tracks: Track[], course: Course): Track[] {
+  return tracks.filter((t) => (onlyCourse(t) ?? course) === course);
 }
 
 /** Ids as the learner's statistics know them, from the plain word ids of the lessons. */
@@ -32,10 +34,13 @@ export function statIds(wordIds: string[], course: Course): Set<string> {
   return new Set(course === "sq" ? wordIds : wordIds.map((id) => `${TURKISH_PREFIX}${id}`));
 }
 
-/** The item as the player should see it in this course. Notes explain Albanian words, so the Turkish course drops them. */
-export function itemFor(item: Item, course: Course): Item {
+/**
+ * The item as the player should see it in this course. Notes explain Albanian words, so the Turkish course drops them,
+ * except in lessons made for it (`keepNote`).
+ */
+export function itemFor(item: Item, course: Course, keepNote = false): Item {
   if (course === "sq") return item;
-  return { id: `${TURKISH_PREFIX}${item.id}`, sq: item.tr, tr: item.sq };
+  return { id: `${TURKISH_PREFIX}${item.id}`, sq: item.tr, tr: item.sq, ...(keepNote && item.note ? { note: item.note } : {}) };
 }
 
 /** Lesson slug used for progress on this device (and mapped back to slug + course when syncing). */

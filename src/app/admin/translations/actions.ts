@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ALBANIAN_FORMS } from "@/lib/preferences-schema";
 import { adminAction, check, checkSaved, jsonList, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
 /** Fixed translations are read per request by the Translate action, so no cache refresh is needed. */
@@ -10,7 +11,7 @@ export async function saveFixedTranslation(_: ActionResult, form: FormData): Pro
   const result = await adminAction({ action: id ? "translation.fixed.update" : "translation.fixed.create", target: id || undefined }, async ({ admin, db }) => {
     const direction = str(form, "direction");
     if (!["tr-sq", "sq-tr"].includes(direction)) throw new UserError("Pick a direction.");
-    const variant = direction === "sq-tr" ? "standard" : str(form, "variant") === "kosovan" ? "kosovan" : "standard";
+    const variant = direction === "sq-tr" ? "standard" : (ALBANIAN_FORMS.find((f) => f === str(form, "variant")) ?? "standard");
     const notes = jsonList<Record<string, string>>(form, "notes")
       .map((n) => ({ term: (n.term ?? "").trim(), meaning_tr: (n.meaning_tr ?? "").trim(), meaning_sq: (n.meaning_sq ?? "").trim() }))
       .filter((n) => n.term);

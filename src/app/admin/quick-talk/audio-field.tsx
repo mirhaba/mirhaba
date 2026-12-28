@@ -28,7 +28,7 @@ export function AudioField({
 }: {
   /** Name of the form field with the recording's address. */
   name: string;
-  /** Which text is recorded: the standard or the Kosovar one. */
+  /** Which text is recorded: the standard, the Gheg or the Prishtina one. */
   form: AlbanianForm;
   phraseId?: string;
   /** The saved text to read out; without one there is nothing to record yet. */

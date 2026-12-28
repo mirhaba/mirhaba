@@ -45,7 +45,7 @@ import { Toast } from "@/components/toast";
 import { getInviteInfo, retryInvite, type InviteInfo } from "./actions";
 
 /** The phrase of the day; the recordings are left out for fill-in phrases. */
-export type DailyPhrase = { tr: string; sq: string; sqKosovo?: string; audio?: string; audioKosovo?: string };
+export type DailyPhrase = { tr: string; sq: string; sqKosovo?: string; sqGheg?: string; audio?: string; audioKosovo?: string; audioGheg?: string };
 export type Tab = "overview" | "preferences" | "account";
 const TABS: Tab[] = ["overview", "preferences", "account"];
 

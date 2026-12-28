@@ -1,5 +1,6 @@
 "use server";
 
+import { ALBANIAN_FORMS } from "@/lib/preferences-schema";
 import { adminAction, check, checkSaved, ok, required, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
 /**
@@ -20,7 +21,7 @@ export async function reviewReport(_: ActionResult, form: FormData): Promise<Act
         await db.from("fixed_translations").upsert(
           {
             direction,
-            variant: direction === "sq-tr" ? "standard" : str(form, "variant") === "standard" ? "standard" : "kosovan",
+            variant: direction === "sq-tr" ? "standard" : (ALBANIAN_FORMS.find((f) => f === str(form, "variant")) ?? "kosovan"),
             source_text: required(form, "source", "Original text", 1000),
             translation: required(form, "translation", "Correct translation", 4000),
             created_by: admin.id,

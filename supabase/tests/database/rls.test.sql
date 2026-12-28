@@ -42,8 +42,8 @@ select is(
   (select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity),
   0, 'RLS is enabled on every public table');
 
-select is((select count(*)::int from phrase_categories), 11, 'seed: 11 Quick Talk categories');
-select is((select count(*)::int from phrases), 72, 'seed: 72 Quick Talk phrases');
+select is((select count(*)::int from phrase_categories), 28, 'seed: 28 Quick Talk categories');
+select is((select count(*)::int from phrases), 391, 'seed: 391 Quick Talk phrases');
 select is((select count(*)::int from plans where active), 2, 'seed: monthly + yearly plans');
 select is((select price_eur from plans where id = 'yearly'), 57.50::numeric, 'yearly plan is €57.50');
 
@@ -57,7 +57,7 @@ select is((select role::text from profiles where id = '00000000-0000-0000-0000-0
 
 -- ---------- Anonymous visitor ----------
 select pg_temp.act_as_anon();
-select ok((select count(*) from phrases) = 72, 'anon can read Quick Talk phrases');
+select ok((select count(*) from phrases) = 391, 'anon can read Quick Talk phrases');
 select ok((select count(*) from plans) = 2, 'anon can read plans');
 select is((select count(*)::int from profiles), 0, 'anon sees no profiles');
 select throws_ok($$ insert into phrases (slug, category_id, expression_id) select 'x', category_id, expression_id from phrases limit 1 $$, '42501', null, 'anon cannot write content');

@@ -1,7 +1,7 @@
 import "server-only";
 import index from "../../../public/audio/tts/index.json";
 import { audioKey, audioKeysFor, type AudioLang } from "@/lib/audio-key";
-import { fillSlot, hasTwoForms, phraseIn, type Phrase, type QuickTalkContent, type SlangEntry, type Track } from "@/lib/content/model";
+import { fillSlot, formsOf, phraseIn, type Phrase, type QuickTalkContent, type SlangEntry, type Track } from "@/lib/content/model";
 
 const { keys, dictionary = [] } = index as { keys: string[]; dictionary?: string[] };
 const generated = new Set([...keys, ...dictionary]);
@@ -9,8 +9,8 @@ const generated = new Set([...keys, ...dictionary]);
 /** Same rule as the app's player (speak.ts): the text's own file, or the one of its standard spelling. */
 const hasFile = (text: string, lang: AudioLang) => audioKeysFor(text, lang).some((key) => generated.has(key));
 
-/** The phrase in standard Albanian and, where it is different, the way it is said in Kosovo. */
-const forms = (p: Phrase) => (hasTwoForms(p) ? [p, phraseIn(p, "kosovan")] : [p]);
+/** The phrase in standard Albanian and, where they are different, in Gheg and the way it is said in Prishtina. */
+const forms = (p: Phrase) => formsOf(p).map((form) => phraseIn(p, form));
 
 /** Every Albanian text one form can become: the phrase itself, or one per fill-in option. */
 const albanianTexts = (p: Phrase) => (p.slot?.length ? p.slot.map((s) => fillSlot(p.sq, s.sq)) : [p.sq]);
@@ -37,7 +37,7 @@ export const wordIsSilent = (word: { sq: string }) => !hasFile(word.sq, "sq");
 export function silentContent({ categories }: QuickTalkContent, tracks: Track[], words: SlangEntry[]) {
   return {
     /** Dictionary words with at least one Albanian form that has no file. (Listening there is part of Premium.) */
-    dictionary: words.filter((w) => [w.sqStandard, w.sqKosovo].some((form) => form && !hasFile(form, "sq"))).length,
+    dictionary: words.filter((w) => [w.sqStandard, w.sqKosovo, w.sqGheg].some((form) => form && !hasFile(form, "sq"))).length,
     phrases: categories.flatMap((c) => c.phrases.flatMap((p) => silentForms(p).map((form) => ({ text: form.sq, href: `/admin/quick-talk/${c.slug}/${p.id}` })))),
     words: tracks.flatMap((t) =>
       t.units.flatMap((u) => u.lessons.flatMap((l) => l.items.filter(wordIsSilent).map((i) => ({ text: i.sq, href: `/admin/lessons/${l.slug}` })))),

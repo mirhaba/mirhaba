@@ -112,6 +112,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             lessonsNOne: t.prefs.lessonsNOne,
             albanianLabel: t.prefs.albanianLabel,
             albanianHint: t.prefs.albanianHint,
+            albanianGheg: t.prefs.albanianGheg,
+            albanianGhegHint: t.prefs.albanianGhegHint,
             albanianKosovan: t.prefs.albanianKosovan,
             albanianKosovanHint: t.prefs.albanianKosovanHint,
             albanianStandard: t.prefs.albanianStandard,
