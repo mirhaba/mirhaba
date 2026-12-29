@@ -223,12 +223,19 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("gjarpër"), "/ˈdʑaɾpəɾ/");
   assert.equal(letters("gjithë"), "gjithë");
   assert.equal(letters("ujk"), "/ujk/");
+  assert.equal(letters("Flm", "prishtina"), "/fələˈmə/");
+  assert.equal(letters("Sps.", "prishtina"), "/səpəˈsə/.");
+  assert.equal(letters("Tung", "gheg"), "Tung!");
+  assert.equal(letters("Sjena pa moti", "prishtina"), "S'jena pa moti");
+  assert.equal(letters("i sjellshëm"), "i sjellshëm");
   assert.equal(letters("yll"), "üll");
   // The last ë after j: right as text, never in IPA.
   for (const text of ["mijë", "ujë", "nevojë", "Kushton pesë mijë euro."]) assert.equal(letters(text), text);
   assert.equal(letters("një mijë"), "një mijëë");
   assert.equal(wordIpa("mijë"), "ˈmijə");
   assert.match(sentenceBefore("re") ?? "", /qiellin/);
-  assert.equal(sentenceBefore("Jam te dera."), undefined);
+  assert.ok(sentenceBefore("Ruju mirë.") && sentenceBefore("Ruju për veti.") && sentenceBefore("Shihemi më vonë"));
+  assert.equal(sentenceBefore("Kushton pesë mijë euro për muaj."), undefined);
+  assert.equal(sentenceBefore("Nalu qitu, t'lutna."), undefined);
   assert.ok(isShort("lule") && isShort("jam / kam") && !isShort("Jam te dera."));
 });

@@ -13,6 +13,7 @@
 //   npm run audio:generate -- --only=quick-talk,dictionary   (places: quick-talk, dictionary, lessons)
 //   npm run audio:generate -- --lang=tr   (one language: sq or tr)
 //   npm run audio:generate -- --max-chars=500   (ElevenLabs bills by character: stop before this many)
+//   npm run audio:generate -- --texts=list.json   (only these: [{"text":"Si jeni?","lang":"sq","variety":"standard"}]; reads no database)
 //
 // ELEVENLABS_LANGS says which languages ElevenLabs reads (default "tr,sq"; "tr" for Turkish only, "none" for neither);
 // Azure reads the rest. Eleven v4 has no Albanian: it refuses the language code "sq", so Albanian is sent without one.
@@ -77,7 +78,9 @@ const usesEleven = (lang: AudioLang) => elevenLangs.includes(lang);
 const ipaMode = env("ELEVENLABS_IPA") || "letters";
 if (!["off", "light", "letters", "hard", "words", "phrase"].includes(ipaMode)) fail(`ELEVENLABS_IPA: "${ipaMode}" is not one of off, light, letters, hard, words, phrase.`);
 
-if (!url || !secret) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
+const textsFile = option("texts");
+if (textsFile && prune) fail("--texts and --prune don't go together: --prune would delete every other sound.");
+if (!textsFile && (!url || !secret)) fail("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
 
 const OUT = join(process.cwd(), "public", "audio", "tts");
 const V4 = join(OUT, "v4");
@@ -100,7 +103,7 @@ function fail(message: string): never {
 
 // ---------------------------------------------------------------- Texts
 
-const db = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+const db = createClient(url || "http://localhost", secret || "none", { auth: { persistSession: false, autoRefreshToken: false } });
 
 type Variant = { lang: string; dialect: string; text: string };
 type PhraseRow = {
@@ -134,6 +137,12 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
     if (v.text.includes("{slot}")) for (const s of slots ?? []) add(v.text.replace("{slot}", option(s)), lang, "quick-talk", varietyOf(v.dialect));
     else add(v.text, lang, "quick-talk", varietyOf(v.dialect));
   };
+
+  if (textsFile) {
+    const list = JSON.parse(readFileSync(textsFile, "utf8")) as { text: string; lang: AudioLang; variety?: Variety; place?: Place }[];
+    for (const { text, lang, variety, place } of list) add(text, lang, place ?? "quick-talk", variety);
+    return wanted;
+  }
 
   const phrases = await db.from("phrases").select("slots, expressions(variants(lang, dialect, text)), reply_buttons(expressions(variants(lang, dialect, text)))");
   if (phrases.error) fail(`Reading phrases failed: ${phrases.error.message}`);

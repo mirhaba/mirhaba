@@ -62,7 +62,7 @@ written in "gjithë", as /dʑ/ in "gjuha", and as dj in other words (gjysmë →
 gets an exclamation mark ("Nalu qitu, t'lutna!"), "nalu" needs a soft l, and telling v4 to use an Albanian accent did not help. A slight accent stays: "Sarah"
 never learned Albanian. Phrases that matter most are best recorded by a native speaker (Admin → Quick Talk).
 
-Single words (29 December 2026): without a sentence v4 can't tell the language and says "flutur" in French or "gur" in English. So one or two words
+Single words (29 December 2026): without a sentence v4 can't tell the language and says "flutur" in French or "gur" in English. So up to five words
 are sent with an Albanian sentence as `previous_text` (not heard, not billed; `ALBANIAN_BEFORE`). That was right for 16 of 20 difficult words; "erë",
 "ujk" and words with gj at the start ("djarpër" was read d + j) need phonetic spelling, c is written ts, x is written dz and yll is written üll.
 Of 21 random texts made this way 19 were right. The ë at the end is heard after a vowel and j (mijë, ujë, nevojë):

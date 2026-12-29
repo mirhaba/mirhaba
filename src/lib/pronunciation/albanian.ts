@@ -69,6 +69,9 @@ const STEMS = `
   díell míell dúar grúa përzíer mérren qúhen shíhemi mbájen mbúshen úlun lúanim lúan júaj túaj múaj mirupáfshim pýet pikëpýetj shkëlqýesh
 `;
 
+/** Abbreviations: the names of the letters, said as one word (chosen by the owner). */
+const LETTER_NAMES: Record<string, string> = { flm: "/fələˈmə/", sps: "/səpəˈsə/" };
+
 type Stem = { text: string; at: number };
 const ACCENT = "\u0301";
 const stems: Stem[] = STEMS.split(/\s+/)
@@ -234,11 +237,15 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
+  if (mode === "letters" && /^tung$/i.test(normal.trim())) return "Tung!"; // without "!" it sounded like "Tëng"
   // "Stop here" to a driver: with a full stop v4 says it too softly.
   if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
   const spoken = pieces.map((piece, i) => {
     if (i % 2 === 0) return { ipa: false, text: piece };
     if (AS_WRITTEN.test(piece) || /^\p{Lu}{1,3}$/u.test(piece)) return { ipa: false, text: piece };
+    if (LETTER_NAMES[piece.toLowerCase()]) return { ipa: false, text: LETTER_NAMES[piece.toLowerCase()] };
+    // "Sjena" is s' + jena, not one sound as in "sjell".
+    if (mode === "letters" && /^sj(?:ena|emi|am|om|anë|on)$/i.test(piece)) return { ipa: false, text: `${piece[0]}'${piece.slice(1)}` };
     if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };
     // "një mijë" lost its last ë; alone or in a sentence the word is right as it is.
     if (mode === "letters" && short && i > 1 && /^mijë$/i.test(piece)) return { ipa: false, text: `${piece}ë` };
@@ -259,7 +266,7 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
 }
 
 /**
- * Said silently before a single word (ElevenLabs `previous_text`: not heard, not billed). Without a sentence around it v4 can't tell which
+ * Said silently before a short text (ElevenLabs `previous_text`: not heard, not billed). Without a sentence around it v4 can't tell which
  * language a word is, and says "flutur" in French and "gur" in English. With it, 16 of 20 such words were right (owner, 2026-12-29).
  */
 export const ALBANIAN_BEFORE = "Përshëndetje! Sot mësojmë shqip. Fjala e parë në gjuhën shqipe është:";
@@ -267,7 +274,11 @@ export const ALBANIAN_BEFORE = "Përshëndetje! Sot mësojmë shqip. Fjala e par
 const BEFORE: Record<string, string> = { re: "Shiko qiellin! Atje lart është një" };
 
 /** The sentence to send before this Albanian text, if it needs one. */
-export const sentenceBefore = (text: string) => BEFORE[text.trim().toLowerCase()] ?? (isShort(text) ? ALBANIAN_BEFORE : undefined);
+export const sentenceBefore = (text: string) =>
+  BEFORE[text.trim().toLowerCase()] ??
+  // Up to five words: "Ruju mirë." was right with it, "Ruju për veti." wrong without. "Nalu qitu, t'lutna!" was chosen without it.
+  (countWords(text) <= 5 && !/^nalu /i.test(text) ? ALBANIAN_BEFORE : undefined);
 
 /** One or two words ("lule", "jam / kam"): too short to be recognised as Albanian. */
-export const isShort = (text: string) => (text.match(/\p{L}+(?:'\p{L}*)*/gu) ?? []).length <= 2;
+export const isShort = (text: string) => countWords(text) <= 2;
+const countWords = (text: string) => (text.match(/\p{L}+(?:'\p{L}*)*/gu) ?? []).length;
