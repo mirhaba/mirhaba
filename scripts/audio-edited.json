@@ -53,7 +53,7 @@
  },
  "1867079695e0ed73": {
   "text": "A muj me marr pa recetë?",
-  "version": 2
+  "version": 3
  },
  "09175cfaf3d4b2a9": {
   "text": "A muj me pru ni përkthyes?",
@@ -97,7 +97,7 @@
  },
  "1b8093ade1e84ea3": {
   "text": "Qysh duhet me përdor këtë ilaç?",
-  "version": 3
+  "version": 4
  },
  "21eada5790419e0c": {
   "text": "Jam nga Turqia.",
@@ -181,6 +181,14 @@
  },
  "ece94fd934ff976e": {
   "text": "Tung",
+  "version": 2
+ },
+ "017cd8b30fec6588": {
+  "text": "Po m'dhem qitu.",
+  "version": 2
+ },
+ "c97bdae7048ceca0": {
+  "text": "A mund ta marr pa recetë?",
   "version": 2
  }
 }

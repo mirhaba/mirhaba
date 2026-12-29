@@ -226,6 +226,8 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Flm", "prishtina"), "/fələˈmə/");
   assert.equal(letters("Sps.", "prishtina"), "/səpəˈsə/.");
   assert.equal(letters("Tung", "gheg"), "Tung!");
+  assert.equal(letters("Po du me caktu ni termin.", "prishtina"), "Po du me tsaktú ni termín.");
+  assert.equal(letters("Dua të caktoj një termin."), "Dua të tsaktoj një termín.");
   // Deliveries, second round.
   assert.equal(letters("Pakon e lash te kojshia.", "prishtina"), "Pákon e lash te kojshia.");
   assert.equal(letters("M'fal se kom mu vonu pak.", "prishtina"), "M'fal se kom mu vonú pak.");
@@ -250,7 +252,7 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(wordIpa("mijë"), "ˈmijə");
   assert.match(sentenceBefore("re") ?? "", /qiellin/);
   assert.ok(sentenceBefore("Ruju mirë.") && sentenceBefore("Ruju për veti.") && sentenceBefore("Shihemi më vonë"));
-  assert.equal(sentenceBefore("Kushton pesë mijë euro për muaj."), undefined);
+  assert.ok(sentenceBefore("Qysh duhet me përdor këtë ilaç?") && sentenceBefore("Nuk po e gjej adresën. A mundeni me ma çue vendndodhjen?"));
   assert.equal(sentenceBefore("Nalu qitu, t'lutna."), undefined);
   assert.ok(isShort("lule") && isShort("jam / kam") && !isShort("Jam te dera."));
 });

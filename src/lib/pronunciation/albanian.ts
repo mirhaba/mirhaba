@@ -221,7 +221,7 @@ const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
 export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
 
 /** What v4 gets wrong by itself: q (said as k), c and x, j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
-const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^(?:vonu|bon|nalu|erë|ujk)$/i;
+const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^termin|^(?:vonu|bon|nalu|erë|ujk)$/i;
 /** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
 const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
 export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
@@ -237,8 +237,9 @@ const FOR_THE_VOICE: Record<string, string> = { nalu: "ˈnalʲu" };
 const respell = (word: string) =>
   word
     .replace(/^(p)a(?=ko)/i, "$1á").replace(/^vonu$/i, (w) => `${w.slice(0, -1)}ú`) // the o was wrong without the stress
+    .replace(/^(term)i(?=n)/i, "$1í") // termín, not términ
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
-    .replace(/(?<=q.*)u$/i, "ú")
+    .replace(/(?<=[qc].*)u$/i, "ú")
     // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
     .replace(/^j|(?<=^(?:m[au]|bu|e))j/gi, (j) => (j === "J" ? "Y" : "y"))
     .replace(/gj/g, "dj").replace(/Gj/g, "Dj")
@@ -291,18 +292,19 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
 }
 
 /**
- * Said silently before a short text (ElevenLabs `previous_text`: not heard, not billed). Without a sentence around it v4 can't tell which
+ * Said silently before a text (ElevenLabs `previous_text`: not heard, not billed). Without a sentence around it v4 can't tell which
  * language a word is, and says "flutur" in French and "gur" in English. With it, 16 of 20 such words were right (owner, 2026-12-29).
  */
 export const ALBANIAN_BEFORE = "Përshëndetje! Sot mësojmë shqip. Fjala e parë në gjuhën shqipe është:";
 /** "re" (cloud) had a rolled rr after that sentence, but not after this one. */
 const BEFORE: Record<string, string> = { re: "Shiko qiellin! Atje lart është një" };
 
-/** The sentence to send before this Albanian text, if it needs one. */
+/** The sentence to send before this Albanian text. */
 export const sentenceBefore = (text: string) =>
   BEFORE[text.trim().toLowerCase()] ??
-  // Up to five words: "Ruju mirë." was right with it, "Ruju për veti." wrong without. "Nalu qitu, t'lutna!" was chosen without it.
-  (countWords(text) <= 5 && !/^nalu /i.test(text) ? ALBANIAN_BEFORE : undefined);
+  // Every text, however long: each limit (2, 4, 5 words) left out sentences that were wrong without it and right with it.
+  // Only "Nalu qitu, t'lutna!" was chosen without it.
+  (/^nalu /i.test(text) ? undefined : ALBANIAN_BEFORE);
 
 /** One or two words ("lule", "jam / kam"): too short to be recognised as Albanian. */
 export const isShort = (text: string) => countWords(text) <= 2;
