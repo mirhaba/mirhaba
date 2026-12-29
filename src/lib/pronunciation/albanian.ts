@@ -158,7 +158,8 @@ export function wordIpa(raw: string, variety: Variety = "standard"): string {
 
   // The silent ë at the end (not in "një", "zë", "gjë", where it is the only vowel, or where it is stressed).
   const end = all.length - 1;
-  if (all[end] === "ë" && nuclei > 1 && at !== end) {
+  // Heard after a vowel and j: mijë, fëmijë.
+  if (all[end] === "ë" && nuclei > 1 && at !== end && !(all[end - 1] === "j" && isVowel(all[end - 2]))) {
     sounds[end] = "";
     if (at === end - 2 && VOICED.has(all[end - 1]) && at >= 0) sounds[at] += "ː";
   } else if (variety === "prishtina" && at === end && /(?:u|a|o)$/.test(all[end]) && nuclei > 1) sounds[end] += "ː"; // me punu, me pagu
@@ -196,23 +197,29 @@ const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
  */
 export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
 
-/** What v4 gets wrong by itself: q (said as k), j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
-const WRONG_BY_ITSELF = /q|^j|^gj|^(?:m[au]j|buj|ejv)|^(?:bon|nalu)$/i;
+/** What v4 gets wrong by itself: q (said as k), c and x, j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
+const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^(?:bon|nalu|erë|ujk)$/i;
 /** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
 const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
 export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
 
 /** Only right in IPA, also in "letters": "bon" sounded French, "gjuha" is best with [dʑ], "nalu" had an English l. */
-const ONLY_IPA = /^(?:bon|nalu|gjuh.*)$/i;
+const ONLY_IPA = /^(?:bon|nalu|erë|ujk|gjuh.*)$/i;
+/** Alone or in pairs, v4 reads "djarpër" as d + j: there every word with gj at the start is spelled in IPA, with a soft l (gjel). */
+const GJ_ALONE = /^gj(?!ith)/i;
 /** For the voice only: not how the word is written in IPA, but what makes v4 say it right (soft l). */
 const FOR_THE_VOICE: Record<string, string> = { nalu: "ˈnalʲu" };
 
-/** The same sounds in letters v4 reads right: ç as in "çaj", dj as in "djathtas", y as in Turkish; ú where a short word in -u is stressed (qitú). */
+/** The same sounds in letters v4 reads right: ç as in "çaj", ts for c, dz for x, dj as in "djathtas", y as in Turkish; ú where a short word in -u is stressed (qitú). */
 const respell = (word: string) =>
   word
+    .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
     .replace(/(?<=q.*)u$/i, "ú")
-    .replace(/(?<![ngd])j/gi, (j) => (j === "J" ? "Y" : "y"))
+    // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
+    .replace(/^j|(?<=^(?:m[au]|bu|e))j/gi, (j) => (j === "J" ? "Y" : "y"))
     .replace(/gj/g, "dj").replace(/Gj/g, "Dj")
+    .replace(/c/g, "ts").replace(/C/g, "Ts")
+    .replace(/x(?!h)/g, "dz").replace(/X(?!h)/g, "Dz")
     .replace(/q/g, "ç").replace(/Q/g, "Ç");
 
 /** "para": money is pará (after a verb, or before "në dorë"), "before" is pára (para derës). */
@@ -226,13 +233,17 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   const normal = text.normalize("NFC").replace(/’/g, "'");
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
+  const short = isShort(normal);
   // "Stop here" to a driver: with a full stop v4 says it too softly.
   if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
   const spoken = pieces.map((piece, i) => {
     if (i % 2 === 0) return { ipa: false, text: piece };
     if (AS_WRITTEN.test(piece) || /^\p{Lu}{1,3}$/u.test(piece)) return { ipa: false, text: piece };
     if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };
+    // "një mijë" lost its last ë; alone or in a sentence the word is right as it is.
+    if (mode === "letters" && short && i > 1 && /^mijë$/i.test(piece)) return { ipa: false, text: `${piece}ë` };
     if ((mode === "light" || mode === "letters") && !needsHelp(piece)) return { ipa: false, text: piece };
+    if (mode === "letters" && short && GJ_ALONE.test(piece)) return { ipa: true, text: wordIpa(piece).replace(/l/g, "lʲ") };
     if (mode === "letters" && !ONLY_IPA.test(piece)) return { ipa: false, text: respell(piece) };
     const money = piece.toLowerCase() === "para" && i > 1 && MONEY.test(pieces.slice(i + 1).join(""));
     const forTheVoice = mode === "letters" ? FOR_THE_VOICE[piece.toLowerCase()] : undefined;
@@ -246,3 +257,17 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
     .join("")
     .replace(/\/ \//g, " ");
 }
+
+/**
+ * Said silently before a single word (ElevenLabs `previous_text`: not heard, not billed). Without a sentence around it v4 can't tell which
+ * language a word is, and says "flutur" in French and "gur" in English. With it, 16 of 20 such words were right (owner, 2026-12-29).
+ */
+export const ALBANIAN_BEFORE = "Përshëndetje! Sot mësojmë shqip. Fjala e parë në gjuhën shqipe është:";
+/** "re" (cloud) had a rolled rr after that sentence, but not after this one. */
+const BEFORE: Record<string, string> = { re: "Shiko qiellin! Atje lart është një" };
+
+/** The sentence to send before this Albanian text, if it needs one. */
+export const sentenceBefore = (text: string) => BEFORE[text.trim().toLowerCase()] ?? (isShort(text) ? ALBANIAN_BEFORE : undefined);
+
+/** One or two words ("lule", "jam / kam"): too short to be recognised as Albanian. */
+export const isShort = (text: string) => (text.match(/\p{L}+(?:'\p{L}*)*/gu) ?? []).length <= 2;

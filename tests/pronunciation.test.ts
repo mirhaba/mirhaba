@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHard, markStress, toSpokenIpa, wordIpa, type Variety } from "../src/lib/pronunciation/albanian.ts";
+import { isHard, isShort, markStress, sentenceBefore, toSpokenIpa, wordIpa, type Variety } from "../src/lib/pronunciation/albanian.ts";
 
 /** Different transcribers, one notation: [ɽ ɹ] = ɾ, [lˠ] = ɫ, [ɜ] = ə, [e o] = ɛ ɔ, /c ɟ/ = tɕ dʑ; ties, dots and (optional) sounds left out. */
 const same = (ipa: string) =>
@@ -210,4 +210,25 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Gjuha shqipe është e bukur."), "/ˈdʑuha/ shçipe është e bukur.");
   assert.equal(letters("Gjysmë kile djathë, ju lutem."), "Djysmë kile djathë, ju lutem.");
   assert.equal(letters("në mëngjes"), "në mëngjes");
+  // Single words (29 December): right as text after an Albanian sentence, or only in IPA.
+  for (const word of ["flutur", "gur", "lule", "llambë", "nuse", "orë", "rrush", "sy", "thikë", "zog", "derë", "bletë", "shi"]) assert.equal(letters(word), word);
+  assert.equal(letters("cirk"), "tsirk");
+  assert.equal(letters("xixëllonjë"), "dzidzëllonjë");
+  assert.equal(letters("xhaketë"), "xhaketë");
+  assert.equal(letters("qen"), "çen");
+  assert.equal(letters("jetoj"), "yetoj");
+  assert.equal(letters("lexoj"), "ledzoj");
+  assert.equal(letters("erë"), "/ˈɛːɾ/");
+  assert.equal(letters("gjel"), "/dʑɛlʲ/");
+  assert.equal(letters("gjarpër"), "/ˈdʑaɾpəɾ/");
+  assert.equal(letters("gjithë"), "gjithë");
+  assert.equal(letters("ujk"), "/ujk/");
+  assert.equal(letters("yll"), "üll");
+  // The last ë after j: right as text, never in IPA.
+  for (const text of ["mijë", "ujë", "nevojë", "Kushton pesë mijë euro."]) assert.equal(letters(text), text);
+  assert.equal(letters("një mijë"), "një mijëë");
+  assert.equal(wordIpa("mijë"), "ˈmijə");
+  assert.match(sentenceBefore("re") ?? "", /qiellin/);
+  assert.equal(sentenceBefore("Jam te dera."), undefined);
+  assert.ok(isShort("lule") && isShort("jam / kam") && !isShort("Jam te dera."));
 });

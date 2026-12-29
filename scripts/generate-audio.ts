@@ -35,7 +35,7 @@ import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { audioKey, normalizeForAudio, type AudioIndex, type AudioLang } from "../src/lib/audio-key.ts";
-import { toSpokenIpa, type IpaMode, type Variety } from "../src/lib/pronunciation/albanian.ts";
+import { sentenceBefore, toSpokenIpa, type IpaMode, type Variety } from "../src/lib/pronunciation/albanian.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
@@ -218,12 +218,13 @@ function elevenText({ text, lang, variety }: Pick<Wanted, "text" | "lang" | "var
 
 async function synthesizeEleven(wanted: Wanted): Promise<Buffer> {
   const { lang } = wanted;
+  const before = lang === "sq" ? { previous_text: sentenceBefore(spokenText(wanted.text)) } : {};
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${elevenVoices[lang]}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": elevenKey, "Content-Type": "application/json" },
       // The seed keeps the voice alike from one short phrase to the next. v4 answers 400 to language_code "sq".
-      body: JSON.stringify({ text: elevenText(wanted), model_id: "eleven_v4", seed: 7, ...(lang === "sq" ? {} : { language_code: lang }) }),
+      body: JSON.stringify({ text: elevenText(wanted), model_id: "eleven_v4", seed: 7, ...before, ...(lang === "sq" ? {} : { language_code: lang }) }),
     });
     if (res.ok) return Buffer.from(await res.arrayBuffer());
     const answer = await res.text();
