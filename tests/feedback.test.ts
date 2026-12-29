@@ -83,10 +83,13 @@ test("every feature has its Beta note and its question, in both languages", () =
 
 test("the guide and the FAQ name the buttons exactly as they appear", () => {
   for (const lang of ["tr", "sq"] as const) {
-    const { beta, feedback, footer, help, faq } = messages[lang];
+    const { app, beta, feedback, footer, help, faq } = messages[lang];
     const steps = help.sections.feedback.steps.join(" ");
     for (const label of [beta.label, footer.feedback, feedback.send, feedback.fix.open]) assert.ok(steps.includes(`“${label}”`), `${lang}: ${label}`);
-    assert.ok(faq.items.at(-1).a.includes(`“${footer.feedback}”`), `${lang}: FAQ`);
+    const answers: { q: string; a: string }[] = faq.items;
+    const answer = (about: RegExp) => answers.find((item) => about.test(item.q))?.a ?? "";
+    assert.ok(answer(/beta/i).includes(`“${footer.feedback}”`), `${lang}: FAQ, beta`);
+    assert.ok(answer(/uygulamanız|aplikacion/i).includes(`“${app.footer}”`), `${lang}: FAQ, phone app`);
   }
 });
 

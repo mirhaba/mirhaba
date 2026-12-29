@@ -292,6 +292,29 @@ async function readTracks(by: ReadBy): Promise<Track[]> {
 
 export const UI_TEXT_TAG = "ui-text";
 
+export type SiteSettings = {
+  /** New accounts are told that they get Premium as a gift. Switched in Admin → Users & Premium. */
+  earlyPremium: boolean;
+};
+
+export const getSiteSettings = () => readSiteSettings(readBy());
+
+async function readSiteSettings(by: ReadBy): Promise<SiteSettings> {
+  "use cache";
+  cacheTag(UI_TEXT_TAG, by);
+  try {
+    const { data, error } = await publicDb().from("site_settings").select("key, value");
+    if (error) throw error;
+    cacheLife("max");
+    return { earlyPremium: data.find((r) => r.key === "early_premium")?.value !== false };
+  } catch (error) {
+    // Also while the database doesn't have migration 20261229120000 yet: ask again soon.
+    console.error("content: site settings failed, using defaults", error);
+    cacheLife("minutes");
+    return { earlyPremium: true };
+  }
+}
+
 /** Admin overrides for messages/<locale>.json, as { "dotted.key": "value" }. */
 export const getUiTextOverrides = (locale: "tr" | "sq") => readUiTextOverrides(locale, readBy());
 

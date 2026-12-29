@@ -100,13 +100,6 @@
     "body": "Tekrar dene. Sorun sürerse bize yaz.",
     "retry": "Tekrar dene"
   },
-  "install": {
-    "title": "Ana ekrana ekle",
-    "body": "Mirhaba'yı uygulama gibi aç, internetsiz kullan.",
-    "action": "Ekle",
-    "iosBody": "iPhone'da: Paylaş düğmesine, sonra \"Ana Ekrana Ekle\"ye dokun.",
-    "dismiss": "Şimdi değil"
-  },
   "footer": {
     "privacy": "Gizlilik",
     "terms": "Kullanım koşulları",
@@ -144,7 +137,8 @@
         "Ziyaret istatistikleri: hangi sayfaların açıldığını kendi veritabanımızda sayarız: sayfa adresi, zaman, ülke, cihaz türü, tarayıcı, işletim sistemi ve hangi siteden gelindiği. IP adresini saklamayız. Analiz çerezlerini kabul etmediysen her gün değişen ve sana geri bağlanamayan bir kimlik kullanırız. Giriş yaptıysan açtığın sayfalar hesabınla ilişkilendirilir. Bu kayıtlar 13 ay sonra silinir.",
         "Hesabın: e-posta adresini, arayüz dilini, onaylarını, günlük çeviri sayını ve Premium durumunu saklarız. Hesap sayfasından tüm verilerini indirebilir ya da hesabını silebilirsin; silince bu veriler de silinir (ödeme kayıtları, hesabından ayrılmış olarak, yasanın gerektirdiği süre boyunca kalır). Premium haber listesine yazılırsan yalnızca e-postanı ve dilini saklarız.",
         "Gizlilik soruların için: privacy@mirhaba.app",
-        "Geri bildirim: “Geri bildirim” sayfasından ya da bir cümlenin altından bize yazarsan mesajını, ne hakkında olduğunu, işaretlediysen konuştuğun dilleri ve yazdıysan e-posta adresini saklarız. Mesajla birlikte adını, hesabını ya da IP adresini kaydetmeyiz. Bunları yalnızca Mirhaba'yı geliştirmek ve istersen sana cevap vermek için kullanırız. Silinmesini istersen privacy@mirhaba.app adresine yaz."
+        "Geri bildirim: “Geri bildirim” sayfasından ya da bir cümlenin altından bize yazarsan mesajını, ne hakkında olduğunu, işaretlediysen konuştuğun dilleri ve yazdıysan e-posta adresini saklarız. Mesajla birlikte adını, hesabını ya da IP adresini kaydetmeyiz. Bunları yalnızca Mirhaba'yı geliştirmek ve istersen sana cevap vermek için kullanırız. Silinmesini istersen privacy@mirhaba.app adresine yaz.",
+        "Bildirimler: sana gönderdiğimiz bildirimleri, onları görüp görmediğini ve listenden kaldırıp kaldırmadığını hesabınla birlikte saklarız. “Bu cihaza da gönder”i açarsan tarayıcının bildirim adresini de saklarız; kapattığında (günlük hatırlatıcı da kapalıysa) bu kayıt silinir. Hesabını silince hepsi silinir."
       ]
     },
     "terms": {
@@ -687,6 +681,10 @@
       {
         "q": "Beta ne demek?",
         "a": "Mirhaba henüz test aşamasında demek: her şeyi kullanabilirsin ama bazı cümleler yanlış gelebilir, bazı şeyler de değişebilir. Gördüğün hatayı ya da fikrini sayfanın altındaki “Geri bildirim” bağlantısından bize yazabilirsin; hesap gerekmez. Hem Türkçe hem Arnavutça konuşuyorsan düzeltmelerin özellikle değerli."
+      },
+      {
+        "q": "Telefon uygulamanız var mı?",
+        "a": "Henüz yok ama geliyor: uygulamamızı hazırlıyoruz, tarihini ise henüz söyleyemiyoruz. O zamana kadar Mirhaba'yı telefonunun ana ekranına ekleyebilirsin: uygulama gibi açılır, internetsiz de çalışır. Sayfanın altındaki “Telefon uygulaması” bağlantısı nasıl yapılacağını gösterir."
       }
     ],
     "contactTitle": "Sorunun burada yok mu?",
@@ -1135,7 +1133,7 @@
         "intro": "Mirhaba bir web uygulamasıdır: indirmen gerekmez, tarayıcıda açılır. Ana ekrana eklersen normal bir uygulama gibi çalışır.",
         "steps": [
           "Dili seç: sağ üstteki TR | SQ düğmesiyle arayüzü Türkçe ya da Arnavutça yap.",
-          "Telefona ekle (Android): tarayıcı menüsünü (⋮) aç, “Ana ekrana ekle”ye dokun. Mirhaba ekranın altında “Ekle” önerisi de gösterebilir.",
+          "Telefona ekle (Android): tarayıcı menüsünü (⋮) aç, “Ana ekrana ekle”ye dokun. Mirhaba ekranın altında “Ana ekrana ekle” düğmesi de gösterir.",
           "Telefona ekle (iPhone): Safari'de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.",
           "Hesap aç (isteğe bağlı): sağ üstteki kişi simgesine dokun, e-posta ve şifreyle ya da Google ile kaydol. E-postana gelen bağlantıya dokunarak hesabını onayla.",
           "Menü: telefonda alttaki çubuk, bilgisayarda üstteki menü. Dört bölüm var: Hızlı Konuş, Çeviri, Öğren, Kosova Sözlüğü."
@@ -1231,7 +1229,8 @@
           "Günlük hedef: bugün kaç ders bitirdiğini gösterir. “Derse başla” seni doğrudan sıradaki derse götürür.",
           "Günün cümlesi: çevirisini görmek için karta dokun, “Dinle” ile okunuşunu duy.",
           "Bu hafta: geçen haftaya göre nasıl gittiğini gösterir.",
-          "Rozetler: ilk ders, 3 ve 7 günlük seri, 25 kelime, 3 sabit cümle, 10 ders. Serini ya da yeni rozetini “Paylaş” ile resim olarak paylaş."
+          "Rozetler: ilk ders, 3 ve 7 günlük seri, 25 kelime, 3 sabit cümle, 10 ders. Serini ya da yeni rozetini “Paylaş” ile resim olarak paylaş.",
+          "Bildirimler: sayfanın üstündeki çan simgesi (küçük ekranlarda paneldeki “Bildirimler”). Yenilikler ve hediyeler orada; istersen telefonuna da gelir."
         ],
         "tip": "Hesap açtıktan sonra ilk ekranda adını ve günlük hedefini sorarız; ikisini de sonra Tercihler'den değiştirebilirsin.",
         "cta": "Panelimi aç"
@@ -1448,5 +1447,74 @@
       "button": "Mirhaba'yı aç",
       "footer": "Bu e-postayı, bir arkadaşın davet bağlantınla Mirhaba'ya kaydolduğu için aldın."
     }
+  },
+  "app": {
+    "soon": "Yakında",
+    "title": "Telefon uygulamamız geliyor",
+    "body": "Uygulamamızı hazırlıyoruz; tarihini henüz söyleyemiyoruz. O zamana kadar Mirhaba'yı ana ekranına ekle: uygulama gibi açılır, internetsiz de çalışır.",
+    "bodyShort": "Uygulamamızı hazırlıyoruz; tarihini henüz söyleyemiyoruz. O zamana kadar Mirhaba'yı burada, tarayıcıda kullanabilirsin: telefonda da bilgisayarda da çalışır.",
+    "bodyInstalled": "Uygulamamızı hazırlıyoruz; tarihini henüz söyleyemiyoruz. Mirhaba zaten ana ekranında: şimdilik uygulamanın yerini tutar, internetsiz de çalışır.",
+    "beta": "Mirhaba hâlâ beta aşamasında: bazı bölümler henüz gerektiği gibi çalışmayabilir, o yüzden şimdilik ona tamamen güvenme. Her gün düzeltiyor ve geliştiriyoruz.",
+    "add": "Ana ekrana ekle",
+    "later": "Şimdi değil",
+    "done": "Tamam",
+    "back": "Geri",
+    "stepsTitle": "Ana ekrana nasıl eklenir?",
+    "steps": {
+      "ios": [
+        "Paylaş düğmesine dokun (yukarı oklu kare). Görmüyorsan önce ••• düğmesine dokun.",
+        "Listeyi aşağı kaydır ve “Ana Ekrana Ekle”yi seç.",
+        "Sağ üstteki “Ekle”ye dokun. Bu kadar!"
+      ],
+      "android": [
+        "Tarayıcının menüsünü aç: ⋮ ya da ≡.",
+        "“Ana ekrana ekle” ya da “Uygulamayı yükle” seçeneğine dokun.",
+        "Onayla. Mirhaba artık ana ekranında!"
+      ],
+      "inApp": [
+        "Mirhaba'yı başka bir uygulamanın içinde açtın; buradan eklenemiyor.",
+        "Köşedeki menüye (••• ya da ⋮) dokun ve “Tarayıcıda aç”ı seç. Ya da bağlantıyı kopyalayıp tarayıcına yapıştır.",
+        "Orada yeniden “Ana ekrana ekle”ye dokun."
+      ]
+    },
+    "copyLink": "Bağlantıyı kopyala",
+    "copied": "Kopyalandı",
+    "footer": "Telefon uygulaması"
+  },
+  "gift": {
+    "visitorTitle": "İlk kullanıcılarımıza Premium hediye",
+    "visitorBody": "Şu anda kaydolan herkese Premium hediye ediyoruz. Kart gerekmez.",
+    "visitorCta": "Ücretsiz hesap aç",
+    "signUpBody": "Şu anda kaydolan herkese Premium hediye ediyoruz. Hesabını açtıktan sonra Premium'unu biz tanımlıyoruz; hazır olunca e-posta göndeririz.",
+    "waitingTitle": "Premium hediyen yolda",
+    "waitingBody": "Bizi bu kadar erken bulduğun için Premium bizden hediye. Hesapları tek tek kendimiz açıyoruz, bu yüzden biraz sürebilir. Hazır olunca e-posta ve bildirim göndereceğiz. Senin bir şey yapman gerekmiyor, ödeme de yok.",
+    "plan": "Premium hediyen yolda",
+    "faqQ": "Premium hediyesi nedir, ne zaman gelir?",
+    "faqA": "Beta aşamasında yanımızda olan ilk kullanıcılarımıza Premium hediye ediyoruz. Hesabını açıp e-postanı onaylaman yeterli. Premium'u her hesaba tek tek kendimiz tanımladığımız için biraz sürebilir; hazır olunca e-posta ve bildirim gelir. Senden ödeme alınmaz, kart bilgisi de istemeyiz."
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "subtitle": "Yenilikler, düzeltmeler ve hediyeler burada.",
+    "unread": "{n} yeni bildirimin var",
+    "unreadOne": "1 yeni bildirimin var",
+    "see": "Gör",
+    "new": "Yeni",
+    "open": "Aç",
+    "remove": "Bildirimi kaldır",
+    "failed": "Olmadı. Tekrar dene.",
+    "back": "Panelime dön",
+    "emptyTitle": "Henüz bildirim yok",
+    "emptyBody": "Yeni bir özellik, düzeltme ya da hediye olunca burada görürsün.",
+    "phoneLabel": "Bu cihaza da gönder",
+    "phoneHint": "Haberler, Mirhaba kapalıyken de bildirim olarak gelsin. İstediğin zaman kapatabilirsin.",
+    "phoneIos": "iPhone'da bildirim almak için önce Mirhaba'yı ana ekrana ekle ve oradan aç.",
+    "phoneIosHow": "Nasıl eklenir?",
+    "phoneNotConfigured": "Telefon bildirimleri henüz etkin değil.",
+    "phoneOn": "Bildirimler açıldı",
+    "phoneOff": "Bildirimler kapatıldı",
+    "premiumTitle": "Premium'un aktif 🎉",
+    "premiumBody": "Hesabına Premium tanımladık. {date} tarihine kadar geçerli.",
+    "giftTitle": "Premium hediyen hazır 🎁",
+    "giftBody": "İlk kullanıcılarımızdan olduğun için teşekkürler! Premium {date} tarihine kadar bizden hediye: sınırsız çeviri (adil kullanım) ve tüm dersler sana açık."
   }
 }

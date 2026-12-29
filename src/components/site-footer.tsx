@@ -6,6 +6,7 @@ import { CookieSettingsLink } from "./cookie-consent";
 import { Logo } from "./brand/Logo";
 import { BusinessDetails } from "./business-details";
 import { OpenGuideButton } from "./first-run-guide";
+import { OpenAppNewsButton } from "./install-prompt";
 
 export function SiteFooter({ lang, t }: { lang: Locale; t: Messages }) {
   return (
@@ -35,6 +36,12 @@ export function SiteFooter({ lang, t }: { lang: Locale; t: Messages }) {
           <li>
             <OpenGuideButton
               label={t.guide.howTo}
+              className="inline-flex min-h-11 items-center px-2 font-medium text-foreground hover:text-accent-text"
+            />
+          </li>
+          <li>
+            <OpenAppNewsButton
+              label={t.app.footer}
               className="inline-flex min-h-11 items-center px-2 font-medium text-foreground hover:text-accent-text"
             />
           </li>

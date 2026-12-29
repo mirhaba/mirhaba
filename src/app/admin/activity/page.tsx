@@ -41,6 +41,12 @@ const LABELS: Record<string, string> = {
   "feedback.new": "Moved feedback back to new",
   "feedback.delete": "Deleted feedback",
   "waitlist.remove": "Took an address off the Premium waitlist",
+  "notification.create": "Wrote a notification",
+  "notification.send": "Sent a notification",
+  "notification.update": "Changed a notification",
+  "notification.delete": "Deleted a notification",
+  "settings.early_premium.on": "Switched the Premium gift for new accounts on",
+  "settings.early_premium.off": "Switched the Premium gift for new accounts off",
   "admin.premium.grant": "Gave Premium",
   "admin.premium.end": "Ended Premium",
   "admin.role.moderator": "Made someone a moderator",
@@ -108,6 +114,8 @@ export default async function ActivityAdmin() {
       const report = reportById.get(target);
       return report ? { text: short(report.source_text ?? report.free_text ?? ""), href: `/admin/reports?status=${report.status}` } : { text: "" };
     }
+    if (action === "notification.delete") return { text: "" };
+    if (action.startsWith("notification.")) return { text: "Open", href: `/admin/notifications/${target}` };
     if (action.startsWith("feedback.")) return { text: "" }; // only an id nobody can read
     if (action === "translation.fixed.update") return { text: "Open", href: `/admin/translations/${target}` };
     switch (action.split(".")[1]) {

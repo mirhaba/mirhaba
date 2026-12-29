@@ -100,13 +100,6 @@
     "body": "Provo përsëri. Nëse problemi vazhdon, na shkruaj.",
     "retry": "Provo përsëri"
   },
-  "install": {
-    "title": "Shto në ekranin kryesor",
-    "body": "Hape Mirhaba-n si aplikacion dhe përdore pa internet.",
-    "action": "Shto",
-    "iosBody": "Në iPhone: prek butonin Ndaj, pastaj \"Shto në ekranin bazë\".",
-    "dismiss": "Jo tani"
-  },
   "footer": {
     "privacy": "Privatësia",
     "terms": "Kushtet e përdorimit",
@@ -144,7 +137,8 @@
         "Statistikat e vizitave: në bazën tonë të të dhënave numërojmë cilat faqe hapen: adresën e faqes, kohën, shtetin, llojin e pajisjes, shfletuesin, sistemin operativ dhe nga cila faqe erdhe. Adresën IP nuk e ruajmë. Nëse nuk i ke pranuar cookies analitike, përdorim një identifikues që ndryshon çdo ditë dhe nuk mund të lidhet me ty. Nëse ke hyrë në llogari, faqet që hap lidhen me llogarinë tënde. Këto të dhëna fshihen pas 13 muajsh.",
         "Llogaria jote: ruajmë adresën e emailit, gjuhën e ndërfaqes, pëlqimet, numrin e përkthimeve në ditë dhe gjendjen e Premium-it. Nga faqja e llogarisë mund t'i shkarkosh të gjitha të dhënat ose ta fshish llogarinë; atëherë fshihen edhe këto të dhëna (të dhënat e pagesave mbeten, të ndara nga llogaria, për aq kohë sa e kërkon ligji). Nëse regjistrohesh për njoftimin e Premium-it, ruajmë vetëm emailin dhe gjuhën.",
         "Për pyetje rreth privatësisë: privacy@mirhaba.app",
-        "Mendimet e tua: nëse na shkruan nga faqja “Na thuaj mendimin” ose poshtë një fjalie, ruajmë mesazhin, temën, gjuhët që flet (nëse i ke shënuar) dhe adresën e emailit (nëse e ke shkruar). Bashkë me mesazhin nuk ruajmë emrin, llogarinë apo adresën tënde IP. Këto i përdorim vetëm për ta përmirësuar Mirhaba-n dhe, nëse dëshiron, për të të kthyer përgjigje. Nëse do që të fshihen, shkruaj në privacy@mirhaba.app."
+        "Mendimet e tua: nëse na shkruan nga faqja “Na thuaj mendimin” ose poshtë një fjalie, ruajmë mesazhin, temën, gjuhët që flet (nëse i ke shënuar) dhe adresën e emailit (nëse e ke shkruar). Bashkë me mesazhin nuk ruajmë emrin, llogarinë apo adresën tënde IP. Këto i përdorim vetëm për ta përmirësuar Mirhaba-n dhe, nëse dëshiron, për të të kthyer përgjigje. Nëse do që të fshihen, shkruaj në privacy@mirhaba.app.",
+        "Njoftimet: bashkë me llogarinë ruajmë njoftimet që t'i kemi dërguar, nëse i ke parë dhe nëse i ke hequr nga lista. Nëse aktivizon “Dërgoji edhe në këtë pajisje”, ruajmë edhe adresën e njoftimeve të shfletuesit; kur e çaktivizon (dhe kujtesa ditore është e çaktivizuar), ky regjistrim fshihet. Kur e fshin llogarinë, fshihen të gjitha."
       ]
     },
     "terms": {
@@ -687,6 +681,10 @@
       {
         "q": "Çfarë do të thotë beta?",
         "a": "Do të thotë që Mirhaba është ende në fazën e testimit: mund t'i përdorësh të gjitha, por ndonjë fjali mund të tingëllojë gabim dhe disa gjëra mund të ndryshojnë. Për gabimet dhe idetë na shkruaj nga lidhja “Na thuaj mendimin” në fund të faqes; nuk duhet llogari. Nëse flet edhe turqisht, edhe shqip, korrigjimet e tua janë veçanërisht të vlefshme."
+      },
+      {
+        "q": "A keni aplikacion për telefon?",
+        "a": "Ende jo, por po vjen: aplikacionin po e përgatisim, por datën ende nuk mund ta themi. Deri atëherë mund ta shtosh Mirhaba-n në ekranin kryesor të telefonit: hapet si aplikacion dhe punon edhe pa internet. Lidhja “Aplikacioni për telefon” në fund të faqes tregon si bëhet."
       }
     ],
     "contactTitle": "Nuk e gjen pyetjen tënde?",
@@ -1231,7 +1229,8 @@
           "Qëllimi ditor: sa mësime ke bërë sot. Butoni i mësimit të çon drejt te mësimi i radhës.",
           "Fjalia e ditës: prek kartën për ta parë përkthimin, “Dëgjo” për ta dëgjuar.",
           "Këtë javë: si po shkon krahasuar me javën e kaluar.",
-          "Distinktivët: mësimi i parë, seri 3 dhe 7 ditë, 25 fjalë, 3 fjali të fiksuara, 10 mësime. Ndaje serinë ose distinktivin e ri si foto me “Shpërndaj”."
+          "Distinktivët: mësimi i parë, seri 3 dhe 7 ditë, 25 fjalë, 3 fjali të fiksuara, 10 mësime. Ndaje serinë ose distinktivin e ri si foto me “Shpërndaj”.",
+          "Njoftimet: ikona e ziles në krye të faqes (në ekrane të vogla “Njoftimet” te paneli). Aty i gjen të rejat dhe dhuratat; nëse do, të vijnë edhe në telefon."
         ],
         "tip": "Pas regjistrimit të pyesim për emrin dhe qëllimin ditor; të dyja mund t'i ndryshosh më vonë te Preferencat.",
         "cta": "Hap panelin"
@@ -1448,5 +1447,74 @@
       "button": "Hape Mirhaba-n",
       "footer": "E more këtë email sepse një shok yt u regjistrua në Mirhaba me lidhjen tënde të ftesës."
     }
+  },
+  "app": {
+    "soon": "Së shpejti",
+    "title": "Aplikacioni ynë për telefon po vjen",
+    "body": "Po e përgatisim aplikacionin; datën ende nuk mund ta themi. Deri atëherë shtoje Mirhaba-n në ekranin kryesor: hapet si aplikacion dhe punon edhe pa internet.",
+    "bodyShort": "Po e përgatisim aplikacionin; datën ende nuk mund ta themi. Deri atëherë mund ta përdorësh Mirhaba-n këtu, në shfletues: punon edhe në telefon, edhe në kompjuter.",
+    "bodyInstalled": "Po e përgatisim aplikacionin; datën ende nuk mund ta themi. Mirhaba-n e ke tashmë në ekranin kryesor: për momentin e zëvendëson aplikacionin dhe punon edhe pa internet.",
+    "beta": "Mirhaba është ende në fazën beta: disa pjesë mund të mos punojnë ende siç duhet, prandaj për momentin mos u mbështet plotësisht në të. Po e rregullojmë dhe po e përmirësojmë çdo ditë.",
+    "add": "Shto në ekranin kryesor",
+    "later": "Jo tani",
+    "done": "Në rregull",
+    "back": "Prapa",
+    "stepsTitle": "Si shtohet në ekranin kryesor?",
+    "steps": {
+      "ios": [
+        "Prek butonin “Share” (katrori me shigjetë lart). Nëse nuk e sheh, prek së pari •••.",
+        "Zbrit poshtë nëpër listë dhe zgjidh “Add to Home Screen”.",
+        "Prek “Add” lart djathtas. Kaq!"
+      ],
+      "android": [
+        "Hape menynë e shfletuesit: ⋮ ose ≡.",
+        "Prek “Shto në ekranin kryesor” (“Add to Home screen”) ose “Instalo aplikacionin” (“Install app”).",
+        "Konfirmo. Tani Mirhaba është në ekranin kryesor!"
+      ],
+      "inApp": [
+        "E ke hapur Mirhaba-n brenda një aplikacioni tjetër; prej këtu nuk mund të shtohet.",
+        "Prek menynë në kënd (••• ose ⋮) dhe zgjidh “Hape në shfletues” (“Open in browser”). Ose kopjo lidhjen dhe ngjite në shfletues.",
+        "Atje prek përsëri “Shto në ekranin kryesor”."
+      ]
+    },
+    "copyLink": "Kopjo lidhjen",
+    "copied": "U kopjua",
+    "footer": "Aplikacioni për telefon"
+  },
+  "gift": {
+    "visitorTitle": "Premium dhuratë për përdoruesit e parë",
+    "visitorBody": "Kushdo që regjistrohet tani e merr Premium dhuratë prej nesh. Nuk duhet kartelë.",
+    "visitorCta": "Krijo llogari falas",
+    "signUpBody": "Kushdo që regjistrohet tani e merr Premium dhuratë prej nesh. Pasi ta hapësh llogarinë, Premium ta aktivizojmë ne; kur të jetë gati, të dërgojmë email.",
+    "waitingTitle": "Dhurata jote Premium është në rrugë",
+    "waitingBody": "Ti na gjete që në fillim, prandaj Premium e ke dhuratë prej nesh. Llogaritë i aktivizojmë vetë, një nga një, prandaj mund të zgjasë pak. Kur të jetë gati, të dërgojmë email dhe njoftim. Ti nuk duhet të bësh asgjë dhe nuk paguan asgjë.",
+    "plan": "dhurata Premium është në rrugë",
+    "faqQ": "Çfarë është dhurata Premium dhe kur vjen?",
+    "faqA": "Përdoruesve të parë, që janë me ne gjatë fazës beta, ua dhurojmë Premium. Mjafton ta hapësh llogarinë dhe ta konfirmosh emailin. Premium e aktivizojmë vetë për çdo llogari, një nga një, prandaj mund të zgjasë pak; kur të jetë gati, të vjen email dhe njoftim. Nuk paguan asgjë dhe nuk të kërkojmë kartelë."
+  },
+  "notifications": {
+    "title": "Njoftimet",
+    "subtitle": "Të rejat, rregullimet dhe dhuratat i gjen këtu.",
+    "unread": "Ke {n} njoftime të reja",
+    "unreadOne": "Ke 1 njoftim të ri",
+    "see": "Shiko",
+    "new": "I ri",
+    "open": "Hape",
+    "remove": "Hiqe njoftimin",
+    "failed": "Nuk u krye. Provo përsëri.",
+    "back": "Kthehu te paneli im",
+    "emptyTitle": "Ende nuk ke njoftime",
+    "emptyBody": "Kur të ketë një veçori të re, një rregullim ose një dhuratë, do ta shohësh këtu.",
+    "phoneLabel": "Dërgoji edhe në këtë pajisje",
+    "phoneHint": "Të rejat të vijnë si njoftim edhe kur Mirhaba është e mbyllur. Mund t'i çaktivizosh kurdo.",
+    "phoneIos": "Në iPhone, për të marrë njoftime shtoje së pari Mirhaba-n në ekranin kryesor dhe hape prej andej.",
+    "phoneIosHow": "Si shtohet?",
+    "phoneNotConfigured": "Njoftimet në telefon ende nuk janë aktive.",
+    "phoneOn": "Njoftimet u aktivizuan",
+    "phoneOff": "Njoftimet u çaktivizuan",
+    "premiumTitle": "Premium yt është aktiv 🎉",
+    "premiumBody": "Ta kemi aktivizuar Premium në llogari. Vlen deri më {date}.",
+    "giftTitle": "Dhurata jote Premium është gati 🎁",
+    "giftBody": "Faleminderit që je ndër përdoruesit tanë të parë! Premium e ke dhuratë prej nesh deri më {date}: përkthim pa kufi (përdorim i arsyeshëm) dhe të gjitha mësimet."
   }
 }

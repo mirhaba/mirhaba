@@ -29,9 +29,13 @@ import { feedbackPath } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/brand/Logo";
 import { BetaBadge } from "@/components/feedback/beta";
+import { GiftNote } from "@/components/gift-note";
 import { Confetti } from "@/components/confetti";
 
-type T = Messages["guide"];
+type T = Messages["guide"] & {
+  /** The Premium gift for new accounts; null while it isn't promised. */
+  gift: { title: string; body: string } | null;
+};
 /** Where to go when the guide closes; without one, stay on the page. */
 type Destination = "home" | "signup" | "feedback";
 
@@ -594,12 +598,17 @@ function DoneStep({ t, finish }: { t: T; finish: (destination?: Destination) => 
       </span>
       <h2 className="mt-5 text-[30px] font-bold">{t.doneTitle}</h2>
       <p className="mt-2 max-w-xs text-[15px] text-muted">{t.doneBody}</p>
-      <p className="mt-5 w-full rounded-2xl bg-brand-gold/20 px-4 py-3 text-[14px] leading-snug">
+      <p className="mt-5 w-full rounded-2xl bg-surface-2 px-4 py-3 text-[14px] leading-snug">
         {t.beta}{" "}
         <button type="button" onClick={() => finish("feedback")} className="font-semibold text-accent-text underline underline-offset-2">
           {t.betaCta}
         </button>
       </p>
+      {t.gift && !signedIn && (
+        <GiftNote title={t.gift.title} className="mt-3 w-full">
+          {t.gift.body}
+        </GiftNote>
+      )}
       <div className="mt-auto flex w-full flex-col gap-2 pt-8">
         <Button onClick={() => finish("home")} autoFocus>
           <MessageCircle aria-hidden="true" className="h-5 w-5" />

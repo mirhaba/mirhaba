@@ -17,17 +17,20 @@ type Overview = Record<
 export default async function AdminHome() {
   await requireAdmin();
   const admin = createAdminClient();
-  const [{ data, error }, { count: waitlist }, { count: feedback }, { missing }] = await Promise.all([
+  const [{ data, error }, { count: waitlist }, { count: feedback }, { missing }, { data: waiting }] = await Promise.all([
     admin.rpc("admin_overview"),
     admin.from("premium_waitlist").select("*", { count: "exact", head: true }),
     admin.from("feedback").select("*", { count: "exact", head: true }).eq("status", "new"),
     checkMigrations(),
+    admin.rpc("admin_waiting_for_premium"),
   ]);
+  const waitingCount = ((waiting ?? []) as unknown[]).length;
   const o = (data ?? {}) as Partial<Overview>;
 
   const stats: { label: string; value: string; href?: string; hint?: string }[] = [
     { label: "Users", value: String(o.users ?? 0), hint: `${o.users_7d ?? 0} new in 7 days`, href: "/admin/users" },
     { label: "Premium now", value: String(o.premium ?? 0), href: "/admin/users?filter=premium" },
+    { label: "Waiting for Premium", value: String(waitingCount), hint: "Promised a gift, not given yet", href: "/admin/users?filter=waiting" },
     { label: "Translations today", value: String(o.translations_today ?? 0), hint: "Kosovo time" },
     { label: "AI spend today", value: `€${Number(o.ai_spend_today_eur ?? 0).toFixed(3)}`, hint: `Cap €${cap} per day (UTC)` },
     { label: "Premium waitlist", value: String(waitlist ?? 0), hint: "Waiting for Premium to launch", href: "/admin/waitlist" },

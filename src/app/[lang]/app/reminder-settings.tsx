@@ -4,42 +4,23 @@ import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import type { Messages } from "@/i18n/dictionaries";
 import { Switch } from "@/components/ui/switch";
-import { isAppleMobile } from "@/lib/device";
+import { currentSubscription, pushSupport, showSample, subscribeDevice, type PushSupport } from "@/lib/push/client";
 import { getReminder, removeReminder, saveReminder } from "@/lib/reminders/actions";
 
 type T = Messages["prefs"];
 
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 /** 06:00 … 23:30 in half hours. */
 const TIMES = Array.from({ length: 36 }, (_, i) => 360 + i * 30);
 const DEFAULT_TIME = 19 * 60;
 
-type Support = "checking" | "ok" | "ios" | "unsupported" | "unconfigured";
-
-function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
-  const padded = (base64 + "=".repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(padded);
-  const out = new Uint8Array(new ArrayBuffer(raw.length));
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
 const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-
-async function registration(): Promise<ServiceWorkerRegistration> {
-  // In production the app already registered /sw.js; otherwise register it now (it handles the push).
-  const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  return navigator.serviceWorker.ready;
-}
 
 /**
  * Daily reminder on this device (web push). Sent only on days without a lesson, at the chosen
  * local time. iPhones need the app on the Home Screen first; the hint says how.
  */
 export function ReminderSettings({ t, onMessage }: { t: T; onMessage: (message: string) => void }) {
-  const [support, setSupport] = useState<Support>("checking");
+  const [support, setSupport] = useState<PushSupport | "checking">("checking");
   const [on, setOn] = useState(false);
   const [time, setTime] = useState(DEFAULT_TIME);
   const [busy, setBusy] = useState(false);
@@ -47,13 +28,11 @@ export function ReminderSettings({ t, onMessage }: { t: T; onMessage: (message: 
   useEffect(() => {
     let alive = true;
     const check = async () => {
-      const hasPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-      if (!hasPush) return setSupport(isAppleMobile() ? "ios" : "unsupported");
-      if (!PUBLIC_KEY) return setSupport("unconfigured");
-      setSupport("ok");
-      const reg = await navigator.serviceWorker.getRegistration("/");
-      const sub = await reg?.pushManager.getSubscription();
-      if (!sub || Notification.permission !== "granted") return;
+      const found = pushSupport();
+      setSupport(found);
+      if (found !== "ok") return;
+      const sub = await currentSubscription();
+      if (!sub) return;
       const saved = await getReminder(sub.endpoint).catch(() => null);
       if (alive && saved) {
         setOn(true);
@@ -67,33 +46,15 @@ export function ReminderSettings({ t, onMessage }: { t: T; onMessage: (message: 
   }, []);
 
   const save = async (remindAt: number, showPreview: boolean) => {
-    const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-    if (permission !== "granted") {
-      onMessage(t.remindersDenied);
-      return false;
-    }
-    const reg = await registration();
-    const subscribe = () => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) });
-    const send = (sub: PushSubscription) =>
-      saveReminder({
-        subscription: sub.toJSON(),
-        remindAt,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Belgrade",
-      });
-    const existing = await reg.pushManager.getSubscription();
-    let result = await send(existing ?? (await subscribe()));
-    if (!result.ok && result.error === "taken") {
-      // Another account used reminders on this phone: get a push address of our own (theirs stops working).
-      await existing?.unsubscribe();
-      result = await send(await subscribe());
-    }
-    if (!result.ok) {
-      onMessage(t.remindersError);
+    const result = await subscribeDevice((subscription) =>
+      saveReminder({ subscription, remindAt, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Belgrade" }),
+    );
+    if (result !== "ok") {
+      onMessage(result === "denied" ? t.remindersDenied : t.remindersError);
       return false;
     }
     if (showPreview) {
-      // A sample right away, so people see what they signed up for (and that it works).
-      await reg.showNotification("Mirhaba", { body: t.remindersTest, icon: "/icons/icon-192.png", tag: "reminder-preview" }).catch(() => {});
+      await showSample(t.remindersTest);
       onMessage(t.remindersOn);
     }
     return true;
@@ -105,11 +66,12 @@ export function ReminderSettings({ t, onMessage }: { t: T; onMessage: (message: 
       if (next) {
         if (await save(time, true)) setOn(true);
       } else {
-        const reg = await navigator.serviceWorker.getRegistration("/");
-        const sub = await reg?.pushManager.getSubscription();
+        const sub = await currentSubscription();
         if (sub) {
-          await removeReminder(sub.endpoint);
-          await sub.unsubscribe().catch(() => {});
+          const result = await removeReminder(sub.endpoint);
+          if (!result.ok) throw new Error(result.error);
+          // The news still come to this device: it keeps its address.
+          if (!result.inUse) await sub.unsubscribe().catch(() => {});
         }
         setOn(false);
         onMessage(t.remindersOff);

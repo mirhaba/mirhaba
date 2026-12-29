@@ -53,7 +53,7 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
   // Premium status below is current. No request is made when there is nothing pending.
   if (await checkLimit("paymentCheckUser", auth.user.id)) await syncRecentPendingPayments(auth.user.id).catch(() => {});
 
-  const [{ data: profile, error: unknown }, { data: agreed }, entitlement, { data: isModerator }, admin, query, quickTalk, tracks] = await Promise.all([
+  const [{ data: profile, error: unknown }, { data: agreed }, entitlement, { data: isModerator }, admin, query, quickTalk, tracks, { data: giftComing }] = await Promise.all([
     supabase.from("profiles").select("ui_lang, marketing_opt_in, age_confirmed_at").eq("id", auth.user.id).maybeSingle(),
     supabase.from("consents").select("version").eq("user_id", auth.user.id).eq("type", "terms").order("at", { ascending: false }).limit(1).maybeSingle(),
     getEntitlement(),
@@ -62,6 +62,7 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
     searchParams,
     getQuickTalk().catch(() => null),
     getTracks(),
+    supabase.rpc("my_premium_is_coming"), // no answer = no promise
   ]);
 
   if (unknown) throw new Outage(unknown.message); // not known isn't "hasn't accepted the terms yet"
@@ -87,6 +88,8 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
       email={auth.user.email ?? ""}
       premium={!!activeUntil}
       inviteWaiting={(await cookies()).has(REFERRAL_COOKIE)}
+      gift={giftComing === true ? { title: t.gift.waitingTitle, body: t.gift.waitingBody } : null}
+      notifications={{ title: t.notifications.title, unread: t.notifications.unread, unreadOne: t.notifications.unreadOne, subtitle: t.notifications.subtitle }}
       phrase={phraseOfTheDay(quickTalk)}
       wordIds={freeWordIds(tracks)}
       preferences={
@@ -106,6 +109,7 @@ async function Account({ lang, t, searchParams }: { lang: Locale; t: Messages; s
           email={auth.user.email ?? ""}
           marketing={profile.marketing_opt_in}
           activeUntil={activeUntil}
+          giftComing={giftComing === true ? t.gift.plan : null}
           moderationLink={isModerator && !admin ? { href: `/${lang}/app/moderation`, label: t.moderation.open, hint: t.moderation.openHint } : null}
           adminLink={admin ? { href: "/admin", label: t.account.adminOpen, hint: t.account.adminOpenHint } : null}
           // Set when a password is chosen at sign-up or on this page (Supabase doesn't say whether one exists).

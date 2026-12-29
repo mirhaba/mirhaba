@@ -1,7 +1,8 @@
 "use server";
 
-import { adminAction, check, int, ok, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
+import { adminAction, check, int, ok, refreshUiText, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 import { sendPremiumGrantedEmail } from "@/lib/email/premium-granted";
+import { notifyPremiumGranted } from "@/lib/notifications/premium";
 import { dateOnly } from "../_ui/time";
 
 const uuid = (value: string) => {
@@ -9,7 +10,7 @@ const uuid = (value: string) => {
   return value;
 };
 
-/** Give Premium: one billing period of the plan, or a number of free days. Extends an active one. Emails the person. */
+/** Give Premium: one billing period of the plan, or a number of free days. Extends an active one. Tells the person (email, notification). */
 export async function grantPremium(_: ActionResult, form: FormData): Promise<ActionResult> {
   const userId = str(form, "user_id");
   return adminAction({ action: "admin.premium.grant", target: userId }, async ({ db }) => {
@@ -20,13 +21,30 @@ export async function grantPremium(_: ActionResult, form: FormData): Promise<Act
     const until = check(await db.rpc("activate_subscription", { uid: uuid(userId), plan, ref: null, days })) as unknown as string;
     const given = `Premium until ${dateOnly(until)}`;
     const earlyGift = form.get("early_gift") === "on";
-    // Premium is already active here: a failed email must not look like a failed grant (a retry would add the time twice).
+    // Premium is already active here: a failed message must not look like a failed grant (a retry would add the time twice).
+    await notifyPremiumGranted(db, userId, until, { gift: earlyGift }).catch((error) =>
+      console.error("premium notification failed", error instanceof Error ? error.message : error),
+    );
     try {
       return ok(`${given}. Email sent to ${await sendPremiumGrantedEmail(db, userId, until, { earlyGift })}.`);
     } catch (error) {
       console.error("premium email failed", error);
       return ok(`${given}, but the email was not sent: ${error instanceof Error ? error.message : "unknown error"}`);
     }
+  });
+}
+
+/**
+ * New accounts are told "Premium is a gift, on its way" (sign-up, welcome screen, dashboard, prices, pop-up), or not.
+ * Whoever joined while it was on keeps the promise.
+ */
+export async function setEarlyPremium(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const on = str(form, "on") === "1";
+  return adminAction({ action: `settings.early_premium.${on ? "on" : "off"}` }, async ({ db }) => {
+    // Only a real change: the time of the last one decides who was promised it.
+    check(await db.from("site_settings").update({ value: on }).eq("key", "early_premium").neq("value", JSON.stringify(on)));
+    refreshUiText();
+    return ok(on ? "New accounts are promised Premium" : "New accounts aren't promised Premium any more");
   });
 }
 

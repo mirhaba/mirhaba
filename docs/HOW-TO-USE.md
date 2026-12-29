@@ -42,6 +42,28 @@ of the four sections saying what is still being checked there, with a "write to 
 
 You read all of it in **Admin → Feedback**.
 
+## "Our phone app is coming" (the pop-up)
+
+On every visit, also the very first one, a card comes up at the bottom of the screen (after the tour and the cookie question). It says that the
+phone app is coming without a date yet, how to put Mirhaba on the home screen until then, that the site is still in beta and can't be fully
+relied on, and, for people without an account, that Premium is a gift right now.
+
+- The button **"Ana ekrana ekle"** adds Mirhaba directly where the phone allows it. Everywhere else (every iPhone, some Android browsers, links opened inside
+  Instagram or Facebook) it shows the steps for exactly that phone.
+- Someone who closes it sees it again after a week. Someone who added Mirhaba to an Android home screen doesn't see it any more.
+- It never covers a lesson, the translator, the sign-in page or the feedback form. The footer link **"Telefon uygulaması"** opens it any time.
+- When the real app is out, change the texts in **Admin → UI text** (keys starting with `app.`).
+
+## The Premium gift for new members
+
+You give Premium by hand. So that people know before you get to it, the site says "your Premium gift is on its way" on the sign-up page, the welcome
+screen, their dashboard and account page, the prices page and the FAQ.
+
+- **Admin → Users & Premium → Waiting for Premium** lists everyone who still waits, the longest waiting first. Choose how long, press
+  **Give Premium**, done: the person gets the email and a notification. The number is also on the admin's first page.
+- **When you want to stop giving it away**, press **Stop promising it** on the same page. New people aren't told anything any more; everyone who joined
+  before stays on your list, because you promised it to them.
+
 ## The account page (person icon, top right)
 
 Three tabs:
@@ -55,6 +77,10 @@ Three tabs:
 - **Hesap (Account):** plan, password, language, marketing emails, download my data, sign out everywhere, delete account.
 
 Sign-up is email + password (with a confirmation link) or Google if you've turned it on. "Forgot password" emails a link.
+
+**Notifications** (the bell at the top; on very small phones a dot on the person icon): what you write in Admin → Notifications. On that page people can
+also switch on "Bu cihaza da gönder", then your messages pop up on their phone even when Mirhaba is closed. That is their choice; nobody can switch it on for them.
+On an iPhone it only works after adding Mirhaba to the home screen.
 
 ## Free vs Premium
 
@@ -89,7 +115,8 @@ with that email, then go to `/admin` or Account → "Yönetim paneli". What you 
 | **Fixed translations** | Force your own translation for a specific sentence. |
 | **Feedback** | Read messages and phrase corrections from the beta labels. Filter to people who speak both languages, jump straight to the phrase or word to fix, mark as done or delete. |
 | **Reports** | Approve/reject "Wrong translation?" reports (approving can create a fixed translation). |
-| **Users & Premium** | Find a user by email, give or end Premium by hand, make someone a **moderator** (they can review reports from their own account page, nothing else). |
+| **Notifications** | Write to your members: everyone, only Premium, only without Premium, or one person. Send now, plan it for later (Kosovo time) or keep a draft. Start from a ready text. See how many people saw it. You can still correct a sent one (everyone sees the new text), use it again, or delete it for everyone. |
+| **Users & Premium** | Find a user by email, give or end Premium by hand, see who is **waiting for Premium**, make someone a **moderator** (they can review reports from their own account page, nothing else). |
 | **Payments** | See payments, re-check a stuck one, refund. |
 | **Premium waitlist** | Emails of people who want to know when Premium launches. Remove someone who asks for it. |
 | **Import content** | **Add new content**: adds the lessons, words and phrases of December 2026 to a site in use; changes none of your texts and brings nothing back that you deleted. **Import everything**: only for an empty database. |
@@ -110,7 +137,7 @@ red = this update and all later ones are missing online. Please don't paste them
 
 - All Albanian content must be checked by native Prishtina speakers; dictionary words show "not checked yet" until marked verified.
 - Legal pages are drafts; company details (`src/lib/business.ts`) and contact emails are placeholders.
-- Reminders need the VAPID keys and the GitHub Actions cron secrets (see README → Engagement).
+- Reminders and notifications on phones need the VAPID keys and the GitHub Actions cron secrets (see README → Engagement).
 - **Translation limit:** Groq's free plan allows about 100 translations a day for the whole site together. Before you invite many people, switch
   your Groq account to pay-as-you-go (console.groq.com → Settings → Billing). **Admin → System check** shows your current limit.
 - **Free backup for translation:** with a free Cloudflare account, roughly 150 more translations a day. When Groq is full, Cloudflare takes over by itself.

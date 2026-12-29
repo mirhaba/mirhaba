@@ -7,7 +7,9 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { amount, fill } from "@/lib/format";
 import { FREE_TEXT_TRANSLATIONS_PER_DAY, PLANS, YEARLY_SAVING_PERCENT } from "@/lib/plans";
 import { Suspense, type ComponentProps } from "react";
+import { GiftNote } from "@/components/gift-note";
 import { getAdmin } from "@/lib/admin/auth";
+import { getSiteSettings } from "@/lib/content/queries";
 import { checkoutAvailability, paymentsConfig } from "@/lib/payments/config";
 import { PremiumCard } from "./premium-card";
 
@@ -25,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/pricing">)
 export default async function PricingPage({ params }: PageProps<"/[lang]/pricing">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = (await getDictionary(lang)).pricing;
+  const [{ pricing: t, gift }, { earlyPremium }] = await Promise.all([getDictionary(lang), getSiteSettings()]);
   const [monthly, yearly] = PLANS;
   const values = { freeTranslations: FREE_TEXT_TRANSLATIONS_PER_DAY };
   const cardProps = {
@@ -45,6 +47,15 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
         <h1 className="text-[34px] leading-tight font-bold">{t.title}</h1>
         <p className="mt-1 text-[15px] text-muted">{t.subtitle}</p>
       </div>
+
+      {earlyPremium && (
+        <GiftNote title={gift.visitorTitle}>
+          {gift.signUpBody}{" "}
+          <Link href={`/${lang}/login?mode=signup`} className="font-semibold text-accent-text underline-offset-2 hover:underline">
+            {gift.visitorCta}
+          </Link>
+        </GiftNote>
+      )}
 
       <div className="fade-in grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col rounded-3xl bg-surface p-5 shadow-card ring-1 ring-hairline">

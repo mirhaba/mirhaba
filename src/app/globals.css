@@ -429,6 +429,11 @@ html[data-motion="reduce"] .confetti-piece {
 .wiggle:focus-visible {
   animation: wiggle 400ms ease-in-out;
 }
+/* The bell, when there is something new. */
+.bell-rings {
+  transform-origin: 50% 10%;
+  animation: wiggle 450ms ease-in-out 600ms 3;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .float,
@@ -436,6 +441,7 @@ html[data-motion="reduce"] .confetti-piece {
   .slide-next,
   .slide-prev,
   .confetti-piece,
+  .bell-rings,
   .wiggle:hover {
     animation: none;
   }

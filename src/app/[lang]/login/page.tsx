@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { getSiteSettings } from "@/lib/content/queries";
 import { LoginForm } from "./login-form";
 import { Logo } from "@/components/brand/Logo";
 
@@ -18,14 +19,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/login">): 
 export default async function LoginPage({ params }: PageProps<"/[lang]/login">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = await getDictionary(lang);
+  const [t, { earlyPremium }] = await Promise.all([getDictionary(lang), getSiteSettings()]);
 
   return (
     <div className="mx-auto flex max-w-sm flex-col gap-8 py-4">
       <Logo size="lg" showWordmark={false} className="-mb-4" />
       {/* The form renders the heading: it changes between "Sign in" and "Create account". */}
       <Suspense fallback={<LoginSkeleton title={t.auth.title} subtitle={t.auth.subtitle} />}>
-        <LoginForm lang={lang} t={t.auth} />
+        <LoginForm lang={lang} t={t.auth} gift={earlyPremium ? { title: t.gift.visitorTitle, body: t.gift.signUpBody } : null} />
       </Suspense>
       <p className="text-center text-[13px] text-muted">
         <Link href={`/${lang}/legal/terms`} className="inline-flex min-h-11 items-center px-1 hover:text-foreground">

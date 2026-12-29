@@ -14,6 +14,7 @@ const PROBES: { migration: string; feature: string; table: string; column: strin
   { migration: "20261220120000_site_analytics", feature: "analytics", table: "page_views", column: "id" },
   { migration: "20261222120000_beta_feedback", feature: "feedback", table: "feedback", column: "id" },
   { migration: "20261228120000_gheg_albanian", feature: "Gheg texts and grammar pages", table: "lessons", column: "guide_tr" },
+  { migration: "20261229120000_notifications", feature: "notifications and the Premium gift note", table: "notifications", column: "publish_at" },
 ];
 const BUCKET = { migration: "20261217120000_audio_bucket", feature: "recording phrases", bucket: "audio" };
 

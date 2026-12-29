@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BookOpenText, ChevronDown, Mail } from "lucide-react";
 import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { getSiteSettings } from "@/lib/content/queries";
 import { business } from "@/lib/business";
 import { amount, fill, jsonLd } from "@/lib/format";
 import { FREE_TEXT_TRANSLATIONS_PER_DAY, PLANS } from "@/lib/plans";
@@ -22,13 +23,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/faq">): Pr
 export default async function FaqPage({ params }: PageProps<"/[lang]/faq">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const t = (await getDictionary(lang)).faq;
+  const [{ faq: t, gift }, { earlyPremium }] = await Promise.all([getDictionary(lang), getSiteSettings()]);
   const values = {
     freeTranslations: FREE_TEXT_TRANSLATIONS_PER_DAY,
     monthly: amount(PLANS[0].priceEur, lang),
     yearly: amount(PLANS[1].priceEur, lang),
   };
-  const items = t.items.map((item) => ({ q: item.q, a: fill(item.a, values) }));
+  const items = [...t.items, ...(earlyPremium ? [{ q: gift.faqQ, a: gift.faqA }] : [])].map((item) => ({ q: item.q, a: fill(item.a, values) }));
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">

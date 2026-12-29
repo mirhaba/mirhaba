@@ -338,7 +338,8 @@ self.addEventListener("fetch", (event) => {
   else if (!url.pathname.startsWith("/_next/")) event.respondWith(staleWhileRevalidate(event));
 });
 
-// ---------------------------------------------------------------- Daily reminders (web push, sent by /api/cron/reminders)
+// ---------------------------------------------------------------- Daily reminders and news (web push, sent by
+// /api/cron/reminders and src/lib/notifications/send.ts)
 
 self.addEventListener("push", (event) => {
   let data = {};
@@ -348,14 +349,21 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Mirhaba", {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      tag: data.tag || "mirhaba",
-      renotify: false,
-      data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(data.title || "Mirhaba", {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: data.tag || "mirhaba",
+        renotify: false,
+        data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" },
+      }),
+      // Open pages count their unread notifications again (the bell in the header).
+      self.clients
+        .matchAll({ type: "window" })
+        .then((windows) => windows.forEach((client) => client.postMessage({ type: "NOTIFICATION" })))
+        .catch(() => {}),
+    ]),
   );
 });
 

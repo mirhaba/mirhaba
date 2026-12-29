@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ChevronRight, Crown, Download, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronRight, Crown, Download, Gift, KeyRound, LogOut, MonitorSmartphone, ShieldCheck, Trash2 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export function AccountSettings({
   email,
   marketing,
   activeUntil,
+  giftComing,
   moderationLink,
   adminLink,
   hasPassword,
@@ -45,6 +46,8 @@ export function AccountSettings({
   passwordLabels: { show: string; hide: string };
   marketing: boolean;
   activeUntil: string | null;
+  /** "Your Premium gift is on its way", for accounts that are still waiting for it. */
+  giftComing: string | null;
   /** Shown to moderators and admins only (role checked on the server). */
   moderationLink: { href: string; label: string; hint: string } | null;
   /** Shown to admins only (ADMIN_EMAILS, checked on the server). A plain <a>: /admin has its own root layout. */
@@ -84,6 +87,14 @@ export function AccountSettings({
               <span className="flex items-center gap-1.5 font-medium text-accent-text">
                 <Crown aria-hidden="true" className="h-4 w-4" />
                 {t.premium} · {t.activeUntil.replace("{date}", activeUntil)}
+              </span>
+            ) : giftComing ? (
+              <span className="flex flex-wrap items-center justify-end gap-x-1.5">
+                {t.free} ·
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Gift aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {giftComing}
+                </span>
               </span>
             ) : (
               <span className="flex items-center gap-2">

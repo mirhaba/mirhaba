@@ -30,7 +30,15 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
 
   return (
     <>
-      <PageHeader title={user.email ?? id} back={{ href: "/admin/users", label: "Users" }} />
+      <PageHeader
+        title={user.email ?? id}
+        back={{ href: "/admin/users", label: "Users" }}
+        actions={
+          <Link href={`/admin/notifications/new?to=${id}`} className="inline-flex h-10 items-center rounded-full bg-surface-2 px-4 text-[15px] font-semibold ring-1 ring-hairline hover:bg-hairline">
+            Send a notification
+          </Link>
+        }
+      />
       <div className="flex flex-col gap-6">
         <Card title="Account">
           <dl className="grid gap-x-6 gap-y-2 text-[15px] sm:grid-cols-2">
@@ -75,7 +83,7 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
           </dl>
         </Card>
 
-        <Card title="Give Premium" description="Adds one billing period (or a number of free days). If Premium is active, it's added on top. The person gets an email about it.">
+        <Card title="Give Premium" description="Adds one billing period (or a number of free days). If Premium is active, it's added on top. The person gets an email and a notification about it.">
           <ActionForm action={grantPremium} submitLabel="Give Premium">
             <input type="hidden" name="user_id" value={id} />
             <Grid cols={3}>
@@ -98,7 +106,7 @@ export default async function UserAdmin({ params }: PageProps<"/admin/users/[id]
             {/* On by default while Mirhaba is in beta: remove defaultChecked when it's over. */}
             <label className="flex w-fit items-center gap-2 text-[15px]">
               <input type="checkbox" name="early_gift" defaultChecked className="h-5 w-5 accent-[var(--accent)]" />
-              Email says it&apos;s a gift for early (beta) users
+              Say it&apos;s a gift for early (beta) users
             </label>
           </ActionForm>
         </Card>

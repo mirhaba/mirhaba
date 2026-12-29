@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serverEnv } from "@/lib/server-env";
 import { getDictionary } from "@/i18n/dictionaries";
+import { configurePush, pushTo, sendDueNotifications } from "@/lib/notifications/send";
 
-// Sends the daily reminders that are due (see SQL due_reminders): called every 15 minutes by
+// Sends the daily reminders that are due (see SQL due_reminders), and planned notifications (Admin → Notifications): called every 15 minutes by
 // .github/workflows/reminders.yml (or any scheduler) with `Authorization: Bearer $CRON_SECRET`.
 
 type Due = {
@@ -30,12 +30,14 @@ function authorized(request: Request): boolean {
 export async function POST(request: Request) {
   if (!authorized(request)) return Response.json({ error: "unauthorized" }, { status: 401 });
 
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = serverEnv("VAPID_PRIVATE_KEY");
-  if (!publicKey || !privateKey) return Response.json({ error: "push not configured" }, { status: 503 });
-  webpush.setVapidDetails(serverEnv("VAPID_SUBJECT") ?? "mailto:hello@mirhaba.app", publicKey, privateKey);
-
   const admin = createAdminClient();
+  // On their own: a problem here must not stop the reminders, nor the other way round. Planned ones go out without push keys too.
+  const notifications = await sendDueNotifications(admin).catch((e) => {
+    console.error("notifications: sending failed", e instanceof Error ? e.message : e);
+    return { error: "failed" };
+  });
+  if (!configurePush()) return Response.json({ error: "push not configured", notifications }, { status: 503 });
+
   const { data, error } = await admin.rpc("due_reminders", { max_rows: 500 });
   if (error) return Response.json({ error: "query failed" }, { status: 500 });
   const due = (data ?? []) as Due[];
@@ -52,18 +54,11 @@ export async function POST(request: Request) {
         const t = texts[r.ui_lang] ?? texts.tr;
         const title = r.streak_at_risk ? t.streakTitle.replace("{n}", String(r.streak)) : r.course === "tr" ? t.dailyTitleTr : t.dailyTitleSq;
         const body = r.streak_at_risk ? t.streakBody : t.dailyBody;
-        const payload = JSON.stringify({ title, body, url: `/${r.ui_lang}/learn`, tag: "daily-reminder" });
-        try {
-          await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, {
-            TTL: 60 * 60 * 6, // a phone that's off for the evening gets it within 6 hours, or not at all
-            urgency: "normal",
-          });
-          sent.push({ id: r.id, local_day: r.local_day });
-        } catch (e) {
-          const status = (e as { statusCode?: number }).statusCode;
-          if (status === 404 || status === 410) gone.push(r.id); // unsubscribed / expired
-          else failed++;
-        }
+        // A phone that's off for the evening gets it within 6 hours, or not at all.
+        const result = await pushTo(r, { title, body, url: `/${r.ui_lang}/learn`, tag: "daily-reminder" }, 60 * 60 * 6);
+        if (result === "sent") sent.push({ id: r.id, local_day: r.local_day });
+        else if (result === "gone") gone.push(r.id); // unsubscribed / expired
+        else failed++;
       }),
     );
   }
@@ -72,5 +67,5 @@ export async function POST(request: Request) {
     const { error: markError } = await admin.rpc("mark_reminders_sent", { sent, gone });
     if (markError) return Response.json({ error: "mark failed", sent: sent.length }, { status: 500 });
   }
-  return Response.json({ due: due.length, sent: sent.length, removed: gone.length, failed });
+  return Response.json({ due: due.length, sent: sent.length, removed: gone.length, failed, notifications });
 }

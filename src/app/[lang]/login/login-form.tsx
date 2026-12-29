@@ -15,6 +15,7 @@ import { useEarlyInput } from "@/lib/use-early-input";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordField } from "@/components/ui/password-field";
+import { GiftNote } from "@/components/gift-note";
 import { GoogleMark } from "@/components/google-mark";
 import { Toast } from "@/components/toast";
 import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
@@ -34,7 +35,8 @@ const OFFLINE = { ok: false, error: "network" } as const;
 const PASSWORD_ERRORS = new Set<Problem>(["wrongPassword", "tooShort", "tooLong", "tooCommon", "sameAsEmail"]);
 const signedIn = () => document.cookie.split("; ").includes(`${SIGNED_IN_HINT}=1`);
 
-export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
+/** `gift`: the Premium gift for new accounts; null while it isn't promised. */
+export function LoginForm({ lang, t, gift }: { lang: Locale; t: T; gift: { title: string; body: string } | null }) {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"), lang);
 
@@ -248,6 +250,7 @@ export function LoginForm({ lang, t }: { lang: Locale; t: T }) {
       </div>
 
       <div key={`${mode}-${method}`} className="fade-in flex flex-col gap-5">
+        {gift && mode === "signup" && <GiftNote title={gift.title}>{gift.body}</GiftNote>}
         {googleEnabled && !usingLink && (
           <>
             <Button variant="secondary" onClick={signInWithGoogle} loading={googlePending}>

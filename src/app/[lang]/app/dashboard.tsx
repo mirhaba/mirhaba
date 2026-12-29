@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import Link from "next/link";
 import {
   Award,
+  Bell,
   BookOpen,
   CalendarDays,
   ChevronRight,
@@ -40,12 +41,15 @@ import { courseOf, statIds, TURKISH_PREFIX, type Course } from "@/lib/learn/cour
 import { speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { Confetti } from "@/components/confetti";
+import { GiftNote } from "@/components/gift-note";
 import { WELCOME_EVENT } from "@/components/signup-welcome";
 import { Toast } from "@/components/toast";
+import { useUnread } from "@/lib/notifications/unread";
 import { getInviteInfo, retryInvite, type InviteInfo } from "./actions";
 
 /** The phrase of the day; the recordings are left out for fill-in phrases. */
 export type DailyPhrase = { tr: string; sq: string; sqKosovo?: string; sqGheg?: string; audio?: string; audioKosovo?: string; audioGheg?: string };
+type NotificationTexts = Pick<Messages["notifications"], "title" | "subtitle" | "unread" | "unreadOne">;
 export type Tab = "overview" | "preferences" | "account";
 const TABS: Tab[] = ["overview", "preferences", "account"];
 
@@ -108,6 +112,8 @@ export function Dashboard({
   email,
   premium,
   inviteWaiting,
+  gift,
+  notifications,
   phrase,
   wordIds,
   preferences,
@@ -122,6 +128,9 @@ export function Dashboard({
   premium: boolean;
   /** An invite code is still in the cookie: claiming it got no answer yet. */
   inviteWaiting: boolean;
+  /** "Your Premium gift is on its way", while an admin hasn't switched it on yet. */
+  gift: { title: string; body: string } | null;
+  notifications: NotificationTexts;
   phrase: DailyPhrase | null;
   /** Words the review can show (see LearnHome). */
   wordIds: string[];
@@ -155,6 +164,11 @@ export function Dashboard({
           <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-gold" />
           {t.inviteRewarded}
         </p>
+      )}
+      {gift && tab === "overview" && (
+        <GiftNote title={gift.title} className="fade-in">
+          {gift.body}
+        </GiftNote>
       )}
       <div
         role="tablist"
@@ -210,7 +224,7 @@ export function Dashboard({
         >
           {key === tab &&
             (key === "overview" ? (
-              <Overview lang={lang} t={t} nav={nav} userId={userId} email={email} premium={premium} phrase={phrase} wordIds={wordIds} onPreferences={() => select("preferences")} />
+              <Overview lang={lang} t={t} nav={nav} userId={userId} email={email} premium={premium} notifications={notifications} phrase={phrase} wordIds={wordIds} onPreferences={() => select("preferences")} />
             ) : key === "preferences" ? (
               preferences
             ) : (
@@ -264,6 +278,7 @@ function Overview({
   userId,
   email,
   premium,
+  notifications,
   phrase,
   wordIds,
   onPreferences,
@@ -274,6 +289,7 @@ function Overview({
   userId: string;
   email: string;
   premium: boolean;
+  notifications: NotificationTexts;
   phrase: DailyPhrase | null;
   wordIds: string[];
   onPreferences: () => void;
@@ -350,6 +366,8 @@ function Overview({
         </div>
       </section>
 
+      <NotificationsRow lang={lang} t={notifications} />
+
       {/* Stats */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-busy={!stats}>
         <StatTile i={0} Icon={Flame} value={stats?.streak} label={t.statStreak} tone="text-orange-500" hot={s.streak > 0} />
@@ -415,6 +433,27 @@ function Overview({
       <p className="px-1 text-[13px] text-muted">{t.deviceNote}</p>
       <Toast message={toast} onDone={() => setToast("")} />
     </div>
+  );
+}
+
+/** The way to the notifications; on very narrow phones, where the header has no bell, the only one. */
+function NotificationsRow({ lang, t }: { lang: Locale; t: NotificationTexts }) {
+  const unread = useUnread();
+  return (
+    <Link
+      href={`/${lang}/app/notifications`}
+      prefetch={false}
+      className={`pressable flex items-center gap-3 rounded-2xl bg-surface p-4 shadow-card ring-1 ${unread ? "ring-accent-text/50" : "ring-hairline hover:ring-accent-text/40"}`}
+    >
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${unread ? "bg-accent text-on-accent" : "bg-accent-soft text-accent-text"}`}>
+        <Bell aria-hidden="true" className={`h-5 w-5 ${unread ? "bell-rings" : ""}`} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-semibold">{t.title}</span>
+        <span className="block text-[13px] text-muted">{unread ? counted(t, "unread", unread) : t.subtitle}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="h-4 w-4 text-muted/60" />
+    </Link>
   );
 }
 

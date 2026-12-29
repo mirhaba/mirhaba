@@ -18,6 +18,7 @@ import {
 } from "@/lib/preferences";
 import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/confetti";
+import { GiftNote } from "@/components/gift-note";
 import { AlbanianChoice, type AlbanianChoiceTexts } from "@/components/albanian-choice";
 
 /** Fired by the consent step right after the first sign-in, so the welcome opens without a reload. */
@@ -26,6 +27,8 @@ export const WELCOME_EVENT = "mirhaba:welcome";
 type Props = {
   lang: Locale;
   t: Messages["welcome"];
+  /** The Premium gift for new accounts; null while it isn't promised. */
+  gift: { title: string; body: string } | null;
   prefs: Pick<Messages["prefs"], "goalNames" | "lessonsN" | "lessonsNOne"> & AlbanianChoiceTexts;
 };
 
@@ -67,7 +70,7 @@ export function SignupWelcome(props: Props) {
   );
 }
 
-function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: boolean; onClose: () => void }) {
+function WelcomeDialog({ lang, t, gift, prefs, invited, onClose }: Props & { invited: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<1 | 2>(1);
   // Always empty: a name already on this phone would be the previous person's.
@@ -133,6 +136,11 @@ function WelcomeDialog({ lang, t, prefs, invited, onClose }: Props & { invited: 
                 <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-gold" />
                 {t.invitedGift}
               </p>
+            )}
+            {gift && (
+              <GiftNote title={gift.title} className="mt-4">
+                {gift.body}
+              </GiftNote>
             )}
 
             <label htmlFor="welcome-name" className="mt-6 text-[13px] font-medium text-muted">

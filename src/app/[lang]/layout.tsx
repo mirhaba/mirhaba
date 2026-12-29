@@ -20,6 +20,8 @@ import { SignupWelcome } from "@/components/signup-welcome";
 import { PreferencesSync } from "@/components/preferences-sync";
 import { PageTextsProvider } from "@/components/page-texts";
 import { PREFERENCES_BOOT_SCRIPT } from "@/lib/preferences-boot";
+import { INSTALL_BOOT_SCRIPT } from "@/lib/install";
+import { getSiteSettings } from "@/lib/content/queries";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -65,8 +67,13 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   // The first-run guide has its own TR/SQ toggle, so it needs its texts in both languages.
-  const [t, other] = await Promise.all([getDictionary(lang), getDictionary(lang === "tr" ? "sq" : "tr")]);
-  const guideTexts = lang === "tr" ? { tr: t.guide, sq: other.guide } : { tr: other.guide, sq: t.guide };
+  const [t, other, { earlyPremium }] = await Promise.all([
+    getDictionary(lang),
+    getDictionary(lang === "tr" ? "sq" : "tr"),
+    getSiteSettings(),
+  ]);
+  const guideOf = ({ guide, gift }: typeof t) => ({ ...guide, gift: earlyPremium ? { title: gift.visitorTitle, body: gift.visitorBody } : null });
+  const guideTexts = lang === "tr" ? { tr: guideOf(t), sq: guideOf(other) } : { tr: guideOf(other), sq: guideOf(t) };
 
   return (
     // suppressHydrationWarning: the boot script sets data-theme / data-text / data-motion before React hydrates.
@@ -74,6 +81,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       <head>
         {/* Applies saved preferences (dark theme, larger text, less motion) before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <a
@@ -99,13 +107,19 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <SiteFooter lang={lang} t={t} />
         <BottomNav lang={lang} t={t} />
         <Suspense>
-          <InstallPrompt t={t.install} />
+          <InstallPrompt
+            lang={lang}
+            t={t.app}
+            betaLabel={t.beta.label}
+            gift={earlyPremium ? { title: t.gift.visitorTitle, body: t.gift.visitorBody, cta: t.gift.visitorCta } : null}
+          />
         </Suspense>
         <CookieConsent lang={lang} t={t.cookies} />
         <FirstRunGuide lang={lang} texts={guideTexts} />
         <SignupWelcome
           lang={lang}
           t={t.welcome}
+          gift={earlyPremium ? { title: t.gift.waitingTitle, body: t.gift.waitingBody } : null}
           prefs={{
             goalNames: t.prefs.goalNames,
             lessonsN: t.prefs.lessonsN,

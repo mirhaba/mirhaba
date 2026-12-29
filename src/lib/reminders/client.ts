@@ -1,9 +1,9 @@
 "use client";
 
-import { removeReminder } from "./actions";
+import { forgetDevice } from "./actions";
 
 /**
- * Signing out: this browser shouldn't keep getting the previous person's daily reminder. Best effort and
+ * Signing out: this browser shouldn't keep getting the previous person's reminders and news. Best effort and
  * never long: signing out must work without it (push not supported, offline, server slow).
  */
 export async function stopRemindersHere(): Promise<void> {
@@ -12,7 +12,7 @@ export async function stopRemindersHere(): Promise<void> {
     const registration = await navigator.serviceWorker.getRegistration("/");
     const subscription = await registration?.pushManager?.getSubscription();
     if (!subscription) return;
-    await removeReminder(subscription.endpoint);
+    await forgetDevice(subscription.endpoint);
     await subscription.unsubscribe();
   };
   await Promise.race([stop().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))]);

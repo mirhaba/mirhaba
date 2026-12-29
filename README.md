@@ -276,7 +276,7 @@ Alerts to your phone: install the Sentry app and create an alert rule ("a new is
 
 **Emails the app sends itself** (`src/lib/email`, Resend's HTTP API, same design as `supabase/templates`): giving Premium in the
 admin dashboard emails the person, in their interface language, until when it is active. The "gift for early (beta) users" tick box
-(on by default) adds the gift wording. Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on the domain verified above) in Vercel.
+(on by default) adds the gift wording. The person also gets a notification (see "Notifications"). Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on the domain verified above) in Vercel.
 Without them Premium is still given and the admin form says no email went out. When a friend joins with an invite link, the inviter gets an email too. Texts: `emails` in `messages/*.json` (or Admin → UI text).
 
 **Moderation**: `/[lang]/app/moderation` lists "Wrong translation?" reports (pending / approved / rejected).
@@ -373,6 +373,24 @@ Apply it **before** deploying this code. Until then nothing breaks, but messages
 - **Admin → Feedback**: new / done, filter "Speaks both languages", a link to edit the phrase or word a suggestion is about, delete.
 - **Privacy**: no name, account or IP address is stored with a message; the email is optional. Rows are written by the server only
   (service role, rate limit `feedbackIp`).
+
+## Notifications, app pop-up and Premium gift
+
+Database: `supabase/migrations/20261229120000_notifications.sql` (tests: `supabase/tests/database/notifications.test.sql`, `tests/notifications.test.ts`).
+If the code is online before it: the bell stays hidden, the notifications page shows the error screen, and the Premium gift is promised (the default).
+
+- **Notifications** (Admin → Notifications): `notifications` holds the message in both languages, `notification_recipients` who got it, read it or removed it.
+  `deliver_notifications()` fixes the list of people at the moment of sending; people who join later only get it with "for newcomers".
+  No API role can touch the tables: members go through `receive_notifications()`, `my_notifications()`, `mark_notifications_read()` and `dismiss_notification()` (own rows only).
+- **Planned ones** need no timer: `GET /api/notifications` (the bell; at most once a minute per open page) hands out whatever is due. The reminders workflow does it too, every 15 minutes, so
+  phones get them on time also when nobody is on the site.
+- **On phones**: `push_subscriptions.news`, a separate choice from the daily reminder (`enabled`); a device keeps one push address for both. `claim_notification_pushes()` gives each
+  message out once per person, whoever asks. Nothing is pushed that was already read or is older than a day.
+- **Giving Premium** writes an `automatic` notification for that person (`src/lib/notifications/premium.ts`).
+- **App pop-up** (`src/components/install-prompt.tsx`): Chrome fires `beforeinstallprompt` once, often before the app's code has loaded, so `INSTALL_BOOT_SCRIPT` catches it in `<head>`.
+  Without that event (iPhones, Firefox, in-app browsers) it shows steps for the device. State: `mirhaba.appLater`, `mirhaba.appInstalled` in localStorage.
+- **Premium gift**: `site_settings.early_premium` (Admin → Users & Premium → Waiting for Premium) switches the promise for new accounts. `waits_for_premium()` decides who is still waiting:
+  a confirmed account without active Premium that never got it from an admin (`audit_log`) and never paid.
 
 ## Deploy to Vercel
 

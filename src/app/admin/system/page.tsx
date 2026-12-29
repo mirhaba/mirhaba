@@ -302,11 +302,11 @@ export default async function SystemCheck() {
         { name: "RESEND_API_KEY + EMAIL_FROM", what: "\"You have Premium\" email", status: resend[0], detail: resend[1] },
         {
           name: "NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET",
-          what: "Daily reminders (push)",
+          what: "Daily reminders and notifications on phones",
           status: !reminderMissing.length ? "ok" : reminderMissing.length === reminderVars.length ? "off" : "missing",
           detail: reminderMissing.length
             ? `Not set: ${reminderMissing.join(", ")}.`
-            : "All set. GitHub also needs the repository secrets SITE_URL and CRON_SECRET (the same value).",
+            : "All set. GitHub also needs the repository secrets SITE_URL and CRON_SECRET (the same value): its timer sends the reminders, and planned notifications on time.",
         },
         {
           name: "CORS_ALLOWED_ORIGINS",
