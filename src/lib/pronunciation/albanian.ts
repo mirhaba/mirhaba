@@ -69,6 +69,26 @@ const STEMS = `
   díell míell dúar grúa përzíer mérren qúhen shíhemi mbájen mbúshen úlun lúanim lúan júaj túaj múaj mirupáfshim pýet pikëpýetj shkëlqýesh
 `;
 
+const ONES = ["zero", "një", "dy", "tre", "katër", "pesë", "gjashtë", "shtatë", "tetë", "nëntë", "dhjetë"];
+const TENS = ["", "", "njëzet", "tridhjetë", "dyzet", "pesëdhjetë", "gjashtëdhjetë", "shtatëdhjetë", "tetëdhjetë", "nëntëdhjetë"];
+
+/** 25 → "njëzet e pesë", 5000 → "pesë mijë". From 0 to 999 999. */
+export function numberInWords(n: number): string {
+  if (n <= 10) return ONES[n];
+  if (n < 20) return `${ONES[n - 10]}mbëdhjetë`;
+  const [size, name] = n < 100 ? [10, TENS[Math.floor(n / 10)]] : n < 1000 ? [100, `${ONES[Math.floor(n / 100)]}qind`] : [1000, `${numberInWords(Math.floor(n / 1000))} mijë`];
+  return n % size ? `${name} e ${numberInWords(n % size)}` : name;
+}
+
+/** Digits as Albanian words, or v4 reads them in English: "5 euro" → "pesë euro", "10:00" → "dhjetë". Prices like 5,99 stay. */
+const digitsToWords = (text: string) =>
+  text
+    .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h: string, m: string) => numberInWords(+h) + (+m ? ` e ${numberInWords(+m)}` : ""))
+    .replace(/(?<![\d.,])\d{1,6}(?![\d]|[.,]\d)/g, (n) => (n.length > 1 && n.startsWith("0") ? n : numberInWords(+n)));
+
+/** Single letters (entrance B) by their Albanian name; "A" is right as it is. */
+const LETTER_ALONE: Record<string, string> = { B: "Bë", C: "Tsë" };
+
 /** Abbreviations: the names of the letters, said as one word (chosen by the owner). */
 const LETTER_NAMES: Record<string, string> = { flm: "/fələˈmə/", sps: "/səpəˈsə/" };
 
@@ -201,7 +221,7 @@ const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
 export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
 
 /** What v4 gets wrong by itself: q (said as k), c and x, j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
-const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^(?:bon|nalu|erë|ujk)$/i;
+const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^(?:vonu|bon|nalu|erë|ujk)$/i;
 /** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
 const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
 export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
@@ -216,6 +236,7 @@ const FOR_THE_VOICE: Record<string, string> = { nalu: "ˈnalʲu" };
 /** The same sounds in letters v4 reads right: ç as in "çaj", ts for c, dz for x, dj as in "djathtas", y as in Turkish; ú where a short word in -u is stressed (qitú). */
 const respell = (word: string) =>
   word
+    .replace(/^(p)a(?=ko)/i, "$1á").replace(/^vonu$/i, (w) => `${w.slice(0, -1)}ú`) // the o was wrong without the stress
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
     .replace(/(?<=q.*)u$/i, "ú")
     // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
@@ -233,7 +254,9 @@ const MONEY = /^\s*(?:$|[.,!?;:…]|(?:në|n')\s*dorë|të vogla|për)/iu;
  * "Si je?" → "/si/ /jɛ/?". Numbers, punctuation and foreign words stay.
  */
 export function toSpokenIpa(text: string, { variety = "standard", mode = "words" }: { variety?: Variety; mode?: IpaMode } = {}): string {
-  const normal = text.normalize("NFC").replace(/’/g, "'");
+  const written = text.normalize("NFC").replace(/’/g, "'");
+  // "me kartelë a kesh?": a short pause before the second choice.
+  const normal = mode === "letters" ? digitsToWords(written).replace(/(?<=\p{L}) a (?=\p{L}+\?$)/u, ", a ") : written;
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
@@ -242,8 +265,10 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
   const spoken = pieces.map((piece, i) => {
     if (i % 2 === 0) return { ipa: false, text: piece };
+    if (mode === "letters" && LETTER_ALONE[piece]) return { ipa: false, text: LETTER_ALONE[piece] };
     if (AS_WRITTEN.test(piece) || /^\p{Lu}{1,3}$/u.test(piece)) return { ipa: false, text: piece };
     if (LETTER_NAMES[piece.toLowerCase()]) return { ipa: false, text: LETTER_NAMES[piece.toLowerCase()] };
+    if (mode === "letters" && /^osht'$/i.test(piece)) return { ipa: false, text: piece.slice(0, -1) }; // the apostrophe made a long pause
     // "Sjena" is s' + jena, not one sound as in "sjell".
     if (mode === "letters" && /^sj(?:ena|emi|am|om|anë|on)$/i.test(piece)) return { ipa: false, text: `${piece[0]}'${piece.slice(1)}` };
     if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };

@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHard, isShort, markStress, sentenceBefore, toSpokenIpa, wordIpa, type Variety } from "../src/lib/pronunciation/albanian.ts";
+import { isHard, isShort, markStress, numberInWords, sentenceBefore, toSpokenIpa, wordIpa, type Variety } from "../src/lib/pronunciation/albanian.ts";
 
 /** Different transcribers, one notation: [ɽ ɹ] = ɾ, [lˠ] = ɫ, [ɜ] = ə, [e o] = ɛ ɔ, /c ɟ/ = tɕ dʑ; ties, dots and (optional) sounds left out. */
 const same = (ipa: string) =>
@@ -226,6 +226,21 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Flm", "prishtina"), "/fələˈmə/");
   assert.equal(letters("Sps.", "prishtina"), "/səpəˈsə/.");
   assert.equal(letters("Tung", "gheg"), "Tung!");
+  // Deliveries, second round.
+  assert.equal(letters("Pakon e lash te kojshia.", "prishtina"), "Pákon e lash te kojshia.");
+  assert.equal(letters("M'fal se kom mu vonu pak.", "prishtina"), "M'fal se kom mu vonú pak.");
+  assert.equal(letters("A ke me pagu me kartelë a kesh?", "prishtina"), "A ke me pagu me kartelë, a kesh?");
+  assert.equal(letters("Jom te dera.", "prishtina"), "Yom te dera.");
+  assert.equal(letters("Jam te hyrja C."), "Yam te hyrja Tsë.");
+  assert.equal(letters("Cili osht' kodi i hymjes?", "prishtina"), "Tsili osht kodi i hymjes?");
+  // Digits and single letters.
+  const inWords = { 0: "zero", 11: "njëmbëdhjetë", 15: "pesëmbëdhjetë", 20: "njëzet", 25: "njëzet e pesë", 40: "dyzet", 112: "njëqind e dymbëdhjetë", 5000: "pesë mijë" };
+  for (const [n, words] of Object.entries(inWords)) assert.equal(numberInWords(+n), words);
+  assert.equal(letters("Krejt bahen 10 euro.", "gheg"), "Krejt bahen dhjetë euro.");
+  assert.equal(letters("A bon n'ora 14:00?", "prishtina"), "A /bɔːn/ n'ora katërmbëdhjetë?");
+  assert.equal(letters("Kushton 5,99 euro."), "Kushton 5,99 euro.");
+  assert.equal(letters("Jam te hymja C.", "gheg"), "Yam te hymja Tsë.");
+  assert.equal(letters("A mungon diçka?"), "A mungon diçka?");
   assert.equal(letters("Sjena pa moti", "prishtina"), "S'jena pa moti");
   assert.equal(letters("i sjellshëm"), "i sjellshëm");
   assert.equal(letters("yll"), "üll");
