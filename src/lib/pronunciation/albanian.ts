@@ -238,6 +238,7 @@ const respell = (word: string) =>
   word
     .replace(/^(p)a(?=ko)/i, "$1á").replace(/^vonu$/i, (w) => `${w.slice(0, -1)}ú`) // the o was wrong without the stress
     .replace(/^(term)i(?=n)/i, "$1í") // termín, not términ
+    .replace(/^(q)ira$/i, "$1era") // the owner says "qera"
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
     .replace(/(?<=[qc].*)u$/i, "ú")
     // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
@@ -256,8 +257,8 @@ const MONEY = /^\s*(?:$|[.,!?;:…]|(?:në|n')\s*dorë|të vogla|për)/iu;
  */
 export function toSpokenIpa(text: string, { variety = "standard", mode = "words" }: { variety?: Variety; mode?: IpaMode } = {}): string {
   const written = text.normalize("NFC").replace(/’/g, "'");
-  // "me kartelë a kesh?": a short pause before the second choice.
-  const normal = mode === "letters" ? digitsToWords(written).replace(/(?<=\p{L}) a (?=\p{L}+\?$)/u, ", a ") : written;
+  // "Diçka u prish: uji.": read on without a pause. "me kartelë a kesh?": a short pause before the second choice.
+  const normal = mode === "letters" ? digitsToWords(written).replace(/(?<=\p{L}): (?=\p{L})/gu, " ").replace(/(?<=\p{L}) a (?=\p{L}+\?$)/u, ", a ") : written;
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
