@@ -20,7 +20,9 @@ let loading: Promise<void> | null = null;
 /** Resolves once the list of generated audio is known (or failed to load). Re-check availability after it. */
 export function audioReady(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
-  loading ??= fetch(TTS_INDEX)
+  // With the version in the address: without it the service worker answered with the list from before the last update,
+  // and every new sound stayed silent until the next visit.
+  loading ??= fetch(`${TTS_INDEX}?v=${process.env.NEXT_PUBLIC_SOUNDS_VERSION ?? ""}`)
     .then((r) => (r.ok ? r.json() : { keys: [] }))
     .then((index: AudioIndex) => {
       generated = audioUrls(index);

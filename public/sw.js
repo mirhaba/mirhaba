@@ -15,7 +15,9 @@
  *   sounds they need, so "Listen" works offline there. Any other sound is kept once someone has listened to it.
  * - Native-speaker recordings (Supabase Storage, public "audio" bucket): Quick Talk sends their URLs once;
  *   cache first (a recording's URL never changes, a new take gets a new one).
- * - Other same-origin GETs (icons, the audio index): stale-while-revalidate.
+ * - The list of sounds (/audio/tts/index.json?v=…): the address changes with the list. The saved copy only answers for the same
+ *   version, or when there is no connection.
+ * - Other same-origin GETs (icons): stale-while-revalidate.
  * - /api and other cross-origin requests are never cached.
  */
 const VERSION = "v10"; // v10: start page offline, tapped pages offline, slow connections, sounds kept across versions
@@ -225,13 +227,37 @@ function isRecording(value) {
   }
 }
 
-/** Once per visit: the newest list of sounds, and away with saved ones that no longer exist. */
+const SOUND_LIST = "/audio/tts/index.json";
+
+/** The list of sounds. Never an older one while there is a connection: new sounds would stay silent, replaced ones no longer exist. */
+async function soundList(event) {
+  const { request } = event;
+  const cache = await caches.open(ASSETS);
+  const same = await cache.match(request);
+  if (same) return same;
+  try {
+    const response = await fetch(request);
+    if (response.status === 200) event.waitUntil(saveSoundList(cache, request, response.clone()));
+    return response;
+  } catch (error) {
+    const older = await cache.match(SOUND_LIST, { ignoreSearch: true });
+    if (older) return older;
+    throw error;
+  }
+}
+
+/** Only the newest list is kept. */
+async function saveSoundList(cache, request, response) {
+  await cache.put(request, response);
+  for (const saved of await cache.keys()) if (new URL(saved.url).pathname === SOUND_LIST && saved.url !== request.url) await cache.delete(saved);
+}
+
+/** Once per visit: away with saved sounds that no longer exist. */
 async function refreshSounds() {
-  const response = await fetch("/audio/tts/index.json");
+  const response = await fetch(SOUND_LIST, { cache: "no-cache" });
   if (!response.ok) return;
-  const { keys, dictionary = [], v4 = {} } = await response.clone().json();
+  const { keys, dictionary = [], v4 = {} } = await response.json();
   if (!Array.isArray(keys)) return;
-  await (await caches.open(ASSETS)).put("/audio/tts/index.json", response);
 
   const cache = await caches.open(AUDIO);
   // Texts read by ElevenLabs v4 have their file in the folder of the voice (same rule as audioUrls in src/lib/audio-key.ts).
@@ -335,6 +361,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") event.respondWith(handleNavigation(event));
   else if (url.pathname.startsWith("/_next/static/")) event.respondWith(cacheFirst(request));
   else if (isGeneratedAudio(url)) event.respondWith(generatedAudio(event));
+  else if (url.pathname === SOUND_LIST) event.respondWith(soundList(event));
   else if (!url.pathname.startsWith("/_next/")) event.respondWith(staleWhileRevalidate(event));
 });
 

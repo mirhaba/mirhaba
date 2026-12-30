@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
@@ -39,7 +41,11 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" },
 ];
 
+/** Changes with every change to the list of sounds, so no phone uses the list it saved before an update (src/components/quick-talk/speak.ts). */
+const soundsVersion = createHash("sha256").update(readFileSync("public/audio/tts/index.json")).digest("hex").slice(0, 12);
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_SOUNDS_VERSION: soundsVersion },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
