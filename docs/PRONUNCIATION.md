@@ -66,6 +66,10 @@ Lessons (30 December 2026, 534 texts, 17 wrong): every word with gj at the start
 nearest to the approved gjumë and gjyshe). A stressed -i at the end gets an accent (bukurí, Turqí). "shoku" was read letter by letter, and "shóku"
 still had no u: it is sent in IPA, like "luanim". A short text that takes twice as long as others of its length is a sign of this. "ai" alone is sent as "aí", "hamë" without its last ë.
 
+Third part (30 December 2026, 408 texts, 20 notes): "parking" and "maje" are sent in IPA, "hekuros" and "trokas" with an accent, "kallxo" as "kallëdzo" (dark ll),
+"borgj" as "borđ", and an apostrophe at the end of a word is left out. "Kqyr qitu!" was right after "Hajde qitu.", "Nalu qitu." with seed 21. Before making
+voices for lessons, compare them with the live Quick Talk: the owner corrects sentences there.
+
 Single words (29 December 2026): without a sentence v4 can't tell the language and says "flutur" in French or "gur" in English. So every text is
 sent with an Albanian sentence as `previous_text` (not heard, not billed; `ALBANIAN_BEFORE`). That was right for 16 of 20 difficult words; "erë",
 "ujk" and words with gj at the start ("djarpër" was read d + j) need phonetic spelling, c is written ts, x is written dz and yll is written üll.

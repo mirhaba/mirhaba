@@ -49,7 +49,7 @@
  },
  "cb7b8dbefbbff6ec": {
   "text": "Qysh je?",
-  "version": 3
+  "version": 4
  },
  "1867079695e0ed73": {
   "text": "A muj me marr pa recetë?",
@@ -141,7 +141,7 @@
  },
  "7d4fd41d2e62ded3": {
   "text": "majtas",
-  "version": 3
+  "version": 4
  },
  "b343341169b9f10d": {
   "text": "Jam shtetas turk, ju lutem thirrni ambasadën.",
@@ -429,6 +429,182 @@
  },
  "c4d65f83981dfac8": {
   "text": "ngadalë",
+  "version": 2
+ },
+ "fa0407060126c1d9": {
+  "text": "porosia",
+  "version": 2
+ },
+ "3208fb25d907c915": {
+  "text": "hyrja",
+  "version": 2
+ },
+ "4e92dbe222ea8ba0": {
+  "text": "kati",
+  "version": 2
+ },
+ "ff6498646b439fd0": {
+  "text": "Po zbres.",
+  "version": 2
+ },
+ "86040e10b48ecb59": {
+  "text": "Prit pak.",
+  "version": 2
+ },
+ "175a38887deefa75": {
+  "text": "Lëre te dera.",
+  "version": 2
+ },
+ "0829384ebf8d731d": {
+  "text": "djathtas",
+  "version": 2
+ },
+ "79cce064dc838f0e": {
+  "text": "drejt",
+  "version": 2
+ },
+ "3f400a23e1e22342": {
+  "text": "Ndal këtu.",
+  "version": 2
+ },
+ "4cb1cbd2da4ac99a": {
+  "text": "Sa kushton?",
+  "version": 2
+ },
+ "d498a7ba4da18bb6": {
+  "text": "aeroporti",
+  "version": 2
+ },
+ "cc043dd50c2cd7ce": {
+  "text": "adresa",
+  "version": 2
+ },
+ "cf36ab1ec508df9d": {
+  "text": "bukë",
+  "version": 2
+ },
+ "b5cc447f808eaa62": {
+  "text": "ujë",
+  "version": 2
+ },
+ "1b8c84445dad78c0": {
+  "text": "Sa kushton kjo?",
+  "version": 2
+ },
+ "67f57b9f6f217afc": {
+  "text": "me kartelë",
+  "version": 2
+ },
+ "da636fe6fc71904e": {
+  "text": "kesh",
+  "version": 2
+ },
+ "323b4e879017290e": {
+  "text": "qese",
+  "version": 2
+ },
+ "bd16ecde47b8229a": {
+  "text": "patate",
+  "version": 2
+ },
+ "b50f90c78a25b311": {
+  "text": "fqinj",
+  "version": 2
+ },
+ "8b35b6248cf29a4b": {
+  "text": "qysh",
+  "version": 2
+ },
+ "e7cca4c2c7e4dab3": {
+  "text": "çka",
+  "version": 2
+ },
+ "f7488d253be271d5": {
+  "text": "tash",
+  "version": 2
+ },
+ "b86bc1e9a1414e5f": {
+  "text": "kurgjo",
+  "version": 2
+ },
+ "9f3f83b996ad5514": {
+  "text": "shpi",
+  "version": 2
+ },
+ "fa65e0dde075aaa1": {
+  "text": "kerr",
+  "version": 2
+ },
+ "87f8c653be0eb1a0": {
+  "text": "gepek",
+  "version": 2
+ },
+ "17bbe4a62154d570": {
+  "text": "avash",
+  "version": 2
+ },
+ "9d7c4d7ca25d0761": {
+  "text": "zor",
+  "version": 2
+ },
+ "e697030e02b09794": {
+  "text": "boll",
+  "version": 2
+ },
+ "8ffef77863d60942": {
+  "text": "belesh",
+  "version": 2
+ },
+ "b6627d328ccd4341": {
+  "text": "gajle",
+  "version": 2
+ },
+ "be4693334ffcc131": {
+  "text": "zaten",
+  "version": 2
+ },
+ "ada9ccf9ca9f15c3": {
+  "text": "demek",
+  "version": 2
+ },
+ "59744db796fc759e": {
+  "text": "aferim",
+  "version": 2
+ },
+ "18d27fa7f5d7d4d5": {
+  "text": "Çka ka?",
+  "version": 2
+ },
+ "9d47cf5896bc87d9": {
+  "text": "shok",
+  "version": 2
+ },
+ "e73a105898324e98": {
+  "text": "vlla",
+  "version": 2
+ },
+ "dbc84534c0954c3c": {
+  "text": "S'ka gajle.",
+  "version": 2
+ },
+ "2b70331fb5b4be99": {
+  "text": "Hajde bre!",
+  "version": 2
+ },
+ "d3a2a183c2bfcce7": {
+  "text": "Po vij tash.",
+  "version": 2
+ },
+ "c18d92e9307e5d26": {
+  "text": "A bon ni kese?",
+  "version": 2
+ },
+ "8e90612df304f03d": {
+  "text": "përsëri",
+  "version": 2
+ },
+ "8d4374ddcd32f2af": {
+  "text": "ende",
   "version": 2
  }
 }

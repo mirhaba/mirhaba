@@ -240,6 +240,10 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.deepEqual([letters("skijim"), letters("kontratë me shkrim")], ["/skiˈjiːm/", "kontratë me shkrím"]);
   assert.equal(sentenceBefore("Luanim çdo ditë."), "Kur ishim fëmijë, luanim në rrugë me shokët.");
   assert.equal(letters("Le kusurin."), "/lɛ/ kusurin.");
+  // Lessons, third part.
+  assert.equal(letters("Maje kusurin.", "prishtina"), "/ˈmajɛ/ kusurin."); // "Maye" was heard as "Meje"
+  assert.equal(sentenceBefore("Kqyr qitu!"), "Hajde çitú.");
+  assert.deepEqual(["parking", "hekuros", "trokas", "Kallxom!", "Sa t'kom borgj?", "T'lumshin durt'!", "A munesh ma lir'?", "fjali", "fjali të shkurtra"].map((w) => letters(w, "prishtina")), ["/paɾˈkiːŋɡ/", "hekurós", "trokás", "Kallëdzom!", "Sa t'kom borđ?", "T'lumshin durt!", "A munesh ma lir?", "fjalí", "fjalíí të shkurtra"]);
   // Lessons, second part.
   assert.deepEqual(["ai", "shoku", "shoku im", "gjuha shqipe", "Hamë bashkë.", "Luanim çdo ditë.", "Kur të vish, më telefono.", "Jepet me qira."].map((w) => letters(w)), ["aí", "/ˈʃɔku/", "/ˈʃɔku/ im", "đuha shçipe", "/ˈhaːm/ bashkë.", "/ˈluanim/ çdo ditë.", "Kur të vish, më telefonó.", "Yepet me çerá."]);
   assert.deepEqual(["Ai është mësues.", "me shokun", "gjithë", "gjumë"].map((w) => letters(w)), ["Ai është mësues.", "me shokun", "gjithë", "/ˈdʑuːm/"]);
