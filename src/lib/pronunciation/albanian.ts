@@ -240,7 +240,7 @@ const respell = (word: string) =>
     .replace(/^(term)i(?=n)/i, "$1í") // termín, not términ
     .replace(/^(q)ira$/i, "$1era") // the owner says "qera"
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
-    .replace(/(?<=[qc].*)u$/i, "ú")
+    .replace(/(?<=[qcx].*)u$/i, "ú")
     // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
     .replace(/^j|(?<=^(?:m[au]|bu|e))j/gi, (j) => (j === "J" ? "Y" : "y"))
     .replace(/gj/g, "dj").replace(/Gj/g, "Dj")

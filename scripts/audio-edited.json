@@ -37,15 +37,15 @@
  },
  "6182910d383f8076": {
   "text": "N'sa fillojmë sot?",
-  "version": 2
+  "version": 3
  },
  "650ac883cc8c2fac": {
   "text": "A munesh me fol ma kadal?",
-  "version": 3
+  "version": 4
  },
  "c4b7df35c83f6d80": {
   "text": "E kryva.",
-  "version": 2
+  "version": 3
  },
  "cb7b8dbefbbff6ec": {
   "text": "Qysh je?",
@@ -233,6 +233,42 @@
  },
  "8909325932f145ac": {
   "text": "Kush e pagun faturën e rrymës?",
+  "version": 2
+ },
+ "a0db17826991e46e": {
+  "text": "Në çfarë ore fillojmë sot?",
+  "version": 2
+ },
+ "345fd24d0f3932a1": {
+  "text": "Çka duhet të bëj?",
+  "version": 2
+ },
+ "e6f193b854ed6759": {
+  "text": "Çka duhet me bo?",
+  "version": 2
+ },
+ "2ba86706cdc7cb10": {
+  "text": "Nuk e kuptova, a mund ta përsëritni?",
+  "version": 2
+ },
+ "b70e8912ed65c7a5": {
+  "text": "A mundesh me fol pak më ngadalë?",
+  "version": 2
+ },
+ "9e094418ebd87872": {
+  "text": "E përfundova.",
+  "version": 2
+ },
+ "e85abf38c011a6d2": {
+  "text": "Kur e marr rrogën?",
+  "version": 2
+ },
+ "f2d2b75611301b64": {
+  "text": "Kur m'del rroga?",
+  "version": 2
+ },
+ "e86c898d087ad040": {
+  "text": "Sot nuk ndihem mirë, nuk mund të vij.",
   "version": 2
  }
 }
