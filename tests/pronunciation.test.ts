@@ -207,8 +207,8 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Majtas, pastaj djathtas."), "Maytas, pastaj djathtas.");
   // Third round: gj.
   assert.equal(letters("Gjithë ditën jam në punë."), "Gjithë ditën yam në punë.");
-  assert.equal(letters("Gjuha shqipe është e bukur."), "/ˈdʑuha/ shçipe është e bukur.");
-  assert.equal(letters("Gjysmë kile djathë, ju lutem."), "Djysmë kile djathë, ju lutem.");
+  assert.equal(letters("Gjuha shqipe është e bukur."), "Đuha shçipe është e bukur.");
+  assert.equal(letters("Gjysmë kile djathë, ju lutem."), "/ˈdʑysm/ kile djathë, ju lutem.");
   assert.equal(letters("në mëngjes"), "në mëngjes");
   // Single words (29 December): right as text after an Albanian sentence, or only in IPA.
   for (const word of ["flutur", "gur", "lule", "llambë", "nuse", "orë", "rrush", "sy", "thikë", "zog", "derë", "bletë", "shi"]) assert.equal(letters(word), word);
@@ -229,12 +229,24 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Po du me caktu ni termin.", "prishtina"), "Po du me tsaktú ni termín.");
   assert.equal(letters("Dua të caktoj një termin."), "Dua të tsaktoj një termín.");
   assert.equal(letters("Diçka u prish: uji."), "Diçka u prish uji.");
-  assert.equal(letters("Kërkoj banesë me qira."), "Kërkoj banesë me çera.");
+  assert.equal(letters("Kërkoj banesë me qira."), "Kërkoj banesë me çerá.");
   assert.equal(letters("Sa është qiraja?"), "Sa është çiraja?");
   assert.equal(letters("A munesh me ma kallxu?", "prishtina"), "A munesh me ma kalldzú?");
   assert.equal(letters("Dua të dërgoj para."), "Dua të dërgoj parah.");
   assert.equal(letters("Jam para derës."), "Yam para derës.");
   assert.equal(letters("E kam harruar PIN-in."), "E kam harruar pinin.");
+  assert.equal(letters("i gjelbër, e gjelbër"), "i /ˈdʑɛlʲbəɾ/, e /ˈdʑɛlʲbəɾ/");
+  assert.equal(letters("Ora është tre e gjysmë."), "Ora është tre e /ˈdʑysm/.");
+  assert.deepEqual([letters("skijim"), letters("kontratë me shkrim")], ["/skiˈjiːm/", "kontratë me shkrím"]);
+  assert.equal(sentenceBefore("Luanim çdo ditë."), "Kur ishim fëmijë, luanim në rrugë me shokët.");
+  assert.equal(letters("Le kusurin."), "/lɛ/ kusurin.");
+  // Lessons, second part.
+  assert.deepEqual(["ai", "shoku", "shoku im", "gjuha shqipe", "Hamë bashkë.", "Luanim çdo ditë.", "Kur të vish, më telefono.", "Jepet me qira."].map((w) => letters(w)), ["aí", "/ˈʃɔku/", "/ˈʃɔku/ im", "đuha shçipe", "/ˈhaːm/ bashkë.", "/ˈluanim/ çdo ditë.", "Kur të vish, më telefonó.", "Yepet me çerá."]);
+  assert.deepEqual(["Ai është mësues.", "me shokun", "gjithë", "gjumë"].map((w) => letters(w)), ["Ai është mësues.", "me shokun", "gjithë", "/ˈdʑuːm/"]);
+  // Lessons, first part.
+  assert.deepEqual(["qytet", "bukuri", "portokalli", "Turqi", "Shqipëri", "maj", "vit", "Majtas"].map((w) => letters(w)), ["çytét", "bukurí", "portokallí", "Turçí", "Shçipërí", "/maj/", "/viːt/", "Maytas"]);
+  assert.deepEqual(["dhi", "ti", "libri", "tani", "Urdhëroni."].map((w) => letters(w)), ["dhi", "ti", "libri", "taní", "Urdhëroni."]);
+  assert.deepEqual(["gjeografi", "Gjermani"].map((w) => letters(w)), ["/dʑɛɔɡɾaˈfi/", "/dʑɛɾˈmani/"]);
   // Deliveries, second round.
   assert.equal(letters("Pakon e lash te kojshia.", "prishtina"), "Pákon e lash te kojshia.");
   assert.equal(letters("M'fal se kom mu vonu pak.", "prishtina"), "M'fal se kom mu vonú pak.");

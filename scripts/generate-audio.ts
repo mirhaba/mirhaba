@@ -12,6 +12,7 @@
 //   npm run audio:generate -- --no-dictionary   (leaves out words only the dictionary uses)
 //   npm run audio:generate -- --only=quick-talk,dictionary   (places: quick-talk, dictionary, lessons)
 //   npm run audio:generate -- --lang=tr   (one language: sq or tr)
+//   npm run audio:generate -- --gheg   (also texts that are only Gheg: since 2026-12-30 they get no new voices, the ones there stay)
 //   npm run audio:generate -- --max-chars=500   (ElevenLabs bills by character: stop before this many)
 //   npm run audio:generate -- --texts=list.json   (only these: [{"text":"Si jeni?","lang":"sq","variety":"standard"}]; reads no database)
 //
@@ -125,8 +126,10 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
     if (!text) return;
     const key = audioKey(text, lang);
     const known = wanted.get(key);
-    if (known) known.places.add(place);
-    else wanted.set(key, { text, lang, places: new Set([place]), variety });
+    if (known) {
+      known.places.add(place);
+      if (known.variety === "gheg") known.variety = variety; // also said in another kind of Albanian
+    } else wanted.set(key, { text, lang, places: new Set([place]), variety });
   };
   const addVariant = (v: Variant, slots: PhraseRow["slots"]) => {
     if (v.lang !== "sq" && v.lang !== "tr") return;
@@ -258,6 +261,7 @@ const onlyInDictionary = (key: string) => {
   return places?.size === 1 && places.has("dictionary");
 };
 let missing = [...wanted]
+  .filter(([, { lang, variety }]) => lang === "tr" || variety !== "gheg" || args.has("--gheg"))
   .filter(([, { lang }]) => !onlyLang || lang === onlyLang)
   .filter(([key, { lang, places }]) => !existsSync(fileFor(key, lang)) && only.some((p) => places.has(p as Place)) && !(noDictionary && onlyInDictionary(key)))
   .sort(([, a], [, b]) => rank(a) - rank(b));

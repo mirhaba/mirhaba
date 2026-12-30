@@ -54,7 +54,7 @@ const STEMS = `
   aí ajó atá ató atë́ atý atjé këtá këtó këtë́ këtú atú kështú ashtú asgjë́ asnjë́ ndonjë́ dikú diçká gjithçká gjithséj sidó sapó sepsé përsé përsërí
   edhé apó taní këndéj sivjét njëzét dyzét vërtét aló
   shtëpí njerí kufí fjalí kredí taksí urí alergjí bashkí baterí begatí energjí farmací fotografí kënaqësí kokëfortësí llogarí policí porosí
-  rëndësí shalqí shqipërí shtetësí stuhí turqí turshí xhamí zotërí çmendurí pavarësí lirí partí mirësí dashurí bukurí qershí gjithësí historí
+  rëndësí shalqí portokallí shqipërí shtetësí stuhí turqí turshí xhamí zotërí çmendurí pavarësí lirí partí mirësí dashurí bukurí qershí gjithësí historí
   tregó telefonó ndihmó dërgó shikó nxitó shqetësó punó mësó provó kërkó
   babá vëllá budallá kalá shaká qirá xhaxhá kinemá kafené xhezvé 
   ahmét avokát bankomát bakshísh hajdút jastë́k kujdés krevát kusúr mëkát mëngjés mirëmëngjés pëlqén pirún prizrén problém qytét rehát rubinét
@@ -221,24 +221,29 @@ const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
 export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
 
 /** What v4 gets wrong by itself: q (said as k), c and x, j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
-const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^termin|^(?:vonu|bon|nalu|erë|ujk)$/i;
+const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^termin|^(?:vit|vonu|bon|nalu|erë|ujk|hamë|shoku|luanim|skijim|shkrim|telefono)$/i;
 /** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
 const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
 export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
 
-/** Only right in IPA, also in "letters": "bon" sounded French, "gjuha" is best with [dʑ], "nalu" had an English l. */
-const ONLY_IPA = /^(?:bon|nalu|erë|ujk|gjuh.*)$/i;
-/** Alone or in pairs, v4 reads "djarpër" as d + j: there every word with gj at the start is spelled in IPA, with a soft l (gjel). */
-const GJ_ALONE = /^gj(?!ith)/i;
+/** Only right in IPA, also in "letters": "bon" sounded French, "nalu" had an English l, "hamë" got a heavy ë,
+ *  "shoku" lost its u ("shoku im" became "shoku jem") and "luanim" became "luanem". */
+const ONLY_IPA = /^(?:maj|vit|bon|nalu|erë|ujk|hamë|shoku|luanim|skijim)$/i;
+/** v4 reads "djarpër" and sometimes "tre e djysmë" as d + j: every word with gj at the start is spelled in IPA, with a soft l (gjel). */
+const GJ_FIRST = /^gj(?!ith|uh)/i;
 /** For the voice only: not how the word is written in IPA, but what makes v4 say it right (soft l). */
-const FOR_THE_VOICE: Record<string, string> = { nalu: "ˈnalʲu" };
+const FOR_THE_VOICE: Record<string, string> = { vit: "viːt", luanim: "ˈluanim", skijim: "skiˈjiːm", nalu: "ˈnalʲu" };
 
 /** The same sounds in letters v4 reads right: ç as in "çaj", ts for c, dz for x, dj as in "djathtas", y as in Turkish; ú where a short word in -u is stressed (qitú). */
 const respell = (word: string) =>
   word
     .replace(/^(p)a(?=ko)/i, "$1á").replace(/^vonu$/i, (w) => `${w.slice(0, -1)}ú`) // the o was wrong without the stress
+    .replace(/^(qyt)e(?=t)/i, "$1é") // the e was too weak
     .replace(/^(term)i(?=n)/i, "$1í") // termín, not términ
-    .replace(/^(q)ira$/i, "$1era") // the owner says "qera"
+    .replace(/^(q)ira$/i, "$1erá") // the owner says "qera", with the stress at the end
+    .replace(/^(telefon)o$/i, "$1ó") // telefonó
+    .replace(/^(shkr)i(?=m$)/i, "$1í") // the i sounded like an e
+    .replace(/^gj(?=uh)/, "đ").replace(/^Gj(?=uh)/, "Đ") // gjuha: measured nearest to the gj the owner approved (gjumë, gjyshe)
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
     .replace(/(?<=[qcx].*)u$/i, "ú")
     // At the start and in muj, maj-, buj-, ejv-; at the end of a word j is right as it is (çaj, pastaj).
@@ -247,6 +252,9 @@ const respell = (word: string) =>
     .replace(/c/g, "ts").replace(/C/g, "Ts")
     .replace(/x(?!h)/g, "dz").replace(/X(?!h)/g, "Dz")
     .replace(/q/g, "ç").replace(/Q/g, "Ç");
+
+/** A word of two or more syllables with the stress on its last letter, an i: bukurí, fjalí, qershí. */
+const endsStressed = (word: string) => /[^aeëiouy]i$/i.test(word) && !/[^\p{L}]/u.test(word) && /I$/.test(markStress(word)) && /[aeëiouy].*[^aeëiouy]i$/i.test(word);
 
 /** "para": money is pará (after a verb, or before "në dorë"), "before" is pára (para derës). */
 const MONEY = /^\s*(?:$|[.,!?;:…]|(?:në|n')\s*dorë|të vogla|për)/iu;
@@ -268,6 +276,8 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   const spoken = pieces.map((piece, i) => {
     if (i % 2 === 0) return { ipa: false, text: piece };
     if (mode === "letters" && LETTER_ALONE[piece]) return { ipa: false, text: LETTER_ALONE[piece] };
+    if (mode === "letters" && /^\s*ai[.!?]?\s*$/i.test(normal)) return { ipa: false, text: `${piece[0]}í` }; // alone it came out as two letters
+    if (mode === "letters" && i === 1 && /^le kusurin/i.test(normal)) return { ipa: true, text: "lɛ" }; // took three times too long
     if (AS_WRITTEN.test(piece) || /^\p{Lu}{1,3}$/u.test(piece)) return { ipa: false, text: piece };
     if (LETTER_NAMES[piece.toLowerCase()]) return { ipa: false, text: LETTER_NAMES[piece.toLowerCase()] };
     if (mode === "letters" && /^osht'$/i.test(piece)) return { ipa: false, text: piece.slice(0, -1) }; // the apostrophe made a long pause
@@ -277,8 +287,9 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
     if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };
     // "një mijë" lost its last ë; alone or in a sentence the word is right as it is.
     if (mode === "letters" && short && i > 1 && /^mijë$/i.test(piece)) return { ipa: false, text: `${piece}ë` };
+    if (mode === "letters" && endsStressed(piece) && !GJ_FIRST.test(piece) && !ONLY_IPA.test(piece)) piece = `${piece.slice(0, -1)}í`; // bukurí, Turqí: otherwise the stress slips
     if ((mode === "light" || mode === "letters") && !needsHelp(piece)) return { ipa: false, text: piece };
-    if (mode === "letters" && short && GJ_ALONE.test(piece)) return { ipa: true, text: wordIpa(piece).replace(/l/g, "lʲ") };
+    if (mode === "letters" && GJ_FIRST.test(piece)) return { ipa: true, text: wordIpa(piece).replace(/l/g, "lʲ") };
     if (mode === "letters" && !ONLY_IPA.test(piece)) return { ipa: false, text: respell(piece) };
     const money = piece.toLowerCase() === "para" && i > 1 && MONEY.test(pieces.slice(i + 1).join(""));
     const forTheVoice = mode === "letters" ? FOR_THE_VOICE[piece.toLowerCase()] : undefined;
@@ -298,8 +309,8 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
  * language a word is, and says "flutur" in French and "gur" in English. With it, 16 of 20 such words were right (owner, 2026-12-29).
  */
 export const ALBANIAN_BEFORE = "Përshëndetje! Sot mësojmë shqip. Fjala e parë në gjuhën shqipe është:";
-/** "re" (cloud) had a rolled rr after that sentence, but not after this one. */
-const BEFORE: Record<string, string> = { re: "Shiko qiellin! Atje lart është një" };
+/** "re" (cloud) had a rolled rr after that sentence, but not after this one. "Luanim" was only right after a sentence with the same word. */
+const BEFORE: Record<string, string> = { re: "Shiko qiellin! Atje lart është një", "luanim çdo ditë.": "Kur ishim fëmijë, luanim në rrugë me shokët." };
 
 /** The sentence to send before this Albanian text. */
 export const sentenceBefore = (text: string) =>

@@ -101,7 +101,7 @@
  },
  "21eada5790419e0c": {
   "text": "Jam nga Turqia.",
-  "version": 3
+  "version": 4
  },
  "3586e9a446528478": {
   "text": "Jam te hyrja B.",
@@ -117,7 +117,7 @@
  },
  "482259fcdc230f6f": {
   "text": "A flisni turqisht?",
-  "version": 3
+  "version": 4
  },
  "57895dc1445390bd": {
   "text": "Jam te hyrja C.",
@@ -129,7 +129,7 @@
  },
  "623f6a5603ca617d": {
   "text": "jo",
-  "version": 3
+  "version": 4
  },
  "68f6050572236f13": {
   "text": "jam / kam",
@@ -301,6 +301,134 @@
  },
  "8073261915d754e4": {
   "text": "A flet kush këtu turqisht a anglisht?",
+  "version": 2
+ },
+ "9ff997ac4992540e": {
+  "text": "qumësht",
+  "version": 2
+ },
+ "b9a05008c659bd01": {
+  "text": "përshëndetje",
+  "version": 2
+ },
+ "a68e590b575f828d": {
+  "text": "mirëmëngjes",
+  "version": 2
+ },
+ "a02eb6583b351b12": {
+  "text": "mirëdita",
+  "version": 2
+ },
+ "22721866eeef839e": {
+  "text": "mirëmbrëma",
+  "version": 2
+ },
+ "f3e365a44808f191": {
+  "text": "mirupafshim",
+  "version": 2
+ },
+ "31ffa5b549f683e4": {
+  "text": "faleminderit",
+  "version": 2
+ },
+ "a8eebc5fd287fcb5": {
+  "text": "ju lutem",
+  "version": 2
+ },
+ "424e4280ffb0e917": {
+  "text": "po",
+  "version": 2
+ },
+ "a0c64e6c3c3aaf75": {
+  "text": "Unë jam Ahmet.",
+  "version": 2
+ },
+ "0c2f5c0a6cb82c59": {
+  "text": "Si e ke emrin?",
+  "version": 2
+ },
+ "3bc555ad20d2f42e": {
+  "text": "Më vjen mirë.",
+  "version": 2
+ },
+ "563cc54c753b4fd5": {
+  "text": "Jetoj në Prishtinë.",
+  "version": 2
+ },
+ "6c7c7d0d90a80d69": {
+  "text": "Nuk e flas mirë shqipen.",
+  "version": 2
+ },
+ "8cab7c9e82266e54": {
+  "text": "një",
+  "version": 2
+ },
+ "501cbbbe117fb280": {
+  "text": "dy",
+  "version": 2
+ },
+ "981d909289679692": {
+  "text": "tre",
+  "version": 2
+ },
+ "57ee17cad8ec594a": {
+  "text": "katër",
+  "version": 2
+ },
+ "56f37754aa12c784": {
+  "text": "pesë",
+  "version": 2
+ },
+ "fd231d41c601d790": {
+  "text": "gjashtë",
+  "version": 2
+ },
+ "d2ff0f9006a8c74f": {
+  "text": "shtatë",
+  "version": 2
+ },
+ "40dc8f1b87af00ad": {
+  "text": "tetë",
+  "version": 2
+ },
+ "d1649615ecd5a613": {
+  "text": "nëntë",
+  "version": 2
+ },
+ "b444d9894ed29ecd": {
+  "text": "dhjetë",
+  "version": 2
+ },
+ "f821d37535388cc9": {
+  "text": "vëlla",
+  "version": 2
+ },
+ "e7b7299594e9327c": {
+  "text": "asgjë",
+  "version": 2
+ },
+ "3459c9ef153302ed": {
+  "text": "Si je?",
+  "version": 2
+ },
+ "6c9e686c3fd52305": {
+  "text": "shtëpi",
+  "version": 2
+ },
+ "a0e047cd07c57ffb": {
+  "text": "mësues",
+  "version": 2
+ },
+ "f75bad55c49ae0b2": {
+  "text": "qendra e qytetit",
+  "version": 2
+ },
+ "0a28576328ff1e97": {
+  "text": "tani",
+  "version": 2
+ },
+ "c4d65f83981dfac8": {
+  "text": "ngadalë",
   "version": 2
  }
 }

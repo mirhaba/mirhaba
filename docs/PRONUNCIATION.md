@@ -62,6 +62,10 @@ written in "gjithë", as /dʑ/ in "gjuha", and as dj in other words (gjysmë →
 gets an exclamation mark ("Nalu qitu, t'lutna!"), "nalu" needs a soft l, and telling v4 to use an Albanian accent did not help. A slight accent stays: "Sarah"
 never learned Albanian. Phrases that matter most are best recorded by a native speaker (Admin → Quick Talk).
 
+Lessons (30 December 2026, 534 texts, 17 wrong): every word with gj at the start is spelled in IPA, except "gjithë" (as written) and "gjuha" (đuha: measured
+nearest to the approved gjumë and gjyshe). A stressed -i at the end gets an accent (bukurí, Turqí). "shoku" was read letter by letter, and "shóku"
+still had no u: it is sent in IPA, like "luanim". A short text that takes twice as long as others of its length is a sign of this. "ai" alone is sent as "aí", "hamë" without its last ë.
+
 Single words (29 December 2026): without a sentence v4 can't tell the language and says "flutur" in French or "gur" in English. So every text is
 sent with an Albanian sentence as `previous_text` (not heard, not billed; `ALBANIAN_BEFORE`). That was right for 16 of 20 difficult words; "erë",
 "ujk" and words with gj at the start ("djarpër" was read d + j) need phonetic spelling, c is written ts, x is written dz and yll is written üll.
