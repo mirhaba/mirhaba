@@ -258,7 +258,7 @@ const MONEY = /^\s*(?:$|[.,!?;:…]|(?:në|n')\s*dorë|të vogla|për)/iu;
 export function toSpokenIpa(text: string, { variety = "standard", mode = "words" }: { variety?: Variety; mode?: IpaMode } = {}): string {
   const written = text.normalize("NFC").replace(/’/g, "'");
   // "Diçka u prish: uji.": read on without a pause. "me kartelë a kesh?": a short pause before the second choice.
-  const normal = mode === "letters" ? digitsToWords(written).replace(/(?<=\p{L}): (?=\p{L})/gu, " ").replace(/(?<=\p{L}) a (?=\p{L}+\?$)/u, ", a ") : written;
+  const normal = mode === "letters" ? digitsToWords(written).replace(/\bPIN-in\b/g, "pinin").replace(/(?<=\p{L}): (?=\p{L})/gu, " ").replace(/(?<=\p{L}) a (?=\p{L}+\?$)/u, ", a ") : written;
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
@@ -273,6 +273,7 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
     if (mode === "letters" && /^osht'$/i.test(piece)) return { ipa: false, text: piece.slice(0, -1) }; // the apostrophe made a long pause
     // "Sjena" is s' + jena, not one sound as in "sjell".
     if (mode === "letters" && /^sj(?:ena|emi|am|om|anë|on)$/i.test(piece)) return { ipa: false, text: `${piece[0]}'${piece.slice(1)}` };
+    if (mode === "letters" && piece.toLowerCase() === "para" && i > 1 && MONEY.test(pieces.slice(i + 1).join(""))) return { ipa: false, text: "parah" }; // both a open, chosen by the owner
     if (mode === "hard" && !isHard(piece)) return { ipa: false, text: piece };
     // "një mijë" lost its last ë; alone or in a sentence the word is right as it is.
     if (mode === "letters" && short && i > 1 && /^mijë$/i.test(piece)) return { ipa: false, text: `${piece}ë` };

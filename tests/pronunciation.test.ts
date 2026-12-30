@@ -232,6 +232,9 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.equal(letters("Kërkoj banesë me qira."), "Kërkoj banesë me çera.");
   assert.equal(letters("Sa është qiraja?"), "Sa është çiraja?");
   assert.equal(letters("A munesh me ma kallxu?", "prishtina"), "A munesh me ma kalldzú?");
+  assert.equal(letters("Dua të dërgoj para."), "Dua të dërgoj parah.");
+  assert.equal(letters("Jam para derës."), "Yam para derës.");
+  assert.equal(letters("E kam harruar PIN-in."), "E kam harruar pinin.");
   // Deliveries, second round.
   assert.equal(letters("Pakon e lash te kojshia.", "prishtina"), "Pákon e lash te kojshia.");
   assert.equal(letters("M'fal se kom mu vonu pak.", "prishtina"), "M'fal se kom mu vonú pak.");
