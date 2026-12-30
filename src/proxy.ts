@@ -69,10 +69,10 @@ export async function proxy(request: NextRequest) {
   // "/tr"; without this an Albanian speaker would land in Turkish every time. Deeper links are kept.
   const remembered = request.cookies.get(LOCALE_COOKIE)?.value;
   // Only for real page loads: a router prefetch runs before any click, so redirecting it by the old
-  // cookie would get cached and undo the language switch.
-  const isPrefetch = request.headers.has("next-router-prefetch");
+  // cookie would get cached and undo the language switch. (The matcher below leaves prefetches out: here
+  // they can't be told apart, Next.js removes that header.)
   // Locale start pages only: "/admin" is also a single segment and must never be redirected here.
-  if (!isAdmin && pathname === `/${segment}` && hasLocale(remembered) && remembered !== segment && !isPrefetch) {
+  if (!isAdmin && pathname === `/${segment}` && hasLocale(remembered) && remembered !== segment) {
     const url = request.nextUrl.clone();
     url.pathname = `/${remembered}`;
     return NextResponse.redirect(url);
@@ -145,7 +145,27 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+/**
+ * Where this file runs. It runs before the CDN's ready-made pages and every run is server time (Vercel: 4 hours a month), so
+ * public pages are left out: for them it would do nothing. One page view loads about 24 links in advance; those are left out
+ * too, except where a session or a redirect depends on it. A new page that needs a session must be added here and to AUTH_ROUTE.
+ * Next.js reads this at build time: no variables. The cookies are LOCALE_COOKIE and SIGNED_IN_HINT. Checked by tests/proxy.test.ts.
+ */
 export const config = {
-  // API routes (CORS only), then every page: skip Next internals, metadata/PWA files and anything with an extension.
-  matcher: ["/api/:path*", "/((?!_next|api|monitoring|icons|manifest.webmanifest|sw.js|robots.txt|sitemap.xml|.*\\..*).*)"],
+  matcher: [
+    // CORS headers only.
+    "/api/:path*",
+    // Addresses without a language ("/", "/learn") and /admin. Not: Next internals, metadata/PWA files, anything with an extension.
+    "/((?!(?:tr|sq)(?:/|$)|_next|api|monitoring|icons|manifest.webmanifest|sw.js|robots.txt|sitemap.xml|.*\\..*).*)",
+    // The start page, only when this device remembers the other language.
+    { source: "/tr", has: [{ type: "cookie", key: "MIRHABA_LOCALE", value: "sq" }], missing: [{ type: "header", key: "next-router-prefetch" }] },
+    { source: "/sq", has: [{ type: "cookie", key: "MIRHABA_LOCALE", value: "tr" }], missing: [{ type: "header", key: "next-router-prefetch" }] },
+    // Pages with an account: always.
+    "/:lang(tr|sq)/:area(app|login|checkout)/:path*",
+    // Translate, for everyone and for links loaded in advance only when signed in (the session may need renewing).
+    { source: "/:lang(tr|sq)/translate/:path*", missing: [{ type: "header", key: "next-router-prefetch" }] },
+    { source: "/:lang(tr|sq)/translate/:path*", has: [{ type: "cookie", key: "MIRHABA_SIGNED_IN", value: "1" }] },
+    // Lessons, when signed in (a Premium lesson reads the session).
+    { source: "/:lang(tr|sq)/learn/:lesson", has: [{ type: "cookie", key: "MIRHABA_SIGNED_IN", value: "1" }] },
+  ],
 };
