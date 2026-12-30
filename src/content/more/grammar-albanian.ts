@@ -1450,7 +1450,7 @@ Si **hap**: mbyll, ndal, vesh, kap. Si **laj**: luaj, shkruaj, paguaj, blej.
         ],
         [
           ["Hap dritaren.", "Pencereyi açıyorum."],
-          ["Mbyllim në orën nëntë.", "Saat dokuzda kapatıyoruz."],
+          ["E mbyllim në orën nëntë.", "Saat dokuzda kapatıyoruz."],
           ["Laj enët.", "Bulaşıkları yıkıyorum."],
           ["Fëmijët luajnë.", "Çocuklar oynuyor."],
           ["Ku paguaj?", "Nerede ödüyorum?"],
