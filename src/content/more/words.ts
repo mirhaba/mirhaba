@@ -272,7 +272,7 @@ const loan = (lines: Line[]) =>
 /** Heard every day; good to use yourself. */
 const loanwords = loan([
   ["pare", "pare", "para", "para", "", "pare", "", "", "S'kom pare.", "Param yok."],
-  ["borxh", "borxh", "borç", "borxh", "", "", "", "", "Sa borxh t'kom?", "Sana ne kadar borcum var?"],
+  ["borxh", "borxh", "borç", "borxh", "", "", "", "", "Sa t'kom borgj?", "Sana ne kadar borcum var?"],
   ["hesap", "hesap", "hesap", "llogari", "", "hesap", "", "", "Hesapin, t'lutna.", "Hesap, lütfen."],
   ["kusur", "kusur", "para üstü", "kusur", "", "", "Dikkat: Arnavutçada \"kusur\" paranın üstü demek; Türkçedeki \"hata\" anlamı yok.", "Paratë që të kthehen. Në turqisht \"kusur\" do të thotë \"gabim\"!", "Le kusurin.", "Üstü kalsın."],
   ["bakshish", "bakshish", "bahşiş", "bakshish"],

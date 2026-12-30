@@ -35,7 +35,7 @@ export const dialogues = track(
           ["Deniz", "Sa mirë! A dalim të shtunën?", "Ne güzel! Cumartesi çıkalım mı?"],
           ["Blerta", "Po, me kënaqësi. Sot e paguaj unë.", "Evet, memnuniyetle. Bugün ben ödüyorum."],
         ],
-        [["Çfarë dëshironi?", "Ne arzu edersiniz?"], ["një makiato e madhe", "büyük bir makiyato"], ["Si po shkon puna?", "İş nasıl gidiyor?"], ["Po ti?", "Ya sen?"], ["Kam pushim këtë javë.", "Bu hafta izinliyim."], ["A dalim të shtunën?", "Cumartesi çıkalım mı?"], ["Sot e paguaj unë.", "Bugün ben ödüyorum."], ["pak i lodhur", "biraz yorgun"]]),
+        [["Çfarë dëshironi?", "Ne arzu edersiniz?"], ["një makiato të madhe", "büyük bir makiyato"], ["Si po shkon puna?", "İş nasıl gidiyor?"], ["Po ti?", "Ya sen?"], ["Kam pushim këtë javë.", "Bu hafta izinliyim."], ["A dalim të shtunën?", "Cumartesi çıkalım mı?"], ["Sot e paguaj unë.", "Bugün ben ödüyorum."], ["pak i lodhur", "biraz yorgun"]]),
       reading("dialogue-market", ["Pazarda", "Në treg"], ["Meyve sebze almak", "Blej pemë dhe perime"],
         ["Pazarda pazarlık normaldir, ama nazik ol.", "Në treg bëhet pazarllëk, por me mirësjellje."],
         [
@@ -52,7 +52,7 @@ export const dialogues = track(
       reading("dialogue-taxi", ["Takside", "Në taksi"], ["Adres vermek, yol konuşmak", "Jep adresën, fol për rrugën"],
         ["Havalimanından şehre giderken.", "Nga aeroporti për në qytet."],
         [
-          ["Shoferi", "Mirë se vini! Ku shkojmë?", "Hoş geldiniz! Nereye gidiyoruz?"],
+          ["Shoferi", "Mirë se vini! Ku po shkojmë?", "Hoş geldiniz! Nereye gidiyoruz?"],
           ["Murat", "Në qendër, te sheshi, ju lutem.", "Merkeze, meydana, lütfen."],
           ["Shoferi", "A është hera juaj e parë në Kosovë?", "Kosova'ya ilk gelişiniz mi?"],
           ["Murat", "Jo, vij çdo vit. Sa zgjat rruga?", "Hayır, her yıl gelirim. Yol ne kadar sürer?"],
@@ -61,7 +61,7 @@ export const dialogues = track(
           ["Shoferi", "Po, nuk ka problem.", "Evet, sorun değil."],
           ["Murat", "Këtu është mirë. Mbajeni kusurin.", "Burası iyi. Üstü kalsın."],
         ],
-        [["Ku shkojmë?", "Nereye gidiyoruz?"], ["hera e parë", "ilk kez, ilk sefer"], ["çdo vit", "her yıl"], ["Sa zgjat rruga?", "Yol ne kadar sürer?"], ["rreth njëzet minuta", "yaklaşık yirmi dakika"], ["trafik", "trafik"], ["Këtu është mirë.", "Burası iyi."], ["nga aeroporti", "havalimanından"]]),
+        [["Ku po shkojmë?", "Nereye gidiyoruz?"], ["hera e parë", "ilk kez, ilk sefer"], ["çdo vit", "her yıl"], ["Sa zgjat rruga?", "Yol ne kadar sürer?"], ["rreth njëzet minuta", "yaklaşık yirmi dakika"], ["trafik", "trafik"], ["Këtu është mirë.", "Burası iyi."], ["nga aeroporti", "havalimanından"]]),
       reading("dialogue-directions", ["Yol sormak", "Pyet për rrugën"], ["Sokakta birine yaklaşmak", "I afrohesh dikujt në rrugë"],
         ["Zeynep postaneyi arıyor.", "Zejnepja po kërkon postën."],
         [
@@ -94,13 +94,13 @@ export const dialogues = track(
           ["Nëna", "Mirë se erdhët! Hyni, hyni!", "Hoş geldiniz! Girin, girin!"],
           ["Selin", "Mirë se ju gjeta! Kemi sjellë pak bakllavë.", "Hoş bulduk! Biraz baklava getirdik."],
           ["Nëna", "S'kishte nevojë! Uluni këtu.", "Ne gerek vardı! Buraya oturun."],
-          ["Selin", "Sa mirë vjen era! Çfarë keni gatuar?", "Ne güzel kokuyor! Ne pişirdiniz?"],
+          ["Selin", "Sa e mirë po vjen era! Çfarë keni gatuar?", "Ne güzel kokuyor! Ne pişirdiniz?"],
           ["Nëna", "Fli dhe speca me gjizë. Merrni edhe pak!", "Fli ve lorlu biber. Biraz daha alın!"],
           ["Selin", "Faleminderit, jam ngopur. Ishte shumë e shijshme.", "Teşekkürler, doydum. Çok lezzetliydi."],
           ["Nëna", "Ju bëftë mirë! Ejani përsëri.", "Afiyet olsun! Yine gelin."],
           ["Selin", "Ju lumshin duart!", "Ellerinize sağlık!"],
         ],
-        [["S'kishte nevojë!", "Ne gerek vardı!"], ["Sa mirë vjen era!", "Ne güzel kokuyor!"], ["Merrni edhe pak!", "Biraz daha alın!"], ["Jam ngopur.", "Doydum."], ["Ejani përsëri.", "Yine gelin."], ["gjizë", "lor peyniri"], ["Çfarë keni gatuar?", "Ne pişirdiniz?"], ["mbathje", "ayakkabı (giyilen, genel)"]]),
+        [["S'kishte nevojë!", "Ne gerek vardı!"], ["Sa e mirë po vjen era!", "Ne güzel kokuyor!"], ["Merrni edhe pak!", "Biraz daha alın!"], ["Jam ngopur.", "Doydum."], ["Ejani përsëri.", "Yine gelin."], ["gjizë", "lor peyniri"], ["Çfarë keni gatuar?", "Ne pişirdiniz?"], ["mbathje", "ayakkabı (giyilen, genel)"]]),
     ]),
     unit("official-dialogues", ["İşte ve resmî yerlerde", "Në punë dhe në zyra"], [
       reading("dialogue-job-interview", ["İş görüşmesi", "Intervista e punës"], ["Kendini tanıtmak, maaş konuşmak", "Prezantohu, fol për rrogën"],
@@ -155,7 +155,7 @@ export const dialogues = track(
           ["Qiradhënësi", "Patjetër. Kur doni të hyni?", "Tabii ki. Ne zaman taşınmak istersiniz?"],
           ["Derya", "Nga data një e muajit tjetër.", "Gelecek ayın birinden itibaren."],
         ],
-        [["Më pëlqen.", "Beğendim."], ["Paguhen veç.", "Ayrı ödenir."], ["kontratë me shkrim", "yazılı sözleşme"], ["Ka shumë dritë.", "Çok ışık alıyor."], ["muaji tjetër", "gelecek ay"], ["Kur doni të hyni?", "Ne zaman taşınmak istersiniz?"], ["Ju kthehet.", "Size geri verilir."], ["patjetër", "tabii ki, mutlaka"]]),
+        [["Më pëlqen.", "Beğendim."], ["Paguhen veç.", "Ayrı ödenir."], ["kontratë me shkrim", "yazılı sözleşme"], ["Ka shumë dritë.", "Çok ışık alıyor."], ["muajin tjetër", "gelecek ay"], ["Kur doni të hyni?", "Ne zaman taşınmak istersiniz?"], ["Ju kthehet.", "Size geri verilir."], ["patjetër", "tabii ki, mutlaka"]]),
       reading("dialogue-parents-evening", ["Veli toplantısında", "Në mbledhjen e prindërve"], ["Öğretmenle çocuğu konuşmak", "Fol me mësuesen për fëmijën"],
         ["Ada ikinci sınıfta ve Arnavutçayı yeni öğreniyor.", "Ada është në klasën e dytë dhe sapo po mëson shqip."],
         [
