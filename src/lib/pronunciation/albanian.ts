@@ -92,13 +92,6 @@ const LETTER_ALONE: Record<string, string> = { B: "Bë", C: "Tsë" };
 /** Abbreviations: the names of the letters, said as one word (chosen by the owner). */
 const LETTER_NAMES: Record<string, string> = { flm: "/fələˈmə/", sps: "/səpəˈsə/" };
 
-/** The letters of the alphabet lessons, stored under their names ("bë"): right in phonetic spelling by itself (alphabet test, 2026-12-29). Vowels are
- *  long: a short /i/ came out as the English letter ("eye"). They need the Albanian sentence before them; "o" and "ë" are sent as text. */
-const LETTER_SOUND: Record<string, string> = Object.fromEntries(
-  "a:aː bë:bə cë:tsə çë:tʃə dë:də dhë:ðə e:ɛː fë:fə gë:ɡə gjë:dʑə hë:hə i:iː jë:jə kë:kə lë:lə llë:ɫə më:mə në:nə një:ɲə pë:pə që:tɕə rë:ɾə rrë:rə së:sə shë:ʃə të:tə thë:θə u:uː vë:və xë:dzə xhë:dʒə y:yː zë:zə zhë:ʒə".split(" ").map((x) => x.split(":")),
-);
-const letterSound = (text: string) => LETTER_SOUND[text.trim()];
-
 type Stem = { text: string; at: number };
 const ACCENT = "\u0301";
 const stems: Stem[] = STEMS.split(/\s+/)
@@ -279,8 +272,6 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
-  if (mode === "letters" && /^[oë]$/.test(normal.trim())) return `${normal.trim()}.`;
-  if (mode === "letters" && letterSound(normal)) return `/${letterSound(normal)}/`;
   if (mode === "letters" && /^tung$/i.test(normal.trim())) return "Tung!"; // without "!" it sounded like "Tëng"
   // "Stop here" to a driver: with a full stop v4 says it too softly.
   if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
@@ -331,8 +322,7 @@ export const sentenceBefore = (text: string) =>
   BEFORE[text.trim().toLowerCase()] ??
   // Every text, however long: each limit (2, 4, 5 words) left out sentences that were wrong without it and right with it.
   // Only "Nalu qitu, t'lutna!" was chosen without it.
-  // A consonant by itself ("bë") needs none, a vowel does.
-  (/^nalu /i.test(text) || (letterSound(text) && text.trim().length > 1) ? undefined : ALBANIAN_BEFORE);
+  (/^nalu /i.test(text) ? undefined : ALBANIAN_BEFORE);
 
 /** One or two words ("lule", "jam / kam"): too short to be recognised as Albanian. */
 export const isShort = (text: string) => countWords(text) <= 2;

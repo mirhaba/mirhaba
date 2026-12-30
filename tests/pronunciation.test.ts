@@ -240,10 +240,6 @@ test("light spelling only touches what the voice says wrong by itself (listened 
   assert.deepEqual([letters("skijim"), letters("kontratë me shkrim")], ["/skiˈjiːm/", "kontratë me shkrím"]);
   assert.equal(sentenceBefore("Luanim çdo ditë."), "Kur ishim fëmijë, luanim në rrugë me shokët.");
   assert.equal(letters("Le kusurin."), "/lɛ/ kusurin.");
-  // The letters of the alphabet, stored under their names.
-  assert.deepEqual(["bë", "gjë", "a", "i", "o", "ë"].map((w) => letters(w)), ["/bə/", "/dʑə/", "/aː/", "/iː/", "o.", "ë."]);
-  assert.equal(sentenceBefore("bë"), undefined);
-  assert.ok(sentenceBefore("o") && sentenceBefore("a"));
   assert.equal(letters("zogj"), "zođ");
   // Lessons, third part.
   assert.equal(letters("Maje kusurin.", "prishtina"), "/ˈmajɛ/ kusurin."); // "Maye" was heard as "Meje"

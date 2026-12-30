@@ -7,8 +7,11 @@ import { boldParts, type GuideBlock } from "./guide.ts";
 /** The 36 letters of the Albanian alphabet. */
 export const ALBANIAN_LETTERS = "a b c ç d dh e ë f g gj h i j k l ll m n nj o p q r rr s sh t th u v x xh y z zh".split(" ");
 
-/** How a letter is called: vowels by themselves, the others with ë ("bë", "gjë"). Its sound is stored under this text. */
-export const letterName = (letter: string) => (/^[aeëiouy]$/.test(letter) ? letter : `${letter}ë`);
+/**
+ * The sound of a letter is stored under this text, apart from words such as "zë". The files are the ones the owner chose from the alphabet
+ * test of 29 December 2026. Never replace them without asking the owner.
+ */
+export const letterName = (letter: string) => `Shkronja ${letter}`;
 
 /** "Gj gj" → "gj": a cell of the alphabet tables. */
 function letterOf(text: string): string | undefined {

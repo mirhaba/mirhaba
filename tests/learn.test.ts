@@ -189,8 +189,10 @@ test("grammar pages: every letter and its example word can be heard, a chance ma
   const has = (text: string) => urls.has(audioKey(text));
 
   assert.equal(ALBANIAN_LETTERS.length, 36);
-  assert.deepEqual(ALBANIAN_LETTERS.filter((letter) => !has(letterName(letter))), []);
-  assert.deepEqual(["Gj gj", "**gj**el (horoz)", "A a", "Harf"].map((cell) => spokenOf(cell, "sq")), ["gjë", "gjel", "a", "Harf"]);
+  // These have no sound the owner has approved yet: only their example words can be heard.
+  const waiting = ["ç", "ë", "i", "l", "q", "rr", "u", "y"];
+  assert.deepEqual(ALBANIAN_LETTERS.filter((letter) => !has(letterName(letter))), waiting);
+  assert.deepEqual(["Gj gj", "**gj**el (horoz)", "A a", "Harf"].map((cell) => spokenOf(cell, "sq")), ["Shkronja gj", "gjel", "Shkronja a", "Harf"]);
   assert.equal(spokenOf("G g", "tr"), "G g"); // the Turkish alphabet has no letter sounds yet
 
   const { tracks } = await import("../src/content/lessons.ts");
@@ -203,7 +205,7 @@ test("grammar pages: every letter and its example word can be heard, a chance ma
           assert.ok(isAlphabet(block, "sq"), slug);
           const heard = columnsToHear(block, "sq", has);
           assert.ok(heard[0] && heard.at(-1), slug);
-          for (const row of block.rows) assert.ok(has(spokenOf(row[0], "sq")) && has(spokenOf(row.at(-1)!, "sq")), `${slug}: ${row}`);
+          for (const row of block.rows) assert.ok((has(spokenOf(row[0], "sq")) || waiting.includes(row[0].split(" ")[1])) && has(spokenOf(row.at(-1)!, "sq")), `${slug}: ${row}`);
         }
 
   const [table] = parseGuide("| Arnavutça | Türkçe |\n| kush | kim |\n| çfarë | ne |\n| si | nasıl |");

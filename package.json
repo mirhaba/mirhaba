@@ -18,6 +18,7 @@
     "eval:check": "node --experimental-strip-types --no-warnings scripts/translation-eval-check.ts",
     "audio:generate": "node --env-file=.env.local --experimental-strip-types --no-warnings scripts/generate-audio.ts",
     "audio:try": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings scripts/try-voice.ts",
+    "audio:approve": "node --experimental-strip-types --no-warnings scripts/approve-audio.ts",
     "audio:alphabet": "node --env-file-if-exists=.env.local --experimental-strip-types --no-warnings scripts/try-alphabet.ts"
   },
   "dependencies": {

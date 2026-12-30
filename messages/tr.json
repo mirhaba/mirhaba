@@ -1546,6 +1546,8 @@
     "subtitle": "Gegce, Arnavutçanın kuzey lehçesi. Her odada başka kelimeler var: birini bitirince ışığı yanar.",
     "lights": "{n} / {total} odada ışık yanıyor",
     "allLit": "Bütün ev aydınlık. Nana seninle gurur duyuyor!",
+    "sentences": "Nananın cümleleri",
+    "sentencesHint": "Hızlı Konuş cümlelerinin Gegcesi. Bir konu seç ve dinle.",
     "pick": "Bir odaya dokun",
     "lit": "ışık yanıyor",
     "words": "Bu odanın kelimeleri",

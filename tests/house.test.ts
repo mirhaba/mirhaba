@@ -49,3 +49,17 @@ test("Gheg is no everyday choice any more: whoever had it sees the standard text
   assert.equal(sanitizePreferences({ albanian: "kosovan" }).albanian, "kosovan");
   for (const lang of ["tr", "sq"]) for (const room of ROOMS) assert.ok(messages[lang].house.rooms[room], `${lang} ${room}`);
 });
+
+test("Nana's sentences: Gheg only, every one with a sound the owner approved", async () => {
+  const { ghegSentences } = await import("../src/lib/learn/house.ts");
+  const { audioKey } = await import("../src/lib/audio-key.ts");
+  const { readFileSync } = await import("node:fs");
+  const { categories, replies } = await import("../src/content/quick-talk.ts");
+  const approved = JSON.parse(readFileSync(new URL("../src/lib/audio-approved.json", import.meta.url), "utf8"));
+  const groups = ghegSentences({ categories, replies }, (text) => audioKey(text) in approved);
+  const all = groups.flatMap((g) => g.items);
+  assert.ok(groups.length >= 5 && all.length >= 90, `${groups.length} categories, ${all.length} sentences`);
+  assert.ok(all.every(({ sq, tr }) => sq && tr && !sq.includes("{slot}")));
+  assert.equal(new Set(all.map(({ sq }) => sq)).size, all.length);
+  assert.deepEqual(ghegSentences({ categories, replies }, () => false), []);
+});

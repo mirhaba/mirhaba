@@ -6,7 +6,9 @@ import { hasLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getDictionaryEntries, getQuickTalk, getTracks } from "@/lib/content/queries";
 import { HOUSE_PATH, HOUSE_TRACK } from "@/lib/learn/course";
-import { gamePairs, lessonsByRoom, mirrorSentences } from "@/lib/learn/house";
+import approved from "@/lib/audio-approved.json";
+import { audioKey } from "@/lib/audio-key";
+import { gamePairs, ghegSentences, lessonsByRoom, mirrorSentences } from "@/lib/learn/house";
 import { NanasHouse } from "./nanas-house";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/learn/gheg">): Promise<Metadata> {
@@ -44,6 +46,7 @@ export default async function GhegPage({ params }: PageProps<"/[lang]/learn/gheg
         rooms={Object.fromEntries(Object.entries(rooms).map(([room, lessons]) => [room, lessons.map(({ slug, title, items }) => ({ slug, title, items: items.map(({ id, sq, tr }) => ({ id, sq, tr })) }))])) as typeof rooms}
         sentences={mirrorSentences(quickTalk)}
         pairs={gamePairs(words)}
+        spoken={ghegSentences(quickTalk, (text) => audioKey(text) in approved)}
       />
     </div>
   );

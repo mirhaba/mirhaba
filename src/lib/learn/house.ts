@@ -2,7 +2,7 @@
 // questions for the game. Everything comes from content that is there anyway (lessons, Quick Talk, dictionary), so an edit in the
 // admin shows up here too.
 
-import type { Lesson, QuickTalkContent, SlangEntry, Track } from "../content/model.ts";
+import { fillSlot, phraseIn, type Lesson, type QuickTalkContent, type SlangEntry, type Track } from "../content/model.ts";
 
 /** A room teaches the words of one lesson. */
 export const LESSON_ROOMS = {
@@ -64,6 +64,29 @@ export function compare(a: string, b: string): [{ text: string; changed: boolean
     else j++;
   }
   return [x.map((text, i) => ({ text, changed: !same[0].has(i) })), y.map((text, j) => ({ text, changed: !same[1].has(j) }))];
+}
+
+// ---------------------------------------------------------------- Sentences
+
+export type GhegSentences = { name: { tr: string; sq: string }; items: { sq: string; tr: string }[] }[];
+
+/** The Quick Talk sentences in Gheg, by category: only those with a sound the owner has approved. */
+export function ghegSentences({ categories }: QuickTalkContent, approved: (text: string) => boolean): GhegSentences {
+  return categories
+    .map(({ name, phrases }) => {
+      const items = new Map<string, string>();
+      for (const p of phrases) {
+        const said = phraseIn(p, "gheg");
+        const options = said.slot?.length ? said.slot : [undefined];
+        options.forEach((option, i) => {
+          const sq = fillSlot(said.sq, option?.sq);
+          // Sometimes only the filled-in word is Gheg: "Më dhemb dhambi."
+          if (sq !== fillSlot(p.sq, p.slot?.[i]?.sq) && approved(sq)) items.set(sq, fillSlot(said.tr, option?.tr));
+        });
+      }
+      return { name: { tr: name.tr, sq: name.sq }, items: [...items].map(([sq, tr]) => ({ sq, tr })) };
+    })
+    .filter(({ items }) => items.length > 0);
 }
 
 // ---------------------------------------------------------------- Game

@@ -1546,6 +1546,8 @@
     "subtitle": "Gegërishtja është dialekti verior i shqipes. Çdo dhomë ka fjalët e veta: kur e mbaron njërën, i ndizet drita.",
     "lights": "Drita është ndezur në {n} nga {total} dhoma",
     "allLit": "E gjithë shtëpia është me drita. Nana është krenare me ty!",
+    "sentences": "Fjalitë e nanës",
+    "sentencesHint": "Fjalitë e Bisedës së shpejtë në gegërisht. Zgjidh një temë dhe dëgjo.",
     "pick": "Prek një dhomë",
     "lit": "drita është e ndezur",
     "words": "Fjalët e kësaj dhome",

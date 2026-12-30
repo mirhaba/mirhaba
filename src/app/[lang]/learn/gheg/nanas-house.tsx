@@ -9,7 +9,7 @@ import { speakAlbanian, stopSpeaking } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { Button } from "@/components/ui/button";
 import { fill } from "@/lib/format";
-import { compare, GAME_GOAL, gameRound, ROOMS, type GamePair, type HouseLesson, type LessonRoom, type MirrorSentence, type Room } from "@/lib/learn/house";
+import { compare, GAME_GOAL, gameRound, ROOMS, type GamePair, type GhegSentences, type HouseLesson, type LessonRoom, type MirrorSentence, type Room } from "@/lib/learn/house";
 import { getLessonProgress } from "@/lib/learn/progress";
 
 type T = Messages["house"];
@@ -43,12 +43,14 @@ export function NanasHouse({
   rooms,
   sentences,
   pairs,
+  spoken,
 }: {
   lang: Locale;
   t: T;
   rooms: Record<LessonRoom | "notebook", HouseLesson[]>;
   sentences: MirrorSentence[];
   pairs: GamePair[];
+  spoken: GhegSentences;
 }) {
   const [open, setOpen] = useState<Room | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
@@ -152,7 +154,47 @@ export function NanasHouse({
       ) : (
         <p className="text-center text-[15px] text-muted">{t.pick}</p>
       )}
+
+      {spoken.length > 0 && <Sentences lang={lang} t={t} spoken={spoken} />}
     </div>
+  );
+}
+
+/** The Quick Talk sentences in Gheg, to read and to hear. */
+function Sentences({ lang, t, spoken }: { lang: Locale; t: T; spoken: GhegSentences }) {
+  return (
+    <section aria-labelledby="sentences-title">
+      <h2 id="sentences-title" className="text-[22px] leading-tight font-bold">
+        {t.sentences}
+      </h2>
+      <p className="mt-1 mb-3 text-[15px] text-muted">{t.sentencesHint}</p>
+      <div className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-hairline">
+        {spoken.map(({ name, items }) => (
+          <details key={name.tr} className="group border-b border-hairline last:border-b-0">
+            <summary className="pressable flex min-h-13 cursor-pointer list-none items-center gap-3 px-4 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1 text-[17px] font-semibold">{name[lang]}</span>
+              <span className="text-[14px] text-muted">{items.length}</span>
+              <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted transition-transform group-open:rotate-90" />
+            </summary>
+            <ul className="divide-y divide-hairline border-t border-hairline px-4">
+              {items.map(({ sq, tr }) => (
+                <li key={sq} className="flex min-h-12 items-center gap-3 py-1.5">
+                  <span className="min-w-0 flex-1">
+                    <span lang="sq" className="block text-[17px] leading-snug font-semibold break-words">
+                      {sq}
+                    </span>
+                    <span lang="tr" className="block text-[15px] leading-snug text-muted">
+                      {tr}
+                    </span>
+                  </span>
+                  <Listen text={sq} label={t.listen} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }
 
