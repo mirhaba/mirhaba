@@ -167,7 +167,7 @@ function CoursePlayer({
           <p className="text-[15px] font-medium text-muted">{guide.kind === "text" ? t.player.guideText : t.player.guide}</p>
         </div>
         <h2 className="text-[28px] leading-tight font-bold">{guide.title}</h2>
-        <Guide source={guide.source} swap={guide.kind === "text" && course === "tr"} lang={lang} course={course} />
+        <Guide source={guide.source} swap={guide.kind === "text" && course === "tr"} lang={lang} course={course} t={t.player} />
         <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col bg-background px-4 pt-2 pb-3 md:static md:mx-0 md:p-0">
           <Button onClick={() => setReadGuide(true)}>{t.player.guideStart}</Button>
         </div>

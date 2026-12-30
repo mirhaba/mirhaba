@@ -38,6 +38,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { audioKey, normalizeForAudio, type AudioIndex, type AudioLang } from "../src/lib/audio-key.ts";
 import { sentenceBefore, toSpokenIpa, type IpaMode, type Variety } from "../src/lib/pronunciation/albanian.ts";
+import { ALBANIAN_LETTERS, letterName } from "../src/lib/learn/guide-sounds.ts";
 
 const args = new Set(process.argv.slice(2));
 const dry = args.has("--dry");
@@ -165,6 +166,9 @@ async function wantedTexts(): Promise<Map<string, Wanted>> {
     }
     more = items.data.length === 1000;
   }
+
+  // The letters of the alphabet lessons.
+  for (const letter of ALBANIAN_LETTERS) add(letterName(letter), "sq", "lessons");
 
   // The "test the voice" button in Preferences.
   add("Mirëdita, qysh jeni?", "sq", "quick-talk", "prishtina");

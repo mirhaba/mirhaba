@@ -60,6 +60,9 @@ export async function keepSounds(texts: { text: string; lang: AudioLang }[]): Pr
   active?.postMessage({ type: "CACHE_SOUNDS", urls });
 }
 
+/** A recorded sound of our own for this text (not a voice of the device). Known after audioReady(). */
+export const hasSound = (text: string, lang: AudioLang = "sq") => !!generatedSrc(text, lang);
+
 /** Voice speed chosen in Preferences (slow / normal / fast). */
 const rate = () => SPEECH_RATE[readPreferences().speechSpeed];
 

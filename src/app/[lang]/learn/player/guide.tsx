@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Lightbulb, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Lightbulb, Volume2, X } from "lucide-react";
+import { audioReady, hasSound, speakAlbanian, speakTurkish } from "@/components/quick-talk/speak";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Course } from "@/lib/learn/course";
 import { boldParts, parseGuide } from "@/lib/learn/guide";
+import { columnsToHear, isAlphabet, spokenOf } from "@/lib/learn/guide-sounds";
 import { nativeOf } from "./exercises";
 
 type T = Messages["learn"]["player"];
@@ -15,8 +17,36 @@ export type GuideText = { source: string; swap?: boolean };
 
 const Rich = ({ text }: { text: string }) => boldParts(text).map(([part, bold], i) => (bold ? <strong key={i}>{part}</strong> : part));
 
-/** The rules of a grammar lesson: headings, tables and examples (marks: src/lib/learn/guide.ts). */
-export function Guide({ source, lang, course, swap }: GuideText & { lang: Locale; course: Course }) {
+/** The text with a speaker behind it; a tap anywhere on it plays the sound. */
+function Heard({ text, course, t }: { text: string; course: Course; t: T }) {
+  const said = spokenOf(text, course);
+  return (
+    <button
+      type="button"
+      onClick={() => (course === "sq" ? speakAlbanian(said) : speakTurkish(said))}
+      className="pressable -mx-2 inline-flex min-h-11 items-center gap-1 rounded-xl sm:gap-2 px-2 text-left hover:bg-surface-2"
+    >
+      <span lang={course}>
+        <Rich text={text} />
+      </span>
+      <Volume2 aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-accent-text" />
+      <span className="sr-only">: {t.listen}</span>
+    </button>
+  );
+}
+
+/** The rules of a grammar lesson: headings, tables and examples (marks: src/lib/learn/guide.ts), with a speaker where there is a sound. */
+export function Guide({ source, lang, course, swap, t }: GuideText & { lang: Locale; course: Course; t: T }) {
+  // The list of sounds arrives a moment after the page.
+  const [soundsKnown, setSoundsKnown] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void audioReady().then(() => alive && setSoundsKnown(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const canHear = (said: string) => soundsKnown && !!said && hasSound(said, course);
   return (
     <div lang={lang} className="flex flex-col gap-4 text-[17px] leading-relaxed">
       {parseGuide(source).map((block, i) => {
@@ -43,7 +73,9 @@ export function Guide({ source, lang, course, swap }: GuideText & { lang: Locale
                 ))}
               </ul>
             );
-          case "table":
+          case "table": {
+            const heard = columnsToHear(block, course, canHear);
+            const letters = isAlphabet(block, course); // its rows are as high as a button from the start, so nothing jumps
             return (
               // Wide tables scroll inside their own box, so the page never moves sideways on a phone.
               <div key={i} tabIndex={0} className="overflow-x-auto rounded-2xl bg-surface shadow-card ring-1 ring-hairline">
@@ -61,8 +93,8 @@ export function Guide({ source, lang, course, swap }: GuideText & { lang: Locale
                     {block.rows.map((row, j) => (
                       <tr key={j} className="border-t border-hairline">
                         {row.map((cell, k) => (
-                          <td key={k} className="px-3 py-2 align-top">
-                            <Rich text={cell} />
+                          <td key={k} className={letters ? `h-12 px-3 align-middle ${k ? "" : "whitespace-nowrap"}` : `px-3 ${heard[k] ? "align-middle" : "py-2 align-top"}`}>
+                            {heard[k] && canHear(spokenOf(cell, course)) ? <Heard text={cell} course={course} t={t} /> : <Rich text={cell} />}
                           </td>
                         ))}
                       </tr>
@@ -71,13 +103,14 @@ export function Guide({ source, lang, course, swap }: GuideText & { lang: Locale
                 </table>
               </div>
             );
+          }
           case "examples":
             return (
               <ul key={i} className="space-y-2 border-l-2 border-accent-text pl-4">
                 {(swap ? block.items.map((e) => ({ text: e.meaning, meaning: e.text })) : block.items).map((item, j) => (
                   <li key={j}>
                     <span lang={course} className="block font-semibold">
-                      <Rich text={item.text} />
+                      {canHear(spokenOf(item.text, course)) ? <Heard text={item.text} course={course} t={t} /> : <Rich text={item.text} />}
                     </span>
                     {item.meaning && (
                       <span lang={nativeOf(course)} className="block text-[15px] text-muted">
@@ -126,7 +159,7 @@ export function GuideDialog({ title, source, swap, lang, course, t, onClose }: G
             <X aria-hidden="true" className="h-6 w-6" />
           </button>
         </form>
-        <Guide source={source} swap={swap} lang={lang} course={course} />
+        <Guide source={source} swap={swap} lang={lang} course={course} t={t} />
       </div>
     </dialog>
   );

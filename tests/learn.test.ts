@@ -179,3 +179,34 @@ test("shared phone: the next account only gets what was learned after the last s
   assert.deepEqual(learnedSince(phone, 1000, "2026-12-19").streak, { current: 1, longest: 1, lastDay: "2026-12-20" });
   assert.deepEqual(learnedSince(phone, 1000, "2026-12-20"), emptySnapshot());
 });
+
+test("grammar pages: every letter and its example word can be heard, a chance match in a column can't", async () => {
+  const { ALBANIAN_LETTERS, columnsToHear, isAlphabet, letterName, spokenOf } = await import("../src/lib/learn/guide-sounds.ts");
+  const { parseGuide } = await import("../src/lib/learn/guide.ts");
+  const { audioKey, audioUrls } = await import("../src/lib/audio-key.ts");
+  const { readFileSync } = await import("node:fs");
+  const urls = audioUrls(JSON.parse(readFileSync(new URL("../public/audio/tts/index.json", import.meta.url), "utf8")));
+  const has = (text: string) => urls.has(audioKey(text));
+
+  assert.equal(ALBANIAN_LETTERS.length, 36);
+  assert.deepEqual(ALBANIAN_LETTERS.filter((letter) => !has(letterName(letter))), []);
+  assert.deepEqual(["Gj gj", "**gj**el (horoz)", "A a", "Harf"].map((cell) => spokenOf(cell, "sq")), ["gjë", "gjel", "a", "Harf"]);
+  assert.equal(spokenOf("G g", "tr"), "G g"); // the Turkish alphabet has no letter sounds yet
+
+  const { tracks } = await import("../src/content/lessons.ts");
+  const lessons = tracks.flatMap((t) => t.units).flatMap((u) => u.lessons).filter((l) => /^sq-letters-\d$/.test(l.slug));
+  assert.equal(lessons.length, 4);
+  for (const { slug, guide } of lessons)
+    for (const text of [guide!.tr, guide!.sq])
+      for (const block of parseGuide(text))
+        if (block.kind === "table") {
+          assert.ok(isAlphabet(block, "sq"), slug);
+          const heard = columnsToHear(block, "sq", has);
+          assert.ok(heard[0] && heard.at(-1), slug);
+          for (const row of block.rows) assert.ok(has(spokenOf(row[0], "sq")) && has(spokenOf(row.at(-1)!, "sq")), `${slug}: ${row}`);
+        }
+
+  const [table] = parseGuide("| Arnavutça | Türkçe |\n| kush | kim |\n| çfarë | ne |\n| si | nasıl |");
+  assert.ok(table.kind === "table");
+  assert.deepEqual(columnsToHear(table, "sq", has), [has("kush") && has("çfarë") && has("si"), false]);
+});

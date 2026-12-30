@@ -92,6 +92,13 @@ const LETTER_ALONE: Record<string, string> = { B: "Bë", C: "Tsë" };
 /** Abbreviations: the names of the letters, said as one word (chosen by the owner). */
 const LETTER_NAMES: Record<string, string> = { flm: "/fələˈmə/", sps: "/səpəˈsə/" };
 
+/** The letters of the alphabet lessons, stored under their names ("bë"): right in phonetic spelling by itself (alphabet test, 2026-12-29). Vowels are
+ *  long: a short /i/ came out as the English letter ("eye"). They need the Albanian sentence before them; "o" and "ë" are sent as text. */
+const LETTER_SOUND: Record<string, string> = Object.fromEntries(
+  "a:aː bë:bə cë:tsə çë:tʃə dë:də dhë:ðə e:ɛː fë:fə gë:ɡə gjë:dʑə hë:hə i:iː jë:jə kë:kə lë:lə llë:ɫə më:mə në:nə një:ɲə pë:pə që:tɕə rë:ɾə rrë:rə së:sə shë:ʃə të:tə thë:θə u:uː vë:və xë:dzə xhë:dʒə y:yː zë:zə zhë:ʒə".split(" ").map((x) => x.split(":")),
+);
+const letterSound = (text: string) => LETTER_SOUND[text.trim()];
+
 type Stem = { text: string; at: number };
 const ACCENT = "\u0301";
 const stems: Stem[] = STEMS.split(/\s+/)
@@ -221,7 +228,7 @@ const AS_WRITTEN = /^(?:wi|fi|sim|pin|sms|tv|usb|euro)$/i;
 export const isHard = (word: string) => /[qxcçjyë]|dh|th|zh|ll/i.test(word);
 
 /** What v4 gets wrong by itself: q (said as k), c and x, j at the start (jam, jo), muj, maj-, buj-, gj at the start, and "bon" (French). */
-const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^termin|^(?:vit|vonu|bon|nalu|erë|ujk|hamë|shoku|luanim|skijim|shkrim|telefono|parking|hekuros|trokas|borgj)$/i;
+const WRONG_BY_ITSELF = /q|c|x(?!h)|^j|^gj|^(?:m[au]j|buj|ejv)|^yll|^pako|^termin|^(?:vit|vonu|bon|nalu|erë|ujk|hamë|shoku|luanim|skijim|shkrim|telefono|parking|hekuros|trokas)$|gj$/i;
 /** Has one of those letters, but was right as plain text (listening rounds 1 to 3). */
 const RIGHT_BY_ITSELF = /^(?:je|ju|jeni|sheqer|gjith.*)$/i;
 export const needsHelp = (word: string) => WRONG_BY_ITSELF.test(word) && !RIGHT_BY_ITSELF.test(word);
@@ -243,7 +250,7 @@ const respell = (word: string) =>
     .replace(/^(q)ira$/i, "$1erá") // the owner says "qera", with the stress at the end
     .replace(/^(telefon)o$/i, "$1ó") // telefonó
     .replace(/^(hekur)o(?=s$)/i, "$1ó").replace(/^(trok)a(?=s$)/i, "$1á")
-    .replace(/^borgj$/, "borđ").replace(/^(ka)llx(?=o)/i, "$1llëdz") // kallxo: only so the ll is the dark one of "mall"
+    .replace(/gj$/i, "đ").replace(/^(ka)llx(?=o)/i, "$1llëdz") // kallxo: only so the ll is the dark one of "mall"
     .replace(/^(shkr)i(?=m$)/i, "$1í") // the i sounded like an e
     .replace(/^gj(?=uh)/, "đ").replace(/^Gj(?=uh)/, "Đ") // gjuha: measured nearest to the gj the owner approved (gjumë, gjyshe)
     .replace(/^yll/, "üll").replace(/^Yll/, "Üll") // "yll" came out with a single l
@@ -272,6 +279,8 @@ export function toSpokenIpa(text: string, { variety = "standard", mode = "words"
   // Apostrophes belong to the word: "n'qytet", "osht'", "Ç'kemi".
   const pieces = normal.split(/([\p{L}]+(?:'[\p{L}]*)*)/u);
   const short = isShort(normal);
+  if (mode === "letters" && /^[oë]$/.test(normal.trim())) return `${normal.trim()}.`;
+  if (mode === "letters" && letterSound(normal)) return `/${letterSound(normal)}/`;
   if (mode === "letters" && /^tung$/i.test(normal.trim())) return "Tung!"; // without "!" it sounded like "Tëng"
   // "Stop here" to a driver: with a full stop v4 says it too softly.
   if (mode === "letters" && /^nalu /i.test(normal)) pieces[pieces.length - 1] = pieces[pieces.length - 1].replace(/\.$/, "!");
@@ -322,7 +331,8 @@ export const sentenceBefore = (text: string) =>
   BEFORE[text.trim().toLowerCase()] ??
   // Every text, however long: each limit (2, 4, 5 words) left out sentences that were wrong without it and right with it.
   // Only "Nalu qitu, t'lutna!" was chosen without it.
-  (/^nalu /i.test(text) ? undefined : ALBANIAN_BEFORE);
+  // A consonant by itself ("bë") needs none, a vowel does.
+  (/^nalu /i.test(text) || (letterSound(text) && text.trim().length > 1) ? undefined : ALBANIAN_BEFORE);
 
 /** One or two words ("lule", "jam / kam"): too short to be recognised as Albanian. */
 export const isShort = (text: string) => countWords(text) <= 2;
