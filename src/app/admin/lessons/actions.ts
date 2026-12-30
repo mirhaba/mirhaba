@@ -7,7 +7,7 @@ import { placeInList, positionOf, requireImported } from "@/lib/admin/data";
 import { adminAction, check, checkSaved, jsonList, ok, refreshContent, required, slugOf, str, UserError, type ActionResult } from "@/lib/admin/actions-kit";
 
 /** Addresses of the admin and of the site itself; a lesson with this slug could never be opened. */
-const TAKEN = ["new", "track", "unit", "review"];
+const TAKEN = ["new", "track", "unit", "review", "gheg"];
 
 // ---------------------------------------------------------------- Tracks (courses)
 

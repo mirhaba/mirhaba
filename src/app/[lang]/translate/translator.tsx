@@ -4,16 +4,18 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeftRight, BookmarkPlus, Check, CircleAlert, Copy, Flag, Maximize2, Square, Volume2, WifiOff } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
+import { QuickMatches } from "@/components/quick-talk/quick-matches";
 import { ShowFullScreen } from "@/components/quick-talk/show-fullscreen";
 import { speakAlbanian, speakTurkish, stopSpeaking } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
 import { VoiceSearchButton } from "@/components/quick-talk/voice-search";
 import { Toast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
+import type { QuickTalkContent } from "@/lib/content/model";
 import { MAX_PHRASE_CHARS } from "@/lib/custom-phrases/merge";
 import { saveCustomPhrase, syncCustomPhrasesWithAccount } from "@/lib/custom-phrases/store";
 import { callAction } from "@/lib/call-action";
-import { ALBANIAN_FORMS, usePreferences, type AlbanianForm } from "@/lib/preferences";
+import { SHOWN_FORMS, usePreferences, type AlbanianForm } from "@/lib/preferences";
 import { useEarlyInput } from "@/lib/use-early-input";
 import { useOnline } from "@/lib/use-online";
 import { ErrorText, type Problem } from "./error-text";
@@ -47,6 +49,7 @@ export function Translator({
   signedIn,
   voiceTexts,
   showTexts,
+  quick,
   freeLimit,
   maxChars,
 }: {
@@ -55,6 +58,8 @@ export function Translator({
   signedIn: boolean;
   voiceTexts: VoiceTexts;
   showTexts: ShowTexts;
+  /** Quick Talk: answers at once what it already knows. */
+  quick: { content: QuickTalkContent; t: Messages["quickTalk"]; fixTexts: Messages["feedback"]["fix"]; closeLabel: string };
   freeLimit: number;
   maxChars: number;
 }) {
@@ -105,6 +110,14 @@ export function Translator({
     });
     return () => cancelAnimationFrame(frame);
   }, [result]);
+
+  /** The keyboard of a phone covers what is below the text box: bring the box to the top, so the suggestions under it can be seen. */
+  const makeRoom = () => {
+    if (!window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Once the keyboard is up: before that the page can't scroll far enough.
+    setTimeout(() => textareaRef.current?.closest("form")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }), 300);
+  };
 
   const submit = () => {
     if (pending || !signedIn) return;
@@ -183,7 +196,7 @@ export function Translator({
             {t.style}
           </span>
           <div role="radiogroup" aria-labelledby="variant-label" className="flex rounded-xl bg-surface-2 p-1">
-            {ALBANIAN_FORMS.map((v) => (
+            {SHOWN_FORMS.map((v) => (
               <button
                 key={v}
                 type="button"
@@ -224,6 +237,7 @@ export function Translator({
               id="translate-input"
               lang={direction === "tr-sq" ? "tr" : "sq"}
               value={text}
+              onFocus={makeRoom}
               onChange={(e) => {
                 setText(e.target.value);
                 if (error === "empty" || error === "tooLong") setError(null);
@@ -257,6 +271,8 @@ export function Translator({
             </p>
           )}
         </div>
+
+        <QuickMatches text={text} from={direction === "tr-sq" ? "tr" : "sq"} form={variant} lang={lang} title={t.quickTitle} {...quick} />
 
         {!online && (
           <p className="fade-in flex items-center gap-2 rounded-xl bg-surface-2 px-4 py-3 text-[15px] text-muted">

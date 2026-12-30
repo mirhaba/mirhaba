@@ -14,6 +14,7 @@ import { dictionaryPath, siteUrl } from "@/lib/site";
 import { albanianReading } from "@/lib/text";
 import { BetaNote } from "@/components/feedback/beta";
 import { SuggestFix } from "@/components/feedback/suggest-fix";
+import { HouseCard } from "@/components/house-card";
 import { DictionaryList, type ListedWord } from "./dictionary-list";
 import { WordRows } from "./word-rows";
 
@@ -60,8 +61,9 @@ export async function dictionaryIndexMetadata(lang: Locale): Promise<Metadata> {
 }
 
 export async function DictionaryIndexPage({ lang }: { lang: Locale }) {
-  const { dictionary: t, beta } = await getDictionary(lang);
-  const listed = (await getDictionaryEntries()).map(
+  const { dictionary: t, beta, house } = await getDictionary(lang);
+  // Gheg words live in Nana's house; their own pages stay.
+  const listed = (await getDictionaryEntries()).filter((e) => e.kind !== "gheg").map(
     ({ slug, kind, term, register, tr, sqStandard, sqKosovo, sqGheg }): ListedWord => ({ slug, kind, term, register, tr, sqStandard, sqKosovo, sqGheg }),
   );
   return (
@@ -72,6 +74,7 @@ export async function DictionaryIndexPage({ lang }: { lang: Locale }) {
         <BetaNote lang={lang} t={beta} feature="dictionary" />
       </div>
       <DictionaryList lang={lang} t={t} entries={listed} />
+      <HouseCard lang={lang} t={house} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLd({
@@ -113,7 +116,7 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
   const rows: { label: string; value: string; lang: "tr" | "sq" }[] = [
     { label: t.turkish, value: entry.tr, lang: "tr" },
     { label: t.standard, value: entry.sqStandard, lang: "sq" },
-    ...(entry.sqGheg && entry.sqGheg !== entry.sqStandard ? [{ label: t.gheg, value: entry.sqGheg, lang: "sq" as const }] : []),
+    ...(entry.kind === "gheg" && entry.sqGheg && entry.sqGheg !== entry.sqStandard ? [{ label: t.gheg, value: entry.sqGheg, lang: "sq" as const }] : []),
     ...(entry.sqKosovo && entry.sqKosovo !== entry.sqStandard ? [{ label: t.kosovo, value: entry.sqKosovo, lang: "sq" as const }] : []),
   ];
 
@@ -156,6 +159,8 @@ export async function WordPage({ lang, slug }: { lang: Locale; slug: string }) {
       </header>
 
       <WordRows rows={rows} t={{ listen: t.listen, stop: t.stop, listenPremium: t.listenPremium }} pricingHref={`/${lang}/pricing`} />
+
+      {entry.kind === "gheg" && <HouseCard lang={lang} t={messages.house} />}
 
       <section>
         <h2 className="text-[20px] font-semibold">{t.meaning}</h2>

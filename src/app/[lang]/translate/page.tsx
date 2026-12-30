@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ChevronRight, MessagesSquare } from "lucide-react";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
+import { getQuickTalk } from "@/lib/content/queries";
 import { FREE_TEXT_TRANSLATIONS_PER_DAY, MAX_TRANSLATION_CHARS } from "@/lib/plans";
 import { getUser } from "@/lib/supabase/server";
 import { BetaNote } from "@/components/feedback/beta";
@@ -56,7 +57,7 @@ export default async function TranslatePage({ params }: PageProps<"/[lang]/trans
 }
 
 async function TranslatorWithSession({ lang, t }: { lang: Locale; t: Messages }) {
-  const user = await getUser();
+  const [user, content] = await Promise.all([getUser(), getQuickTalk()]);
   return (
     <Translator
       lang={lang}
@@ -75,6 +76,7 @@ async function TranslatorWithSession({ lang, t }: { lang: Locale; t: Messages })
         phrasesFull: t.quickTalk.phrasesFull,
         saveError: t.quickTalk.saveError,
       }}
+      quick={{ content, t: t.quickTalk, fixTexts: t.feedback.fix, closeLabel: t.common.close }}
       freeLimit={FREE_TEXT_TRANSLATIONS_PER_DAY}
       maxChars={MAX_TRANSLATION_CHARS}
     />

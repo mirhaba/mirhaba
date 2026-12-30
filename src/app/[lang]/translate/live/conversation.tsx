@@ -1,21 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { CircleAlert, Keyboard, Loader2, Maximize2, Mic, PencilLine, RotateCw, Square, Trash2, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { CircleAlert, Keyboard, Loader2, Maximize2, Mic, PencilLine, RotateCw, Square, Smartphone, Trash2, Volume2, VolumeX, WifiOff, Zap } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import { ShowFullScreen } from "@/components/quick-talk/show-fullscreen";
 import { readPreferences } from "@/lib/preferences";
 import { allowSpeech, speakAlbanian, speakTurkish, stopSpeaking } from "@/components/quick-talk/speak";
 import { useCanPlay } from "@/components/quick-talk/use-can-play";
+import { useFinder } from "@/components/quick-talk/use-finder";
 import { Button } from "@/components/ui/button";
 import { callAction } from "@/lib/call-action";
+import type { QuickTalkContent } from "@/lib/content/model";
+import type { Hit, Sayable } from "@/lib/quick-talk/find";
 import { canListen, listen, type Listening, type ListenProblem, type Transcribe } from "@/lib/speech/listen";
 import { useOnline } from "@/lib/use-online";
 import { translateText } from "../actions";
 import { ErrorText, type Problem } from "../error-text";
 import { SignInCard } from "../sign-in-card";
 import { hear } from "./actions";
+import { TableTalk } from "./table-talk";
 
 type T = Messages["live"];
 type Turn = {
@@ -28,6 +32,12 @@ type Turn = {
   version: number;
   translation?: string;
   problem?: Problem;
+  /** Sentences of Quick Talk it could have been: the person taps the right one, or asks for a translation. */
+  choices?: Hit[];
+  /** The answer is a sentence of Quick Talk, not a translation. */
+  quick?: boolean;
+  /** Recorded by a person. */
+  audio?: string;
 };
 type Active = { side: Locale; phase: "opening" | "listening" | "thinking"; partial: string };
 
@@ -35,7 +45,8 @@ const otherOf = (side: Locale): Locale => (side === "tr" ? "sq" : "tr");
 
 /**
  * Two people, one phone: each taps the button in their own language and speaks; the translation appears big
- * enough to read across a table, and is read out where the phone has a voice for it. Nothing is stored: the
+ * enough to read across a table, and is read out where the phone has a voice for it. What sounds like a sentence of Quick Talk is
+ * offered first: at once, checked by a native speaker, and right even if the microphone misheard. Nothing is stored: the
  * conversation lives in this page only.
  */
 export function Conversation({
@@ -44,6 +55,7 @@ export function Conversation({
   sides,
   translate: tt,
   show,
+  content,
   signedIn,
   serverSpeech,
   freeLimit,
@@ -58,6 +70,7 @@ export function Conversation({
     "errors" | "left" | "leftOne" | "consentCta" | "limitCta" | "listen" | "stop" | "offline" | "signInTitle" | "signInBody" | "signIn"
   >;
   show: Pick<Messages["quickTalk"], "fullScreen" | "fullScreenHint" | "rotateHint">;
+  content: QuickTalkContent;
   signedIn: boolean;
   /** Can the server turn recordings into text (for phones that can't do it themselves)? */
   serverSpeech: boolean;
@@ -74,6 +87,8 @@ export function Conversation({
   const [aloud, setAloud] = useState(true);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [mic, setMic] = useState(true);
+  const [table, setTable] = useState(false);
+  const find = useFinder(content);
   const online = useOnline();
   const [, startTransition] = useTransition();
   const listening = useRef<Listening | null>(null);
@@ -107,7 +122,7 @@ export function Conversation({
 
   const say = (turn: Turn, text: string) => {
     const done = () => setSpeakingId((id) => (id === turn.id ? null : id));
-    const started = turn.from === "tr" ? speakAlbanian(text, undefined, done) : speakTurkish(text, done);
+    const started = turn.from === "tr" ? speakAlbanian(text, turn.audio, done) : speakTurkish(text, done);
     setSpeakingId(started ? turn.id : null);
   };
 
@@ -121,18 +136,56 @@ export function Conversation({
     if (result?.ok && readAloud) say(turn, result.translation);
   };
 
-  const add = (from: Locale, said: string, spoken: boolean) => {
-    const turn: Turn = { id: nextId.current++, from, said, spoken, version: 0 };
-    setTurns((all) => [...all, turn]);
+  const wordsOf = (sentence: Sayable, side: Locale) => (side === "tr" ? sentence.tr : sentence.sq[readPreferences().albanian]);
+  const withSentence = (turn: Turn, sentence: Sayable): Turn => ({
+    id: turn.id,
+    from: turn.from,
+    said: wordsOf(sentence, turn.from),
+    spoken: false,
+    version: turn.version + 1, // an answer still on its way is ignored
+    translation: wordsOf(sentence, otherOf(turn.from)),
+    quick: true,
+    audio: turn.from === "tr" ? sentence.audio[readPreferences().albanian] : undefined,
+  });
+  /** Quick Talk first: the very same sentence is used at once, close ones are offered, anything else is translated. */
+  const answer = (turn: Turn): Turn => {
+    const hits = find?.(turn.said, turn.from) ?? [];
+    if (hits[0]?.exact) {
+      const done = withSentence(turn, hits[0].say);
+      if (aloud && done.translation) say(done, done.translation);
+      return done;
+    }
+    if (hits.length) return { ...turn, choices: hits };
     void translate(turn, aloud);
+    return turn;
+  };
+  const add = (from: Locale, said: string, spoken: boolean) => {
+    const turn = answer({ id: nextId.current++, from, said, spoken, version: 0 });
+    setTurns((all) => [...all, turn]);
+  };
+  const pick = (turn: Turn, sentence: Sayable | null) => {
+    if (sentence) {
+      const done = withSentence(turn, sentence);
+      setTurns((all) => all.map((x) => (x.id === turn.id ? done : x)));
+      if (aloud && done.translation) say(done, done.translation);
+      return;
+    }
+    const asIs: Turn = { ...turn, choices: undefined };
+    setTurns((all) => all.map((x) => (x.id === turn.id ? asIs : x)));
+    void translate(asIs, aloud);
   };
   const correct = (id: number, said: string) => {
     const old = turns.find((x) => x.id === id);
     if (!old) return;
     // Typed by hand now, so it is taken at its word. The same text again = "try again".
-    const turn: Turn = { id, from: old.from, said, spoken: old.spoken && said === old.said, version: old.version + 1 };
+    const again: Turn = { id, from: old.from, said, spoken: old.spoken && said === old.said, version: old.version + 1 };
+    if (said === old.said) {
+      setTurns((all) => all.map((x) => (x.id === id ? again : x)));
+      void translate(again, aloud);
+      return;
+    }
+    const turn = answer(again);
     setTurns((all) => all.map((x) => (x.id === id ? turn : x)));
-    void translate(turn, aloud);
   };
 
   const explain = (problem: Problem) => (
@@ -197,6 +250,26 @@ export function Conversation({
 
   return (
     <div className="flex flex-col gap-4">
+      <button
+        type="button"
+        onClick={() => {
+          stopListening();
+          stopSpeaking();
+          setSpeakingId(null);
+          setTable(true);
+        }}
+        className="pressable flex items-center gap-3 rounded-2xl bg-surface p-3.5 text-left shadow-card ring-1 ring-hairline hover:ring-accent-text/40"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+          <Smartphone aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold">{t.tableTitle}</span>
+          <span className="block text-[14px] leading-snug text-muted">{t.tableHint}</span>
+        </span>
+      </button>
+      {table && <TableTalk lang={lang} t={t} sides={sides} content={content} onClose={() => setTable(false)} />}
+
       {turns.length > 0 ? (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -234,6 +307,9 @@ export function Conversation({
                 key={turn.id}
                 turn={turn}
                 newest={turn === newest}
+                side={sides[turn.from]}
+                wordsOf={wordsOf}
+                onPick={(sentence) => pick(turn, sentence)}
                 t={t}
                 tt={tt}
                 show={show}
@@ -314,7 +390,6 @@ export function Conversation({
             t={sides[typing.side]}
             value={typing.value}
             maxChars={maxChars}
-            disabled={!online}
             onChange={(value) => setTyping({ ...typing, value })}
             onCancel={() => setTyping(null)}
             onSend={sendTyped}
@@ -329,7 +404,8 @@ export function Conversation({
                 mine={side === lang}
                 mic={mic}
                 active={active?.side === side ? active : null}
-                disabled={!online || (!!active && active.side !== side)}
+                offline={!online}
+                disabled={!!active && active.side !== side}
                 onTap={() => tapSide(side)}
                 onType={() => {
                   stopListening();
@@ -356,6 +432,7 @@ function SideButton({
   mine,
   mic,
   active,
+  offline,
   disabled,
   onTap,
   onType,
@@ -365,6 +442,8 @@ function SideButton({
   mine: boolean;
   mic: boolean;
   active: Active | null;
+  /** The microphone needs the internet; typing a sentence of Quick Talk doesn't. */
+  offline: boolean;
   disabled: boolean;
   onTap: () => void;
   onType: () => void;
@@ -376,7 +455,7 @@ function SideButton({
       <button
         type="button"
         onClick={onTap}
-        disabled={disabled || active?.phase === "thinking"}
+        disabled={disabled || (offline && mic) || active?.phase === "thinking"}
         aria-pressed={!!active}
         className={`pressable flex min-h-28 w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-center disabled:opacity-60 ${
           active || mine ? "bg-accent text-on-accent" : "bg-surface text-foreground ring-1 ring-hairline dark:bg-surface-2"
@@ -417,7 +496,6 @@ function TypeForm({
   t,
   value,
   maxChars,
-  disabled,
   onChange,
   onCancel,
   onSend,
@@ -426,7 +504,6 @@ function TypeForm({
   t: T["mine"];
   value: string;
   maxChars: number;
-  disabled: boolean;
   onChange: (value: string) => void;
   onCancel: () => void;
   onSend: () => void;
@@ -470,7 +547,7 @@ function TypeForm({
         <Button variant="secondary" onClick={onCancel}>
           {t.cancel}
         </Button>
-        <Button type="submit" disabled={disabled || !value.trim()}>
+        <Button type="submit" disabled={!value.trim()}>
           {t.send}
         </Button>
       </div>
@@ -481,6 +558,9 @@ function TypeForm({
 function TurnCard({
   turn,
   newest,
+  side,
+  wordsOf,
+  onPick,
   t,
   tt,
   show,
@@ -492,6 +572,11 @@ function TurnCard({
 }: {
   turn: Turn;
   newest: boolean;
+  /** Texts for the person who spoke, in their language. */
+  side: T["mine"];
+  wordsOf: (sentence: Sayable, side: Locale) => string;
+  /** null: none of them, translate what was said. */
+  onPick: (sentence: Sayable | null) => void;
   t: T;
   tt: Pick<Messages["translate"], "listen" | "stop">;
   show: Pick<Messages["quickTalk"], "fullScreen" | "fullScreenHint" | "rotateHint">;
@@ -528,7 +613,27 @@ function TurnCard({
         </button>
       </div>
 
-      {turn.problem ? (
+      {turn.choices ? (
+        <div lang={turn.from} role="group" aria-label={side.pick} className="mt-3 flex flex-col gap-2">
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold">
+            <Zap aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-text" />
+            {side.pick}
+          </p>
+          {turn.choices.map(({ say: sentence }) => (
+            <button
+              key={sentence.key}
+              type="button"
+              onClick={() => onPick(sentence)}
+              className="pressable min-h-12 rounded-xl bg-accent-soft px-4 py-2.5 text-left text-[18px] leading-snug font-semibold break-words text-accent-text"
+            >
+              {wordsOf(sentence, turn.from)}
+            </button>
+          ))}
+          <button type="button" onClick={() => onPick(null)} className="pressable min-h-11 rounded-xl px-4 py-2 text-left text-[15px] font-medium text-muted hover:text-foreground">
+            {side.none}
+          </button>
+        </div>
+      ) : turn.problem ? (
         <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
           <p className="flex min-w-0 flex-1 items-start gap-1.5 text-[15px] font-medium text-accent-text">
             <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -552,8 +657,14 @@ function TurnCard({
           <p lang={theirs} className={`mt-1.5 leading-snug font-bold break-words select-text ${newest ? "text-[28px]" : "text-[20px]"}`}>
             {turn.translation}
           </p>
+          {turn.quick && (
+            <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-accent-text">
+              <Zap aria-hidden="true" className="h-3.5 w-3.5" />
+              {t.quick}
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
-            {(canPlay || speaking) && (
+            {(canPlay || speaking || turn.audio) && (
               <button type="button" onClick={onSpeak} className={pill}>
                 {speaking ? <Square aria-hidden="true" className="h-4 w-4" fill="currentColor" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
                 {speaking ? tt.stop : tt.listen}

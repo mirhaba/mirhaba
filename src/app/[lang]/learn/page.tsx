@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/learn">): 
 export default async function LearnPage({ params }: PageProps<"/[lang]/learn">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const { learn: t, beta } = await getDictionary(lang);
+  const { learn: t, beta, house } = await getDictionary(lang);
   const tracks = await getTracks();
 
   return (
@@ -36,6 +36,7 @@ export default async function LearnPage({ params }: PageProps<"/[lang]/learn">) 
         t={t}
         tracks={tracks.map((tr) => ({ ...tr, units: tr.units.map((u) => ({ ...u, lessons: u.lessons.map((l) => ({ ...l, items: [], guide: undefined })) })) }))}
         wordIds={freeWordIds(tracks)}
+        house={house}
       />
       <p className="text-[13px] text-muted">{t.deviceNote}</p>
     </div>

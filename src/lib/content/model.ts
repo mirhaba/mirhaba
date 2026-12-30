@@ -4,7 +4,7 @@
 import type { Bilingual, Category, Phrase, Reply, WithKosovar } from "@/content/quick-talk";
 import type { SlangEntry } from "@/content/slang";
 import type { Item, Lesson, Track, Unit } from "@/content/lessons";
-import { ALBANIAN_FORMS, type AlbanianForm } from "../preferences-schema.ts";
+import { SHOWN_FORMS, type AlbanianForm } from "../preferences-schema.ts";
 
 export type { Bilingual, Category, Item, Lesson, Phrase, Reply, SlangEntry, Track, Unit };
 
@@ -54,16 +54,16 @@ export const albanianIn = (text: WithKosovar, form: AlbanianForm) =>
 
 type Speakable = WithKosovar & { slot?: WithKosovar[] };
 
-/** The forms in which this phrase (or one of its fill-in options) has its own text, standard first. */
+/** The forms to choose from in which this phrase (or one of its fill-in options) has its own text, standard first. */
 export const formsOf = (p: Speakable): AlbanianForm[] =>
-  ALBANIAN_FORMS.filter((form) => form === "standard" || [p, ...(p.slot ?? [])].some((x) => albanianIn(x, form) !== x.sq));
+  SHOWN_FORMS.filter((form) => form === "standard" || [p, ...(p.slot ?? [])].some((x) => albanianIn(x, form) !== x.sq));
 
 /** Is there anything to switch? */
 export const hasTwoForms = (p: Speakable) => formsOf(p).length > 1;
 
 /** The phrase with `sq`, its options and its recording in the chosen form, so the rest only has to look at `sq` and `audio`. */
 export function phraseIn<P extends Speakable & { audio?: string; audioKosovo?: string; audioGheg?: string }>(phrase: P, form: AlbanianForm): P {
-  if (form === "standard" || !formsOf(phrase).includes(form)) return phrase;
+  if (form === "standard" || ![phrase, ...(phrase.slot ?? [])].some((x) => albanianIn(x, form) !== x.sq)) return phrase;
   // A recording of the standard text is only right where this form has no text of its own.
   const [text, audio] = form === "gheg" ? [phrase.sqGheg, phrase.audioGheg] : [phrase.sqKosovo, phrase.audioKosovo];
   return {

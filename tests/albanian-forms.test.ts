@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { categories, firstCategories, firstReplies, replies } from "../src/content/quick-talk.ts";
 import { albanianIn, formsOf, hasTwoForms, phraseIn } from "../src/lib/content/model.ts";
-import { DEFAULT_PREFERENCES, sanitizePreferences } from "../src/lib/preferences-schema.ts";
+import { ALBANIAN_FORMS, DEFAULT_PREFERENCES, sanitizePreferences } from "../src/lib/preferences-schema.ts";
 
 const phrases = categories.flatMap((c) => c.phrases);
 
@@ -34,10 +34,11 @@ test("fill-in options can have their own Kosovar word", () => {
 
 test("three forms: each with its own recording, and the standard text where a form has none", () => {
   const door = { tr: "Kapıdayım.", sq: "Çfarë po bën?", sqGheg: "Çka po ban?", sqKosovo: "Çka po bon?", audio: "/s.mp3", audioGheg: "/g.mp3" };
-  assert.deepEqual(formsOf(door), ["standard", "gheg", "kosovan"]);
-  assert.deepEqual(formsOf(door).map((f) => phraseIn(door, f).sq), ["Çfarë po bën?", "Çka po ban?", "Çka po bon?"]);
+  // Gheg isn't a choice any more, but its texts are still there for the Gheg page.
+  assert.deepEqual(formsOf(door), ["standard", "kosovan"]);
+  assert.deepEqual(ALBANIAN_FORMS.map((f) => phraseIn(door, f).sq), ["Çfarë po bën?", "Çka po ban?", "Çka po bon?"]);
   // The Prishtina text has no recording: the standard or Gheg one must not be played for it.
-  assert.deepEqual(formsOf(door).map((f) => phraseIn(door, f).audio), ["/s.mp3", "/g.mp3", undefined]);
+  assert.deepEqual(ALBANIAN_FORMS.map((f) => phraseIn(door, f).audio), ["/s.mp3", "/g.mp3", undefined]);
   const onlyPrishtina = { tr: "Kapıdayım.", sq: "Jam te dera.", sqKosovo: "Jom te dera.", audio: "/s.mp3" };
   assert.deepEqual(formsOf(onlyPrishtina), ["standard", "kosovan"]);
   assert.deepEqual([phraseIn(onlyPrishtina, "gheg").sq, phraseIn(onlyPrishtina, "gheg").audio], ["Jam te dera.", "/s.mp3"]);
@@ -67,7 +68,7 @@ test("the database update has the same texts as the starter content", () => {
 test("the choice is a saved preference; without one people keep seeing Kosovar Albanian", () => {
   assert.equal(DEFAULT_PREFERENCES.albanian, "kosovan");
   assert.equal(sanitizePreferences({ albanian: "standard" }).albanian, "standard");
-  assert.equal(sanitizePreferences({ albanian: "gheg" }).albanian, "gheg");
+  assert.equal(sanitizePreferences({ albanian: "gheg" }).albanian, "standard"); // no choice any more, it has its own page
   assert.equal(sanitizePreferences({ albanian: "tosk" }).albanian, "kosovan");
   assert.equal(sanitizePreferences({ theme: "dark" }).albanian, "kosovan"); // saved before the choice existed
 });

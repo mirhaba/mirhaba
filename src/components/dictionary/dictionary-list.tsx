@@ -15,7 +15,7 @@ import { StateView } from "@/components/state-view";
 type T = Messages["dictionary"];
 /** What the list shows and searches. Meanings and examples stay on the word pages, so the list loads fast on a phone. */
 export type ListedWord = Pick<SlangEntry, "slug" | "kind" | "term" | "register" | "tr" | "sqStandard" | "sqKosovo" | "sqGheg">;
-const KINDS: (Kind | "all")[] = ["all", "kosovan", "gheg", "regional", "slang", "loanword", "turkish_slang"];
+const KINDS: (Kind | "all")[] = ["all", "kosovan", "regional", "slang", "loanword", "turkish_slang"];
 
 /** What to show next to the headword: the other language's equivalent, Albanian in the form chosen in Preferences. */
 function equivalentOf(entry: ListedWord, form: AlbanianForm): string {

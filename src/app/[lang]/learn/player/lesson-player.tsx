@@ -35,6 +35,7 @@ export function LessonPlayer({
   items,
   allItems,
   nextLesson,
+  home = `/${lang}/learn`,
   only,
   guide,
 }: {
@@ -47,6 +48,8 @@ export function LessonPlayer({
   allItems: Item[];
   /** Slug of the following lesson in each course (the Turkish course leaves some tracks out). */
   nextLesson?: Partial<Record<Course, string>>;
+  /** Where "back to lessons" leads. */
+  home?: string;
   /** Lessons that exist in one course only (grammar, Gheg, Kosovan speech): there is nothing to mirror. */
   only?: Course;
   /** Title and page to read before the exercises: rules, or a conversation or text ("text"). */
@@ -67,6 +70,7 @@ export function LessonPlayer({
       items={items}
       allItems={allItems}
       nextLessonSlug={nextLesson?.[course]}
+      home={home}
       course={course}
       keepNotes={only === "tr"}
       guide={guide}
@@ -86,6 +90,7 @@ function CoursePlayer({
   items: rawItems,
   allItems: rawAllItems,
   nextLessonSlug,
+  home,
   course,
   keepNotes,
   guide,
@@ -97,6 +102,7 @@ function CoursePlayer({
   items?: Item[];
   allItems: Item[];
   nextLessonSlug?: string;
+  home: string;
   course: Course;
   keepNotes: boolean;
   guide?: LessonGuide;
@@ -142,7 +148,7 @@ function CoursePlayer({
         headingLevel={2}
         title={t.reviewEmptyTitle}
         body={t.reviewEmptyBody}
-        action={{ label: t.player.backToLessons, href: `/${lang}/learn` }}
+        action={{ label: t.player.backToLessons, href: home }}
       />
     );
   }
@@ -152,7 +158,7 @@ function CoursePlayer({
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <Link
-            href={`/${lang}/learn`}
+            href={home}
             aria-label={t.player.close}
             className="pressable -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground"
           >
@@ -183,6 +189,7 @@ function CoursePlayer({
       allItems={allItems}
       seed={seedFrom(`${lessonSlug ?? "review"}:${attempt}`)}
       nextLessonSlug={nextLessonSlug}
+      home={home}
       onRestart={() => setAttempt((a) => a + 1)}
     />
   );
@@ -199,6 +206,7 @@ function Session({
   allItems,
   seed,
   nextLessonSlug,
+  home,
   guide,
   onRestart,
 }: {
@@ -213,6 +221,7 @@ function Session({
   allItems: Item[];
   seed: number;
   nextLessonSlug?: string;
+  home: string;
   guide?: LessonGuide;
   onRestart: () => void;
 }) {
@@ -336,7 +345,7 @@ function Session({
             </Link>
           ) : (
             <Link
-              href={`/${lang}/learn`}
+              href={home}
               className="pressable inline-flex h-12 items-center justify-center rounded-full bg-accent px-5 text-[17px] font-semibold text-on-accent hover:bg-accent-pressed"
             >
               {p.backToLessons}
@@ -346,7 +355,7 @@ function Session({
             {p.again}
           </Button>
           {nextLessonSlug && (
-            <Link href={`/${lang}/learn`} className="inline-flex h-11 items-center justify-center text-[15px] font-medium text-muted">
+            <Link href={home} className="inline-flex h-11 items-center justify-center text-[15px] font-medium text-muted">
               {p.backToLessons}
             </Link>
           )}
@@ -370,7 +379,7 @@ function Session({
       {/* Top: exit + progress */}
       <div className="flex items-center gap-3">
         <Link
-          href={`/${lang}/learn`}
+          href={home}
           aria-label={p.close}
           className="pressable -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-foreground"
         >

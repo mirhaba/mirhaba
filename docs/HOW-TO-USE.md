@@ -17,13 +17,13 @@ mini demos. Anyone can reopen it from the footer ("Nasıl kullanılır?").
 | Section | What it does | Account? |
 | --- | --- | --- |
 | **Hızlı Konuş** (Quick Talk), the home page | Almost 400 ready-made Albanian phrases in 28 categories (greetings, delivery, landlord, work, doctor, bank, municipality, school, shopping, taxi, restaurant, neighbours, car, celebrations…). Tap one to show it big on screen, read it aloud, or go full screen. Below it are **reply buttons** (Yes / No / Wait / 2nd floor…) the Kosovan taps to answer, and you see the answer in Turkish. Search by typing or by voice. | No |
-| **Çeviri** (Translate) | AI translation Turkish ⇄ Albanian, with a "Standard", "Gheg" or "Prishtina" Albanian option. Understands slang and adds "meaning" notes. You can speak instead of typing (microphone), listen to the result, show it full screen, and save it to "my phrases". "Wrong translation?" sends a correction to you. **Live conversation** (the card at the top): two people share one phone, each taps their own button and speaks, and the other reads and hears the translation. | Yes (free) |
-| **Öğren** (Learn) | A course from zero: alphabet and grammar first (each lesson starts with a page of rules), then conversations and short texts to read, lessons by situation, a Gheg course and Prishtina speech. 5-minute lessons: word cards, multiple choice, matching, sentence building, typing. Daily streak, review of weak words. Switch at the top to learn **Turkish** instead (for Albanian speakers), with its own alphabet and grammar course. | No |
-| **Kosova Sözlüğü / Fjalori i Kosovës** (Kosovo dictionary) | Prishtina forms (qysh, çka, bon…), Gheg forms (asht, ban, me shkue…), regional words (kerr, gepek…), genuine slang, Turkish loanwords, Turkish slang → Kosovan, each on its own page with meaning, example and sources. | No |
+| **Çeviri** (Translate) | AI translation Turkish ⇄ Albanian, with a "Standard" or "Prishtina" Albanian option. Understands slang and adds "meaning" notes. You can speak instead of typing (microphone), listen to the result, show it full screen, and save it to "my phrases". "Wrong translation?" sends a correction to you. **Live conversation** (the card at the top): two people share one phone, each taps their own button and speaks, and the other reads and hears the translation. | Yes (free) |
+| **Öğren** (Learn) | A course from zero: alphabet and grammar first (each lesson starts with a page of rules), then conversations and short texts to read, lessons by situation, Prishtina speech, and Gheg in "Nananın evi". 5-minute lessons: word cards, multiple choice, matching, sentence building, typing. Daily streak, review of weak words. Switch at the top to learn **Turkish** instead (for Albanian speakers), with its own alphabet and grammar course. | No |
+| **Kosova Sözlüğü / Fjalori i Kosovës** (Kosovo dictionary) | Prishtina forms (qysh, çka, bon…), regional words (kerr, gepek…), genuine slang, Turkish loanwords, Turkish slang → Kosovan, each on its own page with meaning, example and sources. | No |
 
-**Which Albanian?** There are three kinds: **standard** (school and writing: "Çfarë po bën?"), **Gheg** (the northern dialect in its
-general form: "Çka po ban?") and **Prishtina** (street speech: "Çka po bon?"). Right after signing up, people choose one (later in
-Account → Preferences). Quick Talk and translations follow it, and an open phrase has buttons for the others.
+**Which Albanian?** People choose between **standard** (school and writing: "Çfarë po bën?") and **Prishtina** (how people talk in the street: "Çka po bon?"),
+in Preferences or on an open phrase. **Gheg**, the northern dialect ("Çka po ban?"), has a page of its own since December 2026: **Nananın evi** (Nana's
+house), at the end of Learn. Its rooms are lessons, a mirror that shows the difference to standard Albanian, and a game; a finished room lights up.
 
 Other Quick Talk features: **star** a phrase to pin it at the top (max 6), and **"Kendi cümlelerim"** (my phrases) lets
 people save up to 50 of their own phrases, with optional auto-translation.
@@ -84,7 +84,8 @@ On an iPhone it only works after adding Mirhaba to the home screen.
 
 ## Free vs Premium
 
-- Free: Quick Talk, dictionary, the current lessons, **5 translations a day** (each line of a live conversation counts as one).
+- Free: Quick Talk, dictionary, the current lessons, **5 translations a day** (each line of a live conversation counts as one, but not
+  the lines Quick Talk answers, and not "Masada konuş").
 - Premium: €5.99/month or €57.50/year, up to 300 translations a day, listening to dictionary words (once their sound is made, see
   "Good to know before launch"), and "streak freeze" (missing one day a week doesn't break the streak). Prices live in `src/lib/plans.ts`.
 - **No auto-renewal.** People pay once by card on Raiffeisen's RaiAccept page; paying again adds time. While

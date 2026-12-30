@@ -64,8 +64,9 @@ test("each person's side is in their language, and the guide names the buttons e
   for (const lang of ["tr", "sq"]) {
     const { help, live } = messages[lang];
     const steps = help.sections.live.steps.join(" ");
-    for (const label of [live.title, messages.tr.live.mine.speak, messages.sq.live.mine.speak, live.fix, live.mine.type]) assert.ok(steps.includes(`“${label}”`), `${lang}: ${label}`);
-    assert.equal(live.how.length, 3);
+    for (const label of [live.title, messages.tr.live.mine.speak, messages.sq.live.mine.speak, live.fix, live.mine.type, live.mine.pick, live.mine.none, live.tableTitle]) assert.ok(steps.includes(`“${label}”`), `${lang}: ${label}`);
+    assert.equal(live.how.length, 4);
+    assert.ok(help.sections.translate.steps.join(" ").includes(`“${messages[lang].translate.quickTitle}”`));
   }
   assert.notEqual(messages.tr.live.mine.speak, messages.sq.live.mine.speak);
 });

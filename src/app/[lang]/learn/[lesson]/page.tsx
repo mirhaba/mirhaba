@@ -7,7 +7,7 @@ import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
 import { indexLessons, type Item, type LessonRef } from "@/lib/content/model";
 import { getTracks } from "@/lib/content/queries";
-import { onlyCourse, tracksFor, type Course } from "@/lib/learn/course";
+import { HOUSE_PATH, HOUSE_TRACK, onlyCourse, outsideHouse, tracksFor, type Course } from "@/lib/learn/course";
 import { getEntitlement } from "@/lib/billing/entitlement";
 import { StateView } from "@/components/state-view";
 import { LessonPlayer } from "../player/lesson-player";
@@ -51,7 +51,9 @@ async function Lesson({ params }: { params: PageProps<"/[lang]/learn/[lesson]">[
   const t = await getDictionary(lang);
   // The Turkish course leaves the Kosovan-speech track out, so "next lesson" depends on the course.
   const nextIn = (course: Course) => {
-    const list = indexLessons(tracksFor(tracks, course)).lessonList;
+    // The lessons of Nana's house follow each other, and no other lesson leads into it.
+    const pool = ref.track.slug === HOUSE_TRACK ? [ref.track] : outsideHouse(tracks);
+    const list = indexLessons(tracksFor(pool, course)).lessonList;
     const index = list.findIndex((r) => r.lesson.slug === lesson);
     return index === -1 ? undefined : list[index + 1]?.lesson.slug;
   };
@@ -118,6 +120,7 @@ function Player({ lang, t, lessonRef, allItems, next }: PlayerProps & { t: Messa
       items={lessonRef.lesson.items}
       allItems={allItems}
       nextLesson={next}
+      home={`/${lang}${lessonRef.track.slug === HOUSE_TRACK ? HOUSE_PATH : "/learn"}`}
       only={onlyCourse(lessonRef.track)}
       guide={
         lessonRef.lesson.guide && {

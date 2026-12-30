@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Messages } from "@/i18n/dictionaries";
+import { getQuickTalk } from "@/lib/content/queries";
 import { FREE_TEXT_TRANSLATIONS_PER_DAY, MAX_TRANSLATION_CHARS } from "@/lib/plans";
 import { speechConfigured } from "@/lib/speech/transcribe";
 import { getUser } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export default async function LivePage({ params }: PageProps<"/[lang]/translate/
 }
 
 async function ConversationWithSession({ lang, t, sides }: { lang: Locale; t: Messages; sides: Record<Locale, Messages["live"]["mine"]> }) {
-  const user = await getUser();
+  const [user, content] = await Promise.all([getUser(), getQuickTalk()]);
   const { errors, left, leftOne, consentCta, limitCta, listen, stop, offline, signInTitle, signInBody, signIn } = t.translate;
   const { fullScreen, fullScreenHint, rotateHint } = t.quickTalk;
   return (
@@ -63,6 +64,7 @@ async function ConversationWithSession({ lang, t, sides }: { lang: Locale; t: Me
       sides={sides}
       translate={{ errors, left, leftOne, consentCta, limitCta, listen, stop, offline, signInTitle, signInBody, signIn }}
       show={{ fullScreen, fullScreenHint, rotateHint }}
+      content={content}
       signedIn={!!user}
       serverSpeech={speechConfigured()}
       freeLimit={FREE_TEXT_TRANSLATIONS_PER_DAY}

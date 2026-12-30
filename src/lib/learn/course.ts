@@ -15,8 +15,13 @@ export function courseOf(direction: Direction): Course {
   return direction === "sq-tr" ? "tr" : "sq";
 }
 
+/** Gheg has its own page, Nana's house (/learn/gheg), and is not one more track in the list. */
+export const HOUSE_TRACK = "gheg-albanian";
+export const HOUSE_PATH = "/learn/gheg";
+export const outsideHouse = (tracks: Track[]) => tracks.filter((t) => t.slug !== HOUSE_TRACK);
+
 /** Tracks that only make sense for learning Albanian (its grammar, Gheg, Kosovan slang) are left out of the Turkish course. */
-const ALBANIAN_ONLY_TRACKS = new Set(["kosovo-speech", "gheg-albanian", "albanian-grammar"]);
+const ALBANIAN_ONLY_TRACKS = new Set(["kosovo-speech", HOUSE_TRACK, "albanian-grammar"]);
 /** …and the grammar of Turkish out of the Albanian one. */
 const TURKISH_ONLY_TRACKS = new Set(["turkish-grammar"]);
 

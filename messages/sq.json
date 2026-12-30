@@ -369,7 +369,8 @@
     "listen": "Dëgjo",
     "stop": "Ndal",
     "savePhrase": "Shto te fjalitë e mia",
-    "savedPhrase": "U shtua te Biseda e shpejtë"
+    "savedPhrase": "U shtua te Biseda e shpejtë",
+    "quickTitle": "Gati te Biseda e shpejtë"
   },
   "live": {
     "title": "Bisedë e drejtpërdrejtë",
@@ -382,7 +383,8 @@
     "how": [
       "Prek butonin tënd dhe fol shqip.",
       "Përkthimi del me shkronja të mëdha; nëse telefoni e ka zërin e asaj gjuhe, edhe lexohet.",
-      "Tjetri prek butonin e vet dhe përgjigjet turqisht: ti e sheh në shqip."
+      "Tjetri prek butonin e vet dhe përgjigjet turqisht: ti e sheh në shqip.",
+      "Nëse fjalia që the gjendet te Biseda e shpejtë, zgjedhjet dalin menjëherë: prek të duhurën."
     ],
     "privacy": "Biseda nuk ruhet; fshihet kur e mbyll këtë faqe. Shqipja e folur ndonjëherë mund të dëgjohet gabim: hidhi një sy fjalisë së dëgjuar, mbi përkthim.",
     "mine": {
@@ -397,7 +399,17 @@
       "send": "Përkthe",
       "cancel": "Anulo",
       "nothing": "Nuk u dëgjua asgjë. Fol afër telefonit dhe provo përsëri.",
-      "unsupported": "Ky telefon nuk e kthen dot shqipen e folur në tekst. Mund të vazhdosh duke shkruar."
+      "unsupported": "Ky telefon nuk e kthen dot shqipen e folur në tekst. Mund të vazhdosh duke shkruar.",
+      "pick": "Cilën doje të thuash?",
+      "none": "Asnjërën: përkthe çfarë thashë",
+      "tableIdle": "Kur tjetri zgjedh një fjali, do ta shohësh këtu.",
+      "tableStart": "Dua të them diçka",
+      "tableChoose": "Prek një fjali",
+      "tableWaiting": "Tjetri po zgjedh përgjigjen…",
+      "tableReply": "Prek një përgjigje",
+      "tableAnswer": "Përgjigjja",
+      "tableNext": "Fjali tjetër",
+      "tableReplay": "Dëgjoje përsëri"
     },
     "denied": "Leja për mikrofonin nuk u dha. Mund ta lejosh te cilësimet e shfletuesit ose të vazhdosh duke shkruar.",
     "noMic": "Mikrofoni nuk u gjet ose po e përdor një aplikacion tjetër. Mund të vazhdosh duke shkruar.",
@@ -406,7 +418,12 @@
     "fixHint": "U kuptua gabim? Ndryshoje",
     "retry": "Provo përsëri",
     "aloud": "Lexoje përkthimin me zë",
-    "clear": "Pastro"
+    "clear": "Pastro",
+    "quick": "Biseda e shpejtë",
+    "tableTitle": "Bisedë mbi tavolinë",
+    "tableHint": "Vëreni telefonin në mes: flisni pa mikrofon, vetëm me prekje.",
+    "tableTopics": "Temat",
+    "tableClose": "Mbyll"
   },
   "moderation": {
     "title": "Moderimi",
@@ -511,7 +528,7 @@
       },
       {
         "title": "Përkthim",
-        "body": "Turqisht ↔ shqip: standarde, gegërisht ose si në Prishtinë. Zhargoni përkthehet sipas kuptimit."
+        "body": "Turqisht ↔ shqip: standarde ose si në Prishtinë. Zhargoni përkthehet sipas kuptimit."
       },
       {
         "title": "Fjalori i Kosovës",
@@ -656,7 +673,7 @@
       },
       {
         "q": "A ndryshon shqipja e Kosovës nga standardi?",
-        "a": "Po, mjaft. Në Kosovë flitet gegërisht: \"qysh\" në vend të \"si\", \"çka\" në vend të \"çfarë\", \"tash\" në vend të \"tani\", \"Duhet me shku\" në vend të \"Duhet të shkoj\". Vetë e zgjedh cilën dëshiron ta shohësh: Biseda e shpejtë dhe përkthimet shfaqen në standarde, në gegërisht (forma e përgjithshme e dialektit: \"Çka po ban?\") ose në zhargonin e Prishtinës (\"Çka po bon?\")."
+        "a": "Po, mjaft. Në Kosovë flitet gegërisht: \"qysh\" në vend të \"si\", \"çka\" në vend të \"çfarë\", \"tash\" në vend të \"tani\", \"Duhet me shku\" në vend të \"Duhet të shkoj\". Vetë e zgjedh cilën dëshiron ta shohësh: Biseda e shpejtë dhe përkthimet shfaqen në standarde (\"Çfarë po bën?\") ose në zhargonin e Prishtinës (\"Çka po bon?\"). Për formën e përgjithshme të gegërishtes hyr te Shtëpia e nanës, në faqen Mëso."
       },
       {
         "q": "Sa të sakta janë përkthimet?",
@@ -1152,7 +1169,7 @@
           "Me “Lexoje me zë” telefoni e lexon fjalinë turqisht. Me “Ekran i plotë” shkronjat zmadhohen shumë; nëse e kthen telefonin anash, edhe më shumë. Prek ekranin për ta mbyllur.",
           "Jepja telefonin tjetrit: ai prek butonat e përgjigjes poshtë, të shkruar turqisht (Evet, Hayır, Biraz bekle, 2. kat…), dhe ti e sheh përgjigjen shqip.",
           "Prek yllin e fjalisë: shtohet te “Të preferuarat” lart (deri në 6).",
-          "Te një fjali e hapur, ndërroje llojin e shqipes me butonat “Standarde”, “Gegërisht” dhe “Prishtinë”. Cilën e sheh gjithmonë, e zgjedh te Preferencat në llogari."
+          "Te një fjali e hapur, ndërroje llojin e shqipes me butonat “Standarde” dhe “Prishtinë”. Cilën e sheh gjithmonë, e zgjedh te Preferencat në llogari."
         ],
         "tip": "Rreshti gri poshtë turqishtes është shqiptimi i saj me shkronja shqipe. Mund ta fikësh te Preferencat.",
         "cta": "Hap Bisedën e shpejtë"
@@ -1175,8 +1192,9 @@
         "steps": [
           "Hyr në llogari (mjafton llogaria falas) dhe hap Përkthimin.",
           "Zgjidh drejtimin: turqisht → shqip ose shqip → turqisht. Kur e ndërron drejtimin, përkthimi i fundit bëhet teksti i ri.",
-          "Kur përkthen nga turqishtja, zgjidh llojin e shqipes: “Standarde” (zyrtare), “Gegërisht” (dialekti i veriut) ose “Prishtinë” (si flitet në rrugë).",
+          "Kur përkthen nga turqishtja, zgjidh llojin e shqipes: “Standarde” (zyrtare) ose “Prishtinë” (si flitet në rrugë).",
           "Shkruaje ose ngjite tekstin, ose prek mikrofonin dhe thuaje (deri në {maxChars} shenja), pastaj prek “Përkthe”.",
+          "Ndërsa shkruan, poshtë dalin fjalitë “Gati te Biseda e shpejtë”. Nëse ajo që kërkon është aty, preke: del pa pritur dhe nuk llogaritet si përkthim.",
           "Kopjoje rezultatin, tregoja tjetrit në ekran të plotë ose ruaje me “Shto te fjalitë e mia”: pastaj e ke edhe pa internet. Nëse teksti ka zhargon, poshtë shfaqen shënimet “Kuptimi”.",
           "Nëse përkthimi është gabim, prek “Përkthim i gabuar?” dhe shkruaj të saktin. Ekipi ynë e shqyrton."
         ],
@@ -1190,9 +1208,11 @@
           "Hap Përkthimin dhe prek “Bisedë e drejtpërdrejtë” lart. Duhet të kesh hyrë në llogari (mjafton llogaria falas).",
           "Prek “Fol shqip”, thuaje dhe preke përsëri kur të mbarosh. Turqishtja del me shkronja të mëdha: ktheja ekranin tjetrit.",
           "Tjetri prek “Türkçe konuş” dhe përgjigjet turqisht. Ti e sheh menjëherë në shqip.",
-          "Nëse diçka u kuptua gabim, prek “Ndrysho” dhe korrigjoje fjalinë. Ku ka zhurmë, në vend që të flisni, prekni “Shkruaj”."
+          "Nëse diçka u kuptua gabim, prek “Ndrysho” dhe korrigjoje fjalinë. Ku ka zhurmë, në vend që të flisni, prekni “Shkruaj”.",
+          "Nëse del pyetja “Cilën doje të thuash?”, prek fjalinë e duhur: fjalia e gatshme nga Biseda e shpejtë del menjëherë dhe nuk llogaritet si përkthim. Nëse asnjëra nuk përshtatet, prek “Asnjërën: përkthe çfarë thashë”.",
+          "Nëse nuk do mikrofon, hap “Bisedë mbi tavolinë” dhe vëre telefonin në mes: gjysma e ekranit është e kthyer nga ti, gjysma tjetër nga personi përballë. Prek një fjali dhe ai prek përgjigjen në gjuhën e vet. Nuk duhet llogari."
         ],
-        "tip": "Çdo fjali llogaritet te përkthimet e ditës (me llogari falas {freeTranslations} në ditë). Shqipja e folur nuk njihet aq mirë sa turqishtja: shikoje fjalinë e dëgjuar, mbi përkthim.",
+        "tip": "Çdo fjali që nuk vjen nga Biseda e shpejtë llogaritet te përkthimet e ditës (me llogari falas {freeTranslations} në ditë). Shqipja e folur nuk njihet aq mirë sa turqishtja: shikoje fjalinë e dëgjuar, mbi përkthim.",
         "cta": "Hap bisedën e drejtpërdrejtë"
       },
       "learn": {
@@ -1204,7 +1224,8 @@
           "Pastaj ushtrimet: zgjidh kuptimin e saktë, gjej çiftet, ndërto fjalinë duke prekur fjalët me radhë, shkruaje fjalën.",
           "Kur shkruan, përdor butonat për shkronjat e veçanta. Nëse harron një shenjë, prapë llogaritet e saktë dhe të tregohet drejtshkrimi.",
           "Pyetja që e gabove kthehet edhe një herë në fund. Pikët janë përgjigjet e sakta në provën e parë.",
-          "Nëse përfundon të paktën një mësim në ditë, seria jote rritet. Fjalët e vështira mblidhen te “Përsërit fjalët e dobëta”."
+          "Nëse përfundon të paktën një mësim në ditë, seria jote rritet. Fjalët e vështira mblidhen te “Përsërit fjalët e dobëta”.",
+          "Nëse të intereson gegërishtja, dialekti i veriut, hyr te “Shtëpia e nanës” në fund të faqes: në dhoma ka mësime, një pasqyrë dhe një lojë. Dhomës që e mbaron i ndizet drita."
         ],
         "tip": "Flet shqip dhe do të mësosh turqisht? Lart në faqen Mëso zgjidh “Turqisht”: të njëjtat mësime vijnë në drejtimin tjetër.",
         "cta": "Fillo mësimin"
@@ -1516,5 +1537,58 @@
     "premiumBody": "Ta kemi aktivizuar Premium në llogari. Vlen deri më {date}.",
     "giftTitle": "Dhurata jote Premium është gati 🎁",
     "giftBody": "Faleminderit që je ndër përdoruesit tanë të parë! Premium e ke dhuratë prej nesh deri më {date}: përkthim pa kufi (përdorim i arsyeshëm) dhe të gjitha mësimet."
+  },
+  "house": {
+    "title": "Shtëpia e nanës",
+    "metaTitle": "Shtëpia e nanës: mëso gegërishten",
+    "metaDescription": "Mëso gegërishten, dialektin verior të shqipes, në shtëpinë e nanës: në çdo dhomë fjalë të reja, një pasqyrë që tregon dallimin nga standardi dhe një lojë e vogël.",
+    "cardHint": "Zbuloje gegërishten, dhomë pas dhome.",
+    "subtitle": "Gegërishtja është dialekti verior i shqipes. Çdo dhomë ka fjalët e veta: kur e mbaron njërën, i ndizet drita.",
+    "lights": "Drita është ndezur në {n} nga {total} dhoma",
+    "allLit": "E gjithë shtëpia është me drita. Nana është krenare me ty!",
+    "pick": "Prek një dhomë",
+    "lit": "drita është e ndezur",
+    "words": "Fjalët e kësaj dhome",
+    "start": "Fillo mësimin",
+    "again": "Përsërite mësimin",
+    "done": "I mbaruar",
+    "notebookHint": "Rregullat e gegërishtes: “asht”, “nji”, “me shkue” e të tjera.",
+    "listen": "Dëgjo",
+    "rooms": {
+      "living": "Oda",
+      "kitchen": "Kuzhina",
+      "clock": "Ora e murit",
+      "calendar": "Kalendari",
+      "notebook": "Fletorja e nanës",
+      "door": "Dera",
+      "mirror": "Pasqyra",
+      "game": "Tryeza e lojës",
+      "garden": "Oborri"
+    },
+    "mirrorHint": "E njëjta fjali, dy shqipe. Ktheje pasqyrën dhe shih çka ndryshon.",
+    "standard": "Standarde",
+    "gheg": "Gegërisht",
+    "rule": "Rregulli",
+    "nextSentence": "Fjalia tjetër",
+    "rules": {
+      "asht": "“Është” në gegërisht bëhet “asht”.",
+      "nji": "“Një” në gegërisht bëhet “nji”.",
+      "due": "“Dua” në gegërisht bëhet “due”.",
+      "infinitive": "Në vend të “të + folje” thuhet “me + folje”: “të dërgoj” → “me dërgue”.",
+      "ba": "“Bëj” në gegërisht është “baj”, kurse “të bëj” është “me ba”.",
+      "ue": "Foljet me “-uar” në gegërisht mbarojnë me “-ue”: “fituar” → “fitue”."
+    },
+    "gameHint": "Cila nga dy fjalët është gegërisht? Me {goal} të sakta ndizet drita.",
+    "gameQuestion": "Si thuhet “{word}” në gegërisht?",
+    "gameQuestionPlain": "Cila është gegërisht?",
+    "gameRight": "E saktë! Në standard: {word}",
+    "gameWrong": "Kjo është standarde. Në gegërisht: {word}",
+    "gameNext": "Tjetra",
+    "gameCount": "Pyetja {n} nga {total}",
+    "gameScore": "{n} të sakta nga {total}",
+    "gameWon": "U ndez drita!",
+    "gameLost": "Edhe pak: për dritën duhen {goal} të sakta.",
+    "gameAgain": "Luaj përsëri",
+    "gameStart": "Fillo lojën"
   }
 }

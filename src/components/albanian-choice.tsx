@@ -9,13 +9,11 @@ export type AlbanianChoiceTexts = Pick<
   | "albanianHint"
   | "albanianStandard"
   | "albanianStandardHint"
-  | "albanianGheg"
-  | "albanianGhegHint"
   | "albanianKosovan"
   | "albanianKosovanHint"
 >;
 
-/** "Which Albanian do you want to see?": standard, Gheg or Prishtina. Used right after sign-up and in Preferences. */
+/** "Which Albanian do you want to see?": standard or Prishtina. Used right after sign-up and in Preferences. */
 export function AlbanianChoice({
   t,
   labelledBy,
@@ -33,11 +31,10 @@ export function AlbanianChoice({
 }) {
   const options: { value: AlbanianForm; title: string; hint: string }[] = [
     { value: "standard", title: t.albanianStandard, hint: t.albanianStandardHint },
-    { value: "gheg", title: t.albanianGheg, hint: t.albanianGhegHint },
     { value: "kosovan", title: t.albanianKosovan, hint: t.albanianKosovanHint },
   ];
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className="grid gap-2 sm:grid-cols-3">
+    <div role="radiogroup" aria-labelledby={labelledBy} className="grid gap-2 sm:grid-cols-2">
       {options.map((o) => {
         const selected = value === o.value;
         return (

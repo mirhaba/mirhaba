@@ -23,6 +23,7 @@ type T = Messages["quickTalk"];
  */
 export function PhraseSheet({
   phrase: original,
+  option: firstOption = 0,
   replies,
   lang,
   t,
@@ -32,6 +33,8 @@ export function PhraseSheet({
   onEdit,
 }: {
   phrase: Phrase;
+  /** Fill-in option chosen at first. */
+  option?: number;
   /** All reply buttons by id (from the database). */
   replies: QuickTalkContent["replies"];
   lang: Locale;
@@ -51,7 +54,7 @@ export function PhraseSheet({
   /** What is on screen: the standard text where the chosen form has none of its own. */
   const shownForm = forms.includes(form) ? form : "standard";
   const formNames: Record<AlbanianForm, string> = { standard: t.formStandard, gheg: t.formGheg, kosovan: t.formKosovan };
-  const [slotIndex, setSlotIndex] = useState(0);
+  const [slotIndex, setSlotIndex] = useState(firstOption);
   const [answer, setAnswer] = useState<Reply | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [big, setBig] = useState(false);

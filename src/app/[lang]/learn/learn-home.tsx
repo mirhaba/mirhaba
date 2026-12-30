@@ -6,10 +6,11 @@ import { BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronRight, Flame, H
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/dictionaries";
 import type { Track } from "@/lib/content/model";
+import { HouseCard } from "@/components/house-card";
 import { counted, fill } from "@/lib/format";
 import { usePremium } from "@/lib/billing/use-premium";
 import { getLessonProgress, getStreak, syncWithAccount, weakItemIds, type Streak } from "@/lib/learn/progress";
-import { courseOf, progressSlug, statIds, tracksFor, type Course } from "@/lib/learn/course";
+import { courseOf, outsideHouse, progressSlug, statIds, tracksFor, type Course } from "@/lib/learn/course";
 import { updatePreferences, usePreferences } from "@/lib/preferences";
 import type { LessonProgressRow } from "@/lib/offline-db";
 
@@ -70,17 +71,19 @@ export function LearnHome({
   t,
   tracks: allTracks,
   wordIds,
+  house,
 }: {
   lang: Locale;
   t: T;
   tracks: Track[];
   /** Words the review can show, so the count next to "Review" is what the review then asks. */
   wordIds: string[];
+  house: Messages["house"];
 }) {
   const [state, setState] = useState<State>(null); // null = still reading the device
   const premium = usePremium() === true; // UI only: the lesson page checks access on the server
   const course = courseOf(usePreferences().direction);
-  const tracks = tracksFor(allTracks, course);
+  const tracks = outsideHouse(tracksFor(allTracks, course));
 
   useEffect(() => {
     const load = () =>
@@ -250,6 +253,7 @@ export function LearnHome({
           </section>
         );
       })}
+      {course === "sq" && <HouseCard lang={lang} t={house} />}
     </div>
   );
 }

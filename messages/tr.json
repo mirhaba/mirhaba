@@ -369,7 +369,8 @@
     "listen": "Dinle",
     "stop": "Durdur",
     "savePhrase": "Cümlelerime ekle",
-    "savedPhrase": "Hızlı Konuş'a eklendi"
+    "savedPhrase": "Hızlı Konuş'a eklendi",
+    "quickTitle": "Hızlı Konuş'ta hazır"
   },
   "live": {
     "title": "Canlı konuşma",
@@ -382,7 +383,8 @@
     "how": [
       "Kendi düğmene dokun ve Türkçe konuş.",
       "Çeviri büyük yazıyla çıkar; telefonunda o dilin sesi varsa okunur da.",
-      "Karşındaki kendi düğmesine dokunup Arnavutça cevap versin: sen Türkçesini görürsün."
+      "Karşındaki kendi düğmesine dokunup Arnavutça cevap versin: sen Türkçesini görürsün.",
+      "Söylediğin cümle Hızlı Konuş'ta varsa seçenekler hemen çıkar: doğrusuna dokun."
     ],
     "privacy": "Konuştuklarınızı saklamayız; bu sayfayı kapatınca silinir. Arnavutça konuşma bazen yanlış duyulabilir: çevirinin üstünde duyulan cümleye bir göz at.",
     "mine": {
@@ -397,7 +399,17 @@
       "send": "Çevir",
       "cancel": "Vazgeç",
       "nothing": "Bir şey duyulmadı. Telefona yakın konuşup tekrar dene.",
-      "unsupported": "Bu telefon Türkçe konuşmayı yazıya çeviremiyor. Yazarak devam edebilirsin."
+      "unsupported": "Bu telefon Türkçe konuşmayı yazıya çeviremiyor. Yazarak devam edebilirsin.",
+      "pick": "Hangisini demek istedin?",
+      "none": "Hiçbiri: söylediğimi çevir",
+      "tableIdle": "Karşındaki bir cümle seçince burada göreceksin.",
+      "tableStart": "Ben bir şey söyleyeceğim",
+      "tableChoose": "Bir cümleye dokun",
+      "tableWaiting": "Karşındaki cevap seçiyor…",
+      "tableReply": "Bir cevaba dokun",
+      "tableAnswer": "Cevap",
+      "tableNext": "Başka cümle",
+      "tableReplay": "Tekrar dinlet"
     },
     "denied": "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin verebilir ya da yazarak devam edebilirsin.",
     "noMic": "Mikrofon bulunamadı ya da başka bir uygulama kullanıyor. Yazarak devam edebilirsin.",
@@ -406,7 +418,12 @@
     "fixHint": "Yanlış mı anlaşıldı? Düzelt",
     "retry": "Tekrar dene",
     "aloud": "Çeviriyi seslendir",
-    "clear": "Temizle"
+    "clear": "Temizle",
+    "quick": "Hızlı Konuş",
+    "tableTitle": "Masada konuş",
+    "tableHint": "Telefonu ortaya koyun: mikrofonsuz, dokunarak konuşun.",
+    "tableTopics": "Konular",
+    "tableClose": "Bitir"
   },
   "moderation": {
     "title": "Moderasyon",
@@ -511,7 +528,7 @@
       },
       {
         "title": "Çeviri",
-        "body": "Türkçe ↔ Arnavutça: standart, Gegce ya da Priştine ağzı. Argo, anlamına göre çevrilir."
+        "body": "Türkçe ↔ Arnavutça: standart ya da Priştine ağzı. Argo, anlamına göre çevrilir."
       },
       {
         "title": "Kosova Sözlüğü",
@@ -656,7 +673,7 @@
       },
       {
         "q": "Kosova Arnavutçası standart Arnavutçadan farklı mı?",
-        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hangisini görmek istediğini kendin seçersin: Hızlı Konuş cümleleri ve çeviriler standart Arnavutçayla, Gegceyle (kuzey lehçesinin genel biçimi: \"Çka po ban?\") ya da Priştine sokak ağzıyla (\"Çka po bon?\") gösterilir."
+        "a": "Evet, epey. Kosova'da kuzey (Geg) ağzı konuşulur: \"si\" yerine \"qysh\", \"çfarë\" yerine \"çka\", \"tani\" yerine \"tash\", \"Duhet të shkoj\" yerine \"Duhet me shku\" denir. Hangisini görmek istediğini kendin seçersin: Hızlı Konuş cümleleri ve çeviriler standart Arnavutçayla (\"Çfarë po bën?\") ya da Priştine sokak ağzıyla (\"Çka po bon?\") gösterilir. Kuzey lehçesi Gegcenin genel biçimini öğrenmek istersen Öğren sayfasındaki Nananın evine uğra."
       },
       {
         "q": "Çeviriler ne kadar doğru?",
@@ -1152,7 +1169,7 @@
           "“Sesli oku” ile telefon cümleyi Arnavutça okur. “Tam ekran” ile yazı çok büyür; telefonu yan çevirirsen daha da büyür. Kapatmak için ekrana dokun.",
           "Telefonu karşındakine uzat: alttaki cevap düğmelerine (Evet, Hayır, Biraz bekle, 2. kat…) o dokunur, sen cevabın Türkçesini görürsün.",
           "Cümlenin yıldızına dokun: en üstteki “Sık kullandıklarım” listesine eklenir (en fazla 6).",
-          "Açık bir cümlede üstteki “Standart”, “Gegce” ve “Priştine” düğmeleriyle Arnavutça türünü değiştir. Her zaman hangisini göreceğini hesabındaki Tercihler'den seçersin."
+          "Açık bir cümlede üstteki “Standart” ve “Priştine” düğmeleriyle Arnavutça türünü değiştir. Her zaman hangisini göreceğini hesabındaki Tercihler'den seçersin."
         ],
         "tip": "Arnavutçanın altındaki gri satır okunuşudur, Türk harfleriyle: “Jom te dera” → “yom te dera”. Tercihler'den kapatabilirsin.",
         "cta": "Hızlı Konuş'u aç"
@@ -1175,8 +1192,9 @@
         "steps": [
           "Giriş yap (ücretsiz hesap yeter) ve Çeviri'yi aç.",
           "Yönü seç: Türkçe → Arnavutça ya da Arnavutça → Türkçe. Yönü değiştirince son çeviri yeni metnin olur.",
-          "Türkçeden çeviriyorsan Arnavutça türünü seç: “Standart” (resmî yazışma), “Gegce” (kuzey lehçesi) ya da “Priştine” (sokakta konuşulan).",
+          "Türkçeden çeviriyorsan Arnavutça türünü seç: “Standart” (resmî yazışma) ya da “Priştine” (sokakta konuşulan).",
           "Metni yaz, yapıştır ya da mikrofona dokunup söyle (en fazla {maxChars} karakter) ve “Çevir”e dokun.",
+          "Yazarken altta “Hızlı Konuş'ta hazır” cümleler çıkar. Aradığın oradaysa dokun: beklemeden gelir ve çeviri hakkından düşmez.",
           "Sonucu kopyala, tam ekranda karşındakine göster ya da “Cümlelerime ekle” ile kaydet: sonra internetsiz de elinin altında olur. Metinde argo varsa altında “Anlamı” notları çıkar.",
           "Çeviri yanlışsa “Yanlış çeviri mi?”ye dokun ve doğrusunu yaz. Ekibimiz inceler."
         ],
@@ -1190,9 +1208,11 @@
           "Çeviri'yi aç ve üstteki “Canlı konuşma”ya dokun. Giriş yapmış olman gerekir (ücretsiz hesap yeter).",
           "“Türkçe konuş”a dokun, söyle, bitince yine dokun. Arnavutçası büyük yazıyla çıkar: ekranı karşındakine çevir.",
           "Karşındaki “Fol shqip”e dokunup Arnavutça cevap versin. Türkçesini hemen görürsün.",
-          "Yanlış anlaşıldıysa “Düzelt”e dokun ve cümleyi değiştir. Gürültülü yerde konuşmak yerine “Yaz”a dokunabilirsiniz."
+          "Yanlış anlaşıldıysa “Düzelt”e dokun ve cümleyi değiştir. Gürültülü yerde konuşmak yerine “Yaz”a dokunabilirsiniz.",
+          "“Hangisini demek istedin?” sorusu çıkarsa doğru cümleye dokun: Hızlı Konuş'taki hazır cümle hemen gelir ve çeviri hakkından düşmez. Uyan yoksa “Hiçbiri: söylediğimi çevir”e dokun.",
+          "Mikrofon istemiyorsan “Masada konuş”u aç ve telefonu ortanıza koy: ekranın bir yarısı sana, öbür yarısı karşındakine dönük. Cümleye dokun, o da kendi dilinde cevaba dokunsun. Hesap gerekmez."
         ],
-        "tip": "Her cümle günlük çeviri hakkından düşer (ücretsiz hesapla günde {freeTranslations}). Arnavutça konuşma Türkçe kadar iyi tanınmaz: çevirinin üstünde duyulan cümleye bak.",
+        "tip": "Hızlı Konuş'tan gelmeyen her cümle günlük çeviri hakkından düşer (ücretsiz hesapla günde {freeTranslations}). Arnavutça konuşma Türkçe kadar iyi tanınmaz: çevirinin üstünde duyulan cümleye bak.",
         "cta": "Canlı konuşmayı aç"
       },
       "learn": {
@@ -1204,7 +1224,8 @@
           "Sonra alıştırmalar: doğru anlamı seç, eşleri bul, kelimelere sırayla dokunup cümleyi kur, Arnavutçasını yaz.",
           "Yazarken ë ve ç düğmelerini kullan. Şapkayı ya da noktayı unutursan yine doğru sayılır, doğru yazılışı gösterilir.",
           "Yanlış yaptığın soru dersin sonunda bir kez daha gelir. Puanın, ilk denemede doğru yaptıklarındır.",
-          "Her gün en az bir ders bitirirsen günlük serin büyür. Zorlandığın kelimeler “Zayıf kelimeleri tekrar et” bölümünde birikir."
+          "Her gün en az bir ders bitirirsen günlük serin büyür. Zorlandığın kelimeler “Zayıf kelimeleri tekrar et” bölümünde birikir.",
+          "Kuzey lehçesi Gegceyi merak ediyorsan sayfanın sonundaki “Nananın evi”ne gir: odalarda dersler, bir ayna ve bir oyun var. Bitirdiğin odanın ışığı yanar."
         ],
         "tip": "Arnavutça konuşuyor ve Türkçe öğrenmek mi istiyorsun? Öğren sayfasının üstünden “Türkçe”yi seç: aynı dersler ters yönde gelir.",
         "cta": "Derse başla"
@@ -1214,7 +1235,7 @@
         "intro": "qysh, çka, bon, kerr… Kosova sokağında duyduğun kelimelerin bağlama göre gerçek anlamı ve Türkçeden geçen kelimeler.",
         "steps": [
           "Kosova Sözlüğü'nü aç ve kelimeyi ara. Harf hatası yapsan da bulur (ç yerine c yazmak gibi).",
-          "Filtrelerle daralt: “Kosova ağzı”, “Gegce”, “Yerel kelimeler”, “Argo”, “Türkçeden geçenler”, “Türk argosu → Arnavutça”.",
+          "Filtrelerle daralt: “Kosova ağzı”, “Yerel kelimeler”, “Argo”, “Türkçeden geçenler”, “Türk argosu → Arnavutça”.",
           "Bir kelimeye dokun: anlamı, örnek cümle, nereden geldiği ve kaynakları açılır.",
           "Sayfanın altındaki “Çeviri'de dene” düğmesi kelimeyi doğrudan Çeviri'ye götürür."
         ],
@@ -1516,5 +1537,58 @@
     "premiumBody": "Hesabına Premium tanımladık. {date} tarihine kadar geçerli.",
     "giftTitle": "Premium hediyen hazır 🎁",
     "giftBody": "İlk kullanıcılarımızdan olduğun için teşekkürler! Premium {date} tarihine kadar bizden hediye: sınırsız çeviri (adil kullanım) ve tüm dersler sana açık."
+  },
+  "house": {
+    "title": "Nananın evi",
+    "metaTitle": "Nananın evi: Gegce (kuzey Arnavutçası) öğren",
+    "metaDescription": "Gegceyi, yani Arnavutçanın kuzey lehçesini Nananın evinde öğren: her odada yeni kelimeler, standart Arnavutçayla farkı gösteren bir ayna ve küçük bir oyun.",
+    "cardHint": "Kuzey lehçesi Gegceyi oda oda keşfet.",
+    "subtitle": "Gegce, Arnavutçanın kuzey lehçesi. Her odada başka kelimeler var: birini bitirince ışığı yanar.",
+    "lights": "{n} / {total} odada ışık yanıyor",
+    "allLit": "Bütün ev aydınlık. Nana seninle gurur duyuyor!",
+    "pick": "Bir odaya dokun",
+    "lit": "ışık yanıyor",
+    "words": "Bu odanın kelimeleri",
+    "start": "Derse başla",
+    "again": "Dersi tekrarla",
+    "done": "Tamamlandı",
+    "notebookHint": "Gegcenin kuralları: “asht”, “nji”, “me shkue” ve diğerleri.",
+    "listen": "Dinle",
+    "rooms": {
+      "living": "Misafir odası",
+      "kitchen": "Mutfak",
+      "clock": "Duvar saati",
+      "calendar": "Takvim",
+      "notebook": "Nananın defteri",
+      "door": "Kapı",
+      "mirror": "Ayna",
+      "game": "Oyun masası",
+      "garden": "Bahçe"
+    },
+    "mirrorHint": "Aynı cümle, iki Arnavutça. Aynayı çevir ve neyin değiştiğine bak.",
+    "standard": "Standart",
+    "gheg": "Gegce",
+    "rule": "Kural",
+    "nextSentence": "Sonraki cümle",
+    "rules": {
+      "asht": "“është” Gegcede “asht” olur.",
+      "nji": "“një” Gegcede “nji” olur.",
+      "due": "“dua” Gegcede “due” olur.",
+      "infinitive": "“të + fiil” yerine “me + fiil” denir: “të dërgoj” → “me dërgue”.",
+      "ba": "“bëj” Gegcede “baj”, “të bëj” ise “me ba” olur.",
+      "ue": "“-uar” ile biten fiiller Gegcede “-ue” ile biter: “fituar” → “fitue”."
+    },
+    "gameHint": "İki kelimeden hangisi Gegce? {goal} doğru bilirsen ışık yanar.",
+    "gameQuestion": "“{word}” Gegcede nasıl denir?",
+    "gameQuestionPlain": "Hangisi Gegce?",
+    "gameRight": "Doğru! Standart Arnavutçası: {word}",
+    "gameWrong": "Bu standart Arnavutça. Gegcesi: {word}",
+    "gameNext": "Sonraki",
+    "gameCount": "Soru {n} / {total}",
+    "gameScore": "{total} soruda {n} doğru",
+    "gameWon": "Işık yandı!",
+    "gameLost": "Az kaldı: ışık için {goal} doğru gerekiyor.",
+    "gameAgain": "Tekrar oyna",
+    "gameStart": "Oyuna başla"
   }
 }

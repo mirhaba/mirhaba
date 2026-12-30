@@ -225,6 +225,26 @@ Hosted setup when you go live (Supabase dashboard):
 - **Regression set** (`evals/translation/cases.json`, 58 TR→SQ + 58 SQ→TR incl. slang): run `npm run eval` after every prompt, model or glossary-format change and commit `evals/translation/last-run.json`. It asks Cloudflare (same model, the two variables above), so it never takes translations from the visitors' Groq plan; it uses about two thirds of Cloudflare's free day, so pick a quiet moment. On GitHub: Actions → Translation regression → Run workflow (`.github/workflows/translation.yml`, only by hand; needs the repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`; the result is attached to the run). `npm run eval:check` fails while the recorded run is stale (CI only shows a warning); `npm test` checks glossary injection and the set itself. Add every confirmed wrong-translation report as a new case.
 - Local dev without a key: `TRANSLATION_MOCK=1` returns `[mock]` translations (ignored on Vercel production). With a key: set `GROQ_API_KEY` and remove `TRANSLATION_MOCK`.
 
+## Quick Talk answers first (Translate and live conversation)
+
+- `src/lib/quick-talk/find.ts` finds the Quick Talk sentence someone probably means, in the browser, in a few milliseconds, in Turkish and all three
+  kinds of Albanian, also half typed or misheard (`tests/quick-talk-find.test.ts`). No AI, no account, no daily quota.
+- **It only suggests, the person taps.** Close isn't the same ("yarın hava nasıl" finds "Bugün hava nasıl?"). Only the very same sentence is used at once.
+- Translate: up to three sentences while typing (`src/components/quick-talk/quick-matches.tsx`); a tap opens the normal Quick Talk window.
+- Live conversation: after speaking or typing, the closest sentences are offered; "none of them", or nothing close, goes to the translation.
+- On the table (`live/table-talk.tsx`): one phone between two people, the far half upside down, only taps. Needs no microphone, account or internet
+  once the page is open.
+- `vercel.json` runs the server code in Dublin (`dub1`), next to the database (eu-west-1, Ireland). In the default region (Washington) every one of the
+  eight or so database questions before a translation crossed the Atlantic. Moving the database? Move this too.
+
+## Nana's house: the Gheg dialect (`/[lang]/learn/gheg`)
+
+- Since December 2026 people choose between standard and Prishtina Albanian only (`SHOWN_FORMS`); Gheg has this page. Its texts stay in the database and
+  the admin, its word pages stay online, and it gets no new voices (`audio:generate -- --gheg` overrides that).
+- Nine rooms (`src/lib/learn/house.ts`): six lessons, the notebook (every other lesson of the track `gheg-albanian`), the mirror (Quick Talk phrases in
+  standard and Gheg, with the rule) and a game made from the Gheg words of the dictionary. A room lights up when it is finished.
+- The track isn't in the lesson list any more (`outsideHouse`); its lessons lead back into the house.
+
 ## Live conversation (speaking and listening)
 
 - Page: `/[lang]/translate/live` (opened from the card on Translate). Two people, one phone: each has a button in their own language, speaks,
